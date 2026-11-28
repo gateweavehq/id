@@ -26,6 +26,7 @@ const oidc =
 		? {
 				issuer: new URL(baseURL).origin,
 				pairwiseSecret: env.OIDC_PAIRWISE_SECRET,
+				machineClients: env.OIDC_MACHINE_CLIENTS === "1",
 				undelivered: queueLogout,
 			}
 		: undefined;
@@ -74,6 +75,8 @@ function buildAuth() {
 }
 
 export const oidcEnabled = Boolean(oidc);
+
+export const machineClientsEnabled = Boolean(oidc?.machineClients);
 
 export const passkeysEnabled = Boolean(baseURL);
 

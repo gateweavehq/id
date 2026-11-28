@@ -715,11 +715,12 @@ Other rules:
   and Agents read discovery when an isolate starts, and keep the answer for as long as it lives. Until then
   they refuse every token of the new algorithm, logout tokens too, which ID does not try again. So redeploy
   them straight after ID, and again after rolling ID back over such a change.
-- **Access tokens are opaque, and `resource` is refused.** A JWT access token's subject is the real user
-  id, whatever the app's subject type. Registering no resources is not enough: the provider always accepts
-  its own userinfo endpoint as one, so any app could ask for a JWT by naming it. So a request that names
-  any resource gets `invalid_target`, at authorization and at the token endpoint. Lifting this for APIs
-  later takes a way to give such a JWT the pairwise subject.
+- **Access tokens for people are opaque, and `resource` is refused for user grants.** A JWT access
+  token for a person would subject the real user id to whatever API its audience allowed, whatever the
+  app's subject type. Registering no resources is not enough: the provider always accepts its own
+  userinfo endpoint as one, so any app could ask for a JWT by naming it. So a user grant that names any
+  resource gets `invalid_target`, at authorization and at the token endpoint. Machine clients are the
+  one exception below: their tokens have no person in them.
 - **`/token`, the JWT plugin's own endpoint, is closed** for the same reason.
 - **The ID token carries `email`, `email_verified`, `name` and `picture`** through `customIdTokenClaims`
   when their scopes are granted. They are not there by default, and Cloudflare Access reads the ID token.
@@ -841,6 +842,29 @@ protects the members who use the app.
 
 An app belongs to its workspace, so it stays when the admin who added it leaves. If they run its host,
 the members who agreed to it can still reach it until someone deletes it.
+
+### Machine clients
+
+A workspace can also hold service clients for machines, only on a deployment with
+`OIDC_MACHINE_CLIENTS` set to `"1"`. Without that setting the endpoints are not registered, discovery
+lists neither `client_credentials` nor `private_key_jwt`, and the grant is closed. These clients are not
+apps people sign in to: they have no redirect URIs, no consent, no refresh token and no ID token.
+
+An owner or admin makes one through the workspace endpoint, with a name, an owner who is a
+member, audiences, scopes and the public half of its JWK Set. As with apps, the endpoint writes a fixed
+row: no shared secret, `private_key_jwt` as the only token-endpoint method, `client_credentials` as the
+only grant, and the workspace in `metadata` and `reference_id`. The private key never reaches ID; a JWK
+with private material is refused. Making or deleting one wants a recent sign-in and is written to the
+audit log. The owner names who is operationally responsible; it is not itself permission to use the
+client. A deleted client cannot authenticate its next token request.
+
+The provider checks the assertion's signature against the registered public keys, its issuer, subject,
+audience and expiry, and spends each `jti` once. A token request must name exactly one audience linked
+to the client, so a token never stands for every API the client may call. Its scopes are the requested
+subset of the client's `client_credentials` scopes; asking for more is refused. Because the token acts
+for no person, the pairwise-subject rule for user access tokens does not apply. It is a JWT for that
+one audience and lives at most 15 minutes (`m2mAccessTokenExpiresIn` says 900 seconds, as do the
+resource rows this endpoint makes).
 
 ### Groups
 

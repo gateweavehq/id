@@ -14,6 +14,7 @@ import { auditDatabaseHooks, auditLog, auditRecorder, whereFrom } from "./audit"
 import { breachedPasswords } from "./breached-passwords";
 import { deleteAccountPlugin } from "./delete-account";
 import { deploymentPlugin, mayMakeAccount, SIGN_UP_CLOSED } from "./deployment";
+import { workspaceMachineClientsPlugin } from "./machine-clients";
 import { OIDC_CLOSED_PATHS, type OidcConfig, oidcPlugins } from "./oidc";
 import { PASSKEY_CLOSED_PATHS, passkeyPlugins } from "./passkeys";
 import { passwordChange } from "./password-change";
@@ -266,12 +267,16 @@ export function createAuth(config: AuthConfig) {
 				record,
 				allowInvitation: config.allowInvitation,
 				appsEnabled: Boolean(config.oidc),
+				machineClientsEnabled: Boolean(config.oidc?.machineClients),
 			}),
 			...(config.oidc
 				? [
 						...oidcPlugins(config.db, config.oidc, record),
 						// With no provider, no app could sign anyone in.
 						workspaceAppsPlugin({ db: config.db, issuer: config.oidc.issuer, record }),
+						...(config.oidc.machineClients
+							? [workspaceMachineClientsPlugin({ db: config.db, record })]
+							: []),
 						workspaceGroupsPlugin({ db: config.db, record }),
 						workspaceTwoFactorPlugin({ db: config.db, record }),
 						allowedAppsPlugin({ db: config.db, record }),

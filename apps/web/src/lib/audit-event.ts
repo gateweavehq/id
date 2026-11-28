@@ -30,6 +30,8 @@ export const AUDIT_EVENT_TYPES = [
 	"app_secret_replaced",
 	"app_deleted",
 	"app_groups_changed",
+	"machine_client_added",
+	"machine_client_deleted",
 	"group_created",
 	"group_renamed",
 	"group_deleted",
@@ -232,6 +234,14 @@ export function describeActivity({ type, app, detail, byOther, other }: AuditAct
 				? `Kept ${called} to ${groups.join(", ")}`
 				: `Opened ${called} to everyone in ${workspaceDetail(detail).workspace}`;
 		}
+		case "machine_client_added": {
+			const added = appDetail(detail, app);
+			return added.workspace
+				? `Added the machine client ${added.app} to ${added.workspace}`
+				: `Added the machine client ${added.app}`;
+		}
+		case "machine_client_deleted":
+			return `Deleted the machine client ${appDetail(detail, app).app}`;
 		case "group_created": {
 			const { group, workspace } = groupDetail(detail);
 			return `Made ${group} in ${workspace}`;
