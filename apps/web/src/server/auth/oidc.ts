@@ -25,6 +25,8 @@ export interface OidcConfig {
 	issuer: string;
 	/** Gives each app its own id for each person. Rotating it changes every one of them. */
 	pairwiseSecret: string;
+	/** Turns on machine clients: client_credentials with private_key_jwt, never a shared secret. */
+	machineClients?: boolean | undefined;
 	/** Takes a back-channel logout that an app missed, to try again later. */
 	undelivered?:
 		| ((logout: { clientId: string; sub: string; sid: string }) => Promise<void>)
@@ -131,7 +133,7 @@ async function canSignInAgain(db: Database, userId: string): Promise<boolean> {
  * subject type. No API is registered here, but the provider always accepts its own userinfo endpoint
  * as one, so without this any app could read the id that pairwise subjects keep from it.
  */
-function refuseResources(): BetterAuthPlugin {
+function refuseResources(machineClients: boolean): BetterAuthPlugin {
 	return {
 		id: "refuse-resources",
 		hooks: {
@@ -139,10 +141,49 @@ function refuseResources(): BetterAuthPlugin {
 				{
 					matcher: (ctx) => ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/token",
 					handler: createAuthMiddleware(async (ctx) => {
-						if (ctx.query?.resource !== undefined || ctx.body?.resource !== undefined) {
+						const resources = [ctx.query?.resource, ctx.body?.resource].flatMap((value) =>
+							Array.isArray(value) ? value : value === undefined ? [] : [value],
+						);
+						const machineGrant =
+							ctx.path === "/oauth2/token" && ctx.body?.grant_type === "client_credentials";
+						if (!machineGrant) {
+							if (resources.length > 0) {
+								throw new APIError("BAD_REQUEST", {
+									error: "invalid_target",
+									error_description: "This provider has no resources to ask for",
+								});
+							}
+							return;
+						}
+						if (!machineClients) {
+							throw new APIError("BAD_REQUEST", {
+								error: "unauthorized_client",
+								error_description: "This deployment has no machine clients",
+							});
+						}
+						// The form parser collapses repeated keys. The token endpoint keeps the original
+						// request, so count its resource fields before the provider issues a token.
+						const parsed = [ctx.body?.resource].flat();
+						let requested = parsed;
+						if (ctx.request) {
+							try {
+								const form = await ctx.request.clone().text();
+								requested = new URLSearchParams(form).getAll("resource");
+							} catch {
+								requested = [];
+							}
+						}
+						if (
+							ctx.query?.resource !== undefined ||
+							requested.length !== 1 ||
+							typeof requested[0] !== "string" ||
+							requested[0].length === 0 ||
+							parsed.length !== 1 ||
+							parsed[0] !== requested[0]
+						) {
 							throw new APIError("BAD_REQUEST", {
 								error: "invalid_target",
-								error_description: "This provider has no resources to ask for",
+								error_description: "A machine token names exactly one audience",
 							});
 						}
 					}),
@@ -150,6 +191,16 @@ function refuseResources(): BetterAuthPlugin {
 			],
 		},
 	};
+}
+
+/** Whether the server wrote this row as a machine client. Token hooks see metadata, not the row. */
+function machineClientIn(metadata: unknown): boolean {
+	return (
+		typeof metadata === "object" &&
+		metadata !== null &&
+		(metadata as { machine?: unknown }).machine === true &&
+		typeof (metadata as { workspace?: unknown }).workspace === "string"
+	);
 }
 
 /**
@@ -380,7 +431,7 @@ async function groupsClaim(
  */
 export function oidcPlugins(
 	db: Database,
-	{ issuer, pairwiseSecret, undelivered }: OidcConfig,
+	{ issuer, pairwiseSecret, machineClients = false, undelivered }: OidcConfig,
 	record: RecordEvent,
 ) {
 	const signing: JwtOptions = {
@@ -395,7 +446,7 @@ export function oidcPlugins(
 		jwt: { issuer },
 	};
 	return [
-		refuseResources(),
+		refuseResources(machineClients),
 		membersOnlyToWorkspaceApps(db, issuer),
 		auditOfApps(db, record),
 		signsWithOneAlgorithm(db, signing),
@@ -412,7 +463,11 @@ export function oidcPlugins(
 			scopes: ["openid", "profile", "email", "offline_access", "groups"],
 			// The provider works out the rest from the scopes it knows. This one it has not heard of.
 			advertisedMetadata: { claims_supported: [...STANDARD_CLAIMS_SUPPORTED, "groups"] },
-			grantTypes: ["authorization_code", "refresh_token"],
+			grantTypes: machineClients
+				? ["authorization_code", "client_credentials", "refresh_token"]
+				: ["authorization_code", "refresh_token"],
+			m2mAccessTokenExpiresIn: 900,
+			enforcePerClientResources: machineClients,
 			prefix: {
 				opaqueAccessToken: "gwid_at_",
 				refreshToken: "gwid_rt_",
@@ -448,6 +503,15 @@ export function oidcPlugins(
 			customTokenResponseFields: async (info) => {
 				const { grantType, user, metadata, scopes } = info;
 				const app = appIn(metadata);
+				if (grantType === "client_credentials") {
+					if (!machineClients || !machineClientIn(metadata) || !app?.workspace) {
+						throw new APIError("BAD_REQUEST", {
+							error: "unauthorized_client",
+							error_description: "This is not a machine client",
+						});
+					}
+					return {};
+				}
 				const belongs =
 					(await maySignIn(db, { user, app })) && (await stillAllowed(db, { user, app, scopes }));
 				// The session behind the code, or behind the refresh token for as long as it lasts. The

@@ -31,6 +31,10 @@ BETTER_AUTH_SECRET=
 # person. Generate with: openssl rand -base64 32. Never change it once an app has signed anyone in.
 # OIDC_PAIRWISE_SECRET=
 
+# Optional: with the OIDC provider, "1" turns on machine clients: workspace-owned service clients
+# that authenticate with private_key_jwt and receive audience-limited client_credentials tokens.
+# OIDC_MACHINE_CLIENTS=
+
 # Optional: turns on email, such as "Gateweave ID <id@example.com>". Sign-up codes and password reset
 # need it: without email, GitHub is the only way to an account. `pnpm dev:setup` turns it on locally,
 # where nothing is sent: each email is saved under apps/web/.wrangler/tmp/email, and its path is

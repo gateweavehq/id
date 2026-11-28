@@ -96,6 +96,8 @@ const SERVED = [
 	"POST /workspaces/apps/change",
 	"POST /workspaces/apps/delete",
 	"POST /workspaces/apps/replace-secret",
+	"POST /workspaces/machine-clients/add",
+	"POST /workspaces/machine-clients/delete",
 	"POST /workspaces/apps/set-groups",
 	"POST /workspaces/groups/add-member",
 	"POST /workspaces/groups/create",
@@ -180,7 +182,11 @@ describe("What Better Auth serves", () => {
 			github: { clientId: "id", clientSecret: "secret" },
 			mailer: { send: async () => {} },
 			turnstileSecretKey: "a-test-key",
-			oidc: { issuer: "https://id.test", pairwiseSecret: "a-test-secret-for-each-apps-own-ids" },
+			oidc: {
+				issuer: "https://id.test",
+				pairwiseSecret: "a-test-secret-for-each-apps-own-ids",
+				machineClients: true,
+			},
 		});
 
 	/**

@@ -205,6 +205,17 @@ export interface WorkspaceApp {
 	addedBy: { name: string | null; stillMember: boolean } | null;
 }
 
+/** A machine client as a workspace's admins see it. Its private key never reaches the server. */
+export interface WorkspaceMachineClient {
+	clientId: string;
+	name: string;
+	owner: { name: string | null; stillMember: boolean } | null;
+	audiences: string[];
+	scopes: string[];
+	/** When it was added, in milliseconds. */
+	createdAt: number | null;
+}
+
 /** A group as someone in the workspace sees it. A member is told only of the groups they are in. */
 export interface WorkspaceGroup {
 	id: string;
@@ -230,6 +241,7 @@ export interface WorkspaceDetails {
 	mayInvite: boolean;
 	/** Empty for someone who may not see them. */
 	apps: WorkspaceApp[];
+	machineClients: WorkspaceMachineClient[];
 	groups: WorkspaceGroup[];
 	/** Whether this deployment can sign people in to apps at all. */
 	appsEnabled: boolean;

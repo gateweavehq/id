@@ -13,6 +13,8 @@ declare namespace Cloudflare {
 		 * gives everybody a new id in every app, so it is generated once and kept for good.
 		 */
 		OIDC_PAIRWISE_SECRET?: string;
+		/** `"1"` turns on machine clients with the OIDC provider. Without it they do not exist. */
+		OIDC_MACHINE_CLIENTS?: string;
 		GITHUB_CLIENT_ID?: string;
 		GITHUB_CLIENT_SECRET?: string;
 		/**
