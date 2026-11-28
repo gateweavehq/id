@@ -6,12 +6,13 @@ import { totp } from "../test/totp";
 import { APP } from "./fixtures";
 import { watch } from "./helpers";
 import { address, clientAddress, PASSWORD, signUp, signUpWithNoPassword } from "./people";
+import { E2E_PORT } from "./ports";
 
 // What the account page shows and how it is laid out: which products use the account, a password row
 // that opens, and the dead ends a failed request used to leave. `e2e/account.spec.ts` takes one person
 // through the page, and the Worker tests hold what the server lets through.
 
-const ISSUER = new URL("http://localhost:4732");
+const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 
 const registered = JSON.parse(
 	readFileSync(resolve(import.meta.dirname, "../.wrangler/e2e-state/apps.json"), "utf8"),

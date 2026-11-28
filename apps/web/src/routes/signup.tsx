@@ -14,9 +14,10 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
-import { useTurnstile } from "#/lib/turnstile";
+import { TURNSTILE_FAILED, useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
 const signUpSearch = z.looseObject({
@@ -60,16 +61,15 @@ function SignUpPage() {
 
 	/** Sends a code, and returns what went wrong if it did. */
 	async function sendCode(email: string): Promise<ReactNode> {
-		try {
-			const result = await authClient.emailOtp.sendVerificationOtp({
+		const outcome = await requestAfterCheck(turnstile.check, (headers) =>
+			authClient.emailOtp.sendVerificationOtp({
 				email,
 				type: "sign-in",
-				fetchOptions: { headers: await turnstile.check() },
-			});
-			return result.error ? failureMessage(result.error, search) : null;
-		} catch (caught) {
-			return caught instanceof Error ? caught.message : "Something went wrong";
-		}
+				fetchOptions: { headers },
+			}),
+		);
+		if (!outcome.ok) return outcome.failure === "check" ? TURNSTILE_FAILED : REQUEST_NOT_SENT;
+		return outcome.result.error ? failureMessage(outcome.result.error, search) : null;
 	}
 
 	async function onAskForCode(event: FormEvent<HTMLFormElement>) {
@@ -95,7 +95,12 @@ function SignUpPage() {
 		setPending(true);
 		setError(null);
 		setNotice(null);
-		const result = await authClient.signIn.emailOtp({ ...person, otp });
+		const result = await requestOrNull(authClient.signIn.emailOtp({ ...person, otp }));
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setPending(false);
 			setError(failureMessage(result.error, search));

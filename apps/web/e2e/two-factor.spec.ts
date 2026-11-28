@@ -11,20 +11,21 @@ import {
 	signUpWithoutAPassword,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
-import { APP } from "./fixtures";
-import { watch } from "./helpers";
+import { APP, TWO_FACTOR_PERSON } from "./fixtures";
+import { signIn, watch } from "./helpers";
+import { E2E_PORT } from "./ports";
 
 // Two-factor sign-in on the real pages: turning it on, signing in with it, and going on to an app.
 // `test/two-factor.test.ts` covers the rules. This covers what only a browser shows: that the code on
 // the page is the one an app would read, that the second page keeps an app's signed request, and that
 // none of it is against the page's policy.
 
-const ISSUER = new URL("http://localhost:4732");
+const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 const PASSWORD = "a-long-password-for-tests";
 
 const registered = JSON.parse(
 	readFileSync(resolve(import.meta.dirname, "../.wrangler/e2e-state/apps.json"), "utf8"),
-) as Record<"normal" | "refusing", { clientId: string; clientSecret: string }>;
+) as Record<"normal" | "refusing" | "twoFactor", { clientId: string; clientSecret: string }>;
 
 const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
@@ -75,6 +76,43 @@ async function givePassword(page: Page, email: string) {
 	await page.getByRole("button", { name: "Sign in" }).click();
 	await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
 }
+
+test("a refusal that cannot go offers another try", async ({ page }) => {
+	const problems = await watch(page);
+	await signIn(page, TWO_FACTOR_PERSON.email, TWO_FACTOR_PERSON.password);
+
+	const as = await oauth.processDiscoveryResponse(
+		ISSUER,
+		await oauth.discoveryRequest(ISSUER, { algorithm: "oidc", ...onThisMachine }),
+	);
+	const state = oauth.generateRandomState();
+	const nonce = oauth.generateRandomNonce();
+	const verifier = oauth.generateRandomCodeVerifier();
+	const url = new URL(as.authorization_endpoint ?? "");
+	url.search = new URLSearchParams({
+		client_id: registered.twoFactor.clientId,
+		redirect_uri: APP.redirectUri,
+		response_type: "code",
+		scope: "openid email groups",
+		state,
+		nonce,
+		code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
+		code_challenge_method: "S256",
+	}).toString();
+	await page.goto(url.href, { waitUntil: "networkidle" });
+	await expect(page.getByRole("heading", { name: "Two-factor sign-in needed" })).toBeVisible();
+
+	const consent = "**/api/auth/oauth2/consent";
+	await page.route(consent, (route) => route.abort());
+	const back = page.getByRole("button", { name: /^Back to / });
+	await back.click();
+	await expect(page.getByRole("alert")).toContainText("The request could not be sent");
+	await expect(back).toBeEnabled();
+	await page.unroute(consent);
+	await back.click();
+	await expect(page.getByRole("heading", { name: "Back at the app" })).toBeVisible();
+	expect(problems).toEqual([]);
+});
 
 test("turning it on, then signing in with a code", async ({ page }) => {
 	const problems = await watch(page);

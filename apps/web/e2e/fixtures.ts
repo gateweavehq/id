@@ -1,3 +1,5 @@
+import { APP_PORT } from "./ports.ts";
+
 // What `server.mjs` puts in the database before the tests start, and the tests rely on. It runs under
 // Node without a build, so this file has to stay plain enough for Node to read as it is.
 
@@ -7,8 +9,8 @@
  */
 export const APP = {
 	name: "Browser Test App",
-	port: 4733,
-	redirectUri: "http://localhost:4733/callback",
+	port: APP_PORT,
+	redirectUri: `http://localhost:${APP_PORT}/callback`,
 };
 
 /**
@@ -29,4 +31,11 @@ export const PERSON = {
 	name: "Seeded Person",
 	email: "seeded-person@example.com",
 	password: "a-long-password-for-browser-tests",
+};
+
+/** Someone whose workspace asks for two-factor sign-in. */
+export const TWO_FACTOR_PERSON = {
+	name: "Two Factor Person",
+	email: "two-factor-person@example.com",
+	password: "a-long-password-for-two-factor-tests",
 };

@@ -38,6 +38,9 @@ const SUITE = "https://localhost.emobix.co.uk:8443";
 // The suite itself, for this script to talk to, without the certificate nothing here could check.
 const SUITE_API = "http://127.0.0.1:4735";
 const PREVIEW = "http://localhost:4732";
+// The nginx proxy's upstream is fixed at the default port, so a browser-test override cannot move a run.
+const conformanceEnv = { ...process.env };
+delete conformanceEnv.ID_E2E_PORT;
 const WORKSPACE = "conformance-workspace";
 // The preview listens on every address for a run, and the seeded person's password is in this repository.
 const PASSWORD = randomBytes(24).toString("base64url");
@@ -479,7 +482,7 @@ try {
 		const built = spawnSync(process.execPath, [resolve(root, "e2e/build.mjs")], {
 			cwd: root,
 			stdio: "inherit",
-			env: { ...process.env, ID_E2E_URL: ID },
+			env: { ...conformanceEnv, ID_E2E_URL: ID },
 		});
 		if (built.status !== 0) throw new Error("the build failed");
 	}
@@ -499,7 +502,7 @@ try {
 		cwd: root,
 		stdio: ["ignore", log, log],
 		// The containers reach this machine by an address other than localhost.
-		env: { ...process.env, ID_E2E_HOST: "0.0.0.0", ID_E2E_SEED: seedFile },
+		env: { ...conformanceEnv, ID_E2E_HOST: "0.0.0.0", ID_E2E_SEED: seedFile },
 	});
 	await untilUp("ID", async () => (await fetch(`${PREVIEW}/login`)).status === 200, 120_000);
 	rmSync(seedFile);

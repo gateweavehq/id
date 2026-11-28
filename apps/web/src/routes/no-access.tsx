@@ -7,6 +7,7 @@ import { LiveButton } from "#/components/live-button";
 import { authClient } from "#/lib/auth-client";
 import { getAppToAllow, getSecondFactorAsked } from "#/lib/oauth-app";
 import { flowSearch, inFlow, onItsWay, restartHref } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -52,8 +53,15 @@ function NoAccessPage() {
 		const next = flow ? restartHref(search) : "/login";
 		// The auth client would send the signed query along with signing out too, and the provider would
 		// refuse it once it has run out, leaving someone unable to leave this page.
+		const address = window.location.href;
 		window.history.replaceState(null, "", window.location.pathname);
-		await authClient.signOut();
+		const signedOut = await requestOrNull(authClient.signOut());
+		if (!signedOut) {
+			window.history.replaceState(null, "", address);
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		window.location.assign(next);
 	}
 
@@ -61,10 +69,17 @@ function NoAccessPage() {
 	async function onGoBack() {
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch("/oauth2/consent", {
-			method: "POST",
-			body: { accept: false },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch("/oauth2/consent", {
+				method: "POST",
+				body: { accept: false },
+			}),
+		);
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (onItsWay(result.data)) return;
 		setPending(false);
 		setError(failureMessage(result.error ?? {}, search));

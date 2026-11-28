@@ -3,11 +3,12 @@ import * as oauth from "oauth4webapi";
 import { APP } from "./fixtures";
 import { linkSentSince, watch } from "./helpers";
 import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
+import { APP_PORT, E2E_PORT } from "./ports";
 
 // An app a workspace adds, from the form to a member signing in. `test/workspace-apps.test.ts` covers
 // the rules; this covers that the pages keep to them, with real redirects and a real OIDC client.
 
-const ISSUER = new URL("http://localhost:4732");
+const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 const SCOPE = "openid profile email offline_access";
 const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
@@ -151,7 +152,7 @@ test("an admin keeps an app to a group, and each person is told what is theirs",
 		await goToSignIn(carol, clientId);
 		await expect(carol).toHaveURL(/\/no-access/);
 		await expect(carol.locator("body")).not.toContainText("Field Notes");
-		await expect(carol.locator("body")).not.toContainText("localhost:4733");
+		await expect(carol.locator("body")).not.toContainText(`localhost:${APP_PORT}`);
 	});
 
 	await test.step("someone in the group is asked, in words, and gets in", async () => {
@@ -449,7 +450,7 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 		await expect(stranger).toHaveURL(/\/no-access/);
 		await expect(stranger.locator("body")).not.toContainText("Field Notes");
 		await expect(stranger.locator("body")).not.toContainText(workspaceName);
-		await expect(stranger.locator("body")).not.toContainText("localhost:4733");
+		await expect(stranger.locator("body")).not.toContainText(`localhost:${APP_PORT}`);
 		await expect(stranger.getByRole("button", { name: /^Back to/ })).toHaveCount(0);
 
 		await stranger.goto(`/consent?client_id=${clientId}`, { waitUntil: "networkidle" });
@@ -457,7 +458,19 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 		await expect(stranger.getByRole("button", { name: "Allow" })).toHaveCount(0);
 		await expect(stranger.locator("body")).not.toContainText("Field Notes");
 		await expect(stranger.locator("body")).not.toContainText(workspaceName);
-		await expect(stranger.locator("body")).not.toContainText("localhost:4733");
+		await expect(stranger.locator("body")).not.toContainText(`localhost:${APP_PORT}`);
+
+		const signOut = "**/api/auth/sign-out";
+		await stranger.route(signOut, (route) => route.abort());
+		const signedAddress = stranger.url();
+		const another = stranger.getByRole("button", { name: "Use another account" });
+		await another.click();
+		await expect(stranger.getByRole("alert")).toContainText("The request could not be sent");
+		await expect(another).toBeEnabled();
+		expect(stranger.url()).toBe(signedAddress);
+		await stranger.unroute(signOut);
+		await another.click();
+		await expect(stranger).toHaveURL(/\/login/);
 	});
 
 	const link = await test.step("invite someone", async () => {
@@ -486,8 +499,15 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 			bob.getByRole("heading", { name: "Allow Field Notes to use your account?" }),
 		).toBeVisible();
 		await expect(bob.getByText(`An admin of ${workspaceName} added this app`)).toBeVisible();
-		await expect(bob.getByText("Your answer takes you to localhost:4733")).toBeVisible();
-		await bob.getByRole("button", { name: "Allow" }).click();
+		await expect(bob.getByText(`Your answer takes you to localhost:${APP_PORT}`)).toBeVisible();
+		const consent = "**/api/auth/oauth2/consent";
+		await bob.route(consent, (route) => route.abort());
+		const allow = bob.getByRole("button", { name: "Allow" });
+		await allow.click();
+		await expect(bob.getByRole("alert")).toContainText("The request could not be sent");
+		await expect(allow).toBeEnabled();
+		await bob.unroute(consent);
+		await allow.click();
 		await expect(appHeading(bob)).toBeVisible();
 
 		const client = { client_id: clientId };
@@ -520,7 +540,7 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 		const allowed = bob.getByRole("list", { name: "Apps you allowed" });
 		await expect(allowed).toContainText("Field Notes");
 		await expect(allowed).toContainText(workspaceName);
-		await expect(allowed).toContainText("localhost:4733");
+		await expect(allowed).toContainText(`localhost:${APP_PORT}`);
 		await expect(allowed).toContainText("See your email address");
 
 		const opener = bob.getByRole("button", { name: "Take back Field Notes", exact: true });
@@ -552,7 +572,9 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 	await test.step("a wrong link leads nobody signed out to the app", async () => {
 		const passerby = await newDevice(page, baseURL);
 		await goToSignIn(passerby, clientId, { code_challenge: "", code_challenge_method: "" });
-		await expect(passerby).toHaveURL(/^http:\/\/localhost:4732\/request-refused\?/);
+		await expect(passerby).toHaveURL(
+			new RegExp(`^http://localhost:${E2E_PORT}/request-refused\\?`),
+		);
 		await expect(passerby.getByText("This request was refused")).toBeVisible();
 		await expect(appHeading(passerby)).toHaveCount(0);
 		await passerby.context().close();

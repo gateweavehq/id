@@ -16,13 +16,14 @@ import {
 } from "./authenticator";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
 import { codeSentSince, watch } from "./helpers";
+import { E2E_PORT } from "./ports";
 
 // Signing in to an app, with a real OIDC client library for the app's server and real pages for
 // everything between. `test/oidc.test.ts` covers the rules. This covers what only a browser shows: that
 // the redirects are real, that the signed query survives the router and every page, and that nothing
 // the pages do is against their policy.
 
-const ISSUER = new URL("http://localhost:4732");
+const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 const PASSWORD = "a-long-password-for-tests";
 const SCOPE = "openid profile email offline_access";
 

@@ -8,6 +8,7 @@ import { scopeWords } from "#/lib/allowed-app";
 import { authClient } from "#/lib/auth-client";
 import { getAppToAllow } from "#/lib/oauth-app";
 import { flowSearch, onItsWay } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -52,10 +53,17 @@ function ConsentPage() {
 	async function answer(accept: boolean) {
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch("/oauth2/consent", {
-			method: "POST",
-			body: { accept },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch("/oauth2/consent", {
+				method: "POST",
+				body: { accept },
+			}),
+		);
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (onItsWay(result.data)) return;
 		setPending(false);
 		setError(failureMessage(result.error ?? {}, search));
