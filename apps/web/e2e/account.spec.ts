@@ -8,6 +8,36 @@ const PASSWORD = "a-long-password-for-tests";
 const NEW_PASSWORD = "another-long-password";
 const ELSEWHERE = "203.0.113.50";
 
+test("a signup sign-in request that cannot go offers another try", async ({ page }) => {
+	const problems = await watch(page);
+	const since = Date.now() - 1000;
+	const email = `offline-${Date.now()}@example.com`;
+	await page.goto("/signup", { waitUntil: "networkidle" });
+	await page.getByLabel("Name").fill("Ada Lovelace");
+	await page.getByLabel("Email").fill(email);
+	const sendCode = "**/api/auth/email-otp/send-verification-otp";
+	await page.route(sendCode, (route) => route.abort());
+	const send = page.getByRole("button", { name: "Send me a code" });
+	await send.click();
+	await expect(page.getByRole("alert")).toContainText("The request could not be sent");
+	await expect(send).toBeEnabled();
+	await page.unroute(sendCode);
+	await send.click();
+	await expect(page.getByRole("heading", { name: "Enter the code" })).toBeVisible();
+	await page.getByLabel("Code").fill(await codeSentSince(since, email));
+
+	const signIn = "**/api/auth/sign-in/email-otp";
+	await page.route(signIn, (route) => route.abort());
+	const button = page.getByRole("button", { name: "Create account" });
+	await button.click();
+	await expect(page.getByRole("alert")).toContainText("The request could not be sent");
+	await expect(button).toBeEnabled();
+	await page.unroute(signIn);
+	await button.click();
+	await expect(page.getByRole("heading", { name: "Choose a password" })).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
 test("from signing up to ending a session elsewhere", async ({ page, browser, baseURL }) => {
 	const problems = await watch(page);
 	const email = `person-${Date.now()}@example.com`;

@@ -8,6 +8,7 @@ import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { getSecondFactorAsked } from "#/lib/oauth-app";
 import { flowSearch, inFlow, onItsWay, signInAgainHref } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -55,7 +56,12 @@ function SecondFactorPage() {
 	async function tell(path: string, body: object) {
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch(path, { method: "POST", body });
+		const result = await requestOrNull(authClient.$fetch(path, { method: "POST", body }));
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (onItsWay(result.data)) return;
 		setPending(false);
 		setError(failureMessage(result.error ?? {}, search));

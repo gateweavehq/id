@@ -163,18 +163,19 @@ them, check whether the others have the same bug, especially in auth and rate li
   a real local D1 with a failure put in front of it, and a Worker test renames a table away
   (`without` in `test/query-failure.test.ts`).
 - `apps/web/e2e` has browser tests: Playwright drives Chromium against the production build, its
-  own empty local database and port 4732. They cover what the other suites cannot: a page's Content
-  Security Policy, because a blocked script leaves the same HTML. Every page they visit fails on a
+  own empty local database and port 4732 (`ID_E2E_PORT` moves them, so two checkouts can run at
+  once). They cover what the other suites cannot: a page's Content Security Policy, because a
+  blocked script leaves the same HTML. Every page they visit fails on a
   policy violation. `pnpm test:e2e` builds and runs them; the first time, run
   `pnpm --filter @gateweave/id-web exec playwright install chromium`. They are not part of
   `pnpm verify`; CI runs them as the `e2e` job. A preview reads only the required secrets from
   `.dev.vars`, so `e2e/build.mjs` turns email and the provider on for these tests. `e2e/server.mjs`
   seeds what tests cannot make themselves (`e2e/fixtures.ts`), and answers for the app they play on
-  port 4733, because `page.route` does not see where a redirect leads. That app takes a few seconds
-  over a request whose `state` begins with `SLOW_STATE`, for tests of what a page does while the
-  browser is leaving it; Chromium answers no `page.evaluate` or locator for that long, so such a test
-  looks at requests instead. Sign-up codes land in local
-  files that name the address in their text, so tests can wait for their own side by side.
+  the next port, because `page.route` does not see where a redirect leads. That app takes a few
+  seconds over a request whose `state` begins with `SLOW_STATE`, for tests of what a page does
+  while the browser is leaving it; Chromium answers no `page.evaluate` or locator for that long,
+  so such a test looks at requests instead. Sign-up codes land in local files that name the address
+  in their text, so tests can wait for their own side by side.
   `e2e/authenticator.ts` gives a page Chromium's virtual authenticator. It answers the offer under
   the email field by itself, so once it holds a passkey, signing out signs that person back in.
   Say `withoutTheOfferInTheEmailField` first in any test that is about something else.

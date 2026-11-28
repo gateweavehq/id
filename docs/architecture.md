@@ -730,6 +730,10 @@ Other rules:
   so `amr` cannot be added that way and `acr` is always `"0"`. Do not promise an app that it can tell
   how someone signed in until this is solved.
 - **Refresh tokens rotate,** and reusing an old one revokes the newer one too.
+- **A second code for one authorization request does not revoke the first.** RFC 9700's replay rule
+  is about presenting the same code again, not about two distinct codes. The `state` only correlates
+  the app's own request and is not the secret: the code and, where required, the PKCE verifier are
+  what are redeemed. This is deliberate, since two tabs can share one sign-in request.
 - **Apps need exact redirect URIs, and PKCE unless they say they cannot.** There is no open dynamic
   client registration: admins choose apps. A pairwise app's redirect URIs must share one host. RFC 9700
   lets an app with a secret use a nonce in place of PKCE, and not every library can do PKCE, so an app can

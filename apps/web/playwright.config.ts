@@ -1,8 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_PORT } from "./e2e/ports";
 
-// Port 4732 keeps clear of `pnpm dev` (4730) and `pnpm preview` (4731). The tests run against the
-// production build, because the page's policy is only sent there.
-const PORT = 4732;
+// The tests run against the production build, because the page's policy is only sent there.
+// ID_E2E_PORT moves them, so two checkouts can run at once.
+
+const PORT = E2E_PORT;
 
 export default defineConfig({
 	testDir: "e2e",

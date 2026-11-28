@@ -14,6 +14,7 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { useTurnstile } from "#/lib/turnstile";
@@ -67,8 +68,8 @@ function SignUpPage() {
 				fetchOptions: { headers: await turnstile.check() },
 			});
 			return result.error ? failureMessage(result.error, search) : null;
-		} catch (caught) {
-			return caught instanceof Error ? caught.message : "Something went wrong";
+		} catch {
+			return REQUEST_NOT_SENT;
 		}
 	}
 
@@ -95,7 +96,12 @@ function SignUpPage() {
 		setPending(true);
 		setError(null);
 		setNotice(null);
-		const result = await authClient.signIn.emailOtp({ ...person, otp });
+		const result = await requestOrNull(authClient.signIn.emailOtp({ ...person, otp }));
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setPending(false);
 			setError(failureMessage(result.error, search));
