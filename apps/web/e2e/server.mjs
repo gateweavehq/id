@@ -118,11 +118,7 @@ const server = spawn(
 	],
 	{
 		stdio: "inherit",
-		env: {
-			...process.env,
-			ID_STATE_DIR: state,
-			ID_E2E_URL: process.env.ID_E2E_URL ?? `http://localhost:${E2E_PORT}`,
-		},
+		env: { ...process.env, ID_STATE_DIR: state },
 	},
 );
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));

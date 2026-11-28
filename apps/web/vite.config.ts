@@ -7,6 +7,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { E2E_PORT } from "./e2e/ports.ts";
 import { devSecrets } from "./scripts/dev-secrets";
 
 export default defineConfig(({ command }) => ({
@@ -28,7 +29,7 @@ export default defineConfig(({ command }) => ({
 					? {
 							vars: {
 								...config.vars,
-								BETTER_AUTH_URL: process.env.ID_E2E_URL ?? "http://localhost:4732",
+								BETTER_AUTH_URL: process.env.ID_E2E_URL ?? `http://localhost:${E2E_PORT}`,
 								OIDC_PAIRWISE_SECRET: "pairwise-secret-for-browser-tests-only",
 								EMAIL_FROM: "Gateweave ID <id@example.com>",
 								GITHUB_CLIENT_ID: "client-for-browser-tests",
