@@ -14,10 +14,10 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
-import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
-import { useTurnstile } from "#/lib/turnstile";
+import { TURNSTILE_FAILED, useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
 const signUpSearch = z.looseObject({
@@ -61,16 +61,15 @@ function SignUpPage() {
 
 	/** Sends a code, and returns what went wrong if it did. */
 	async function sendCode(email: string): Promise<ReactNode> {
-		try {
-			const result = await authClient.emailOtp.sendVerificationOtp({
+		const outcome = await requestAfterCheck(turnstile.check, (headers) =>
+			authClient.emailOtp.sendVerificationOtp({
 				email,
 				type: "sign-in",
-				fetchOptions: { headers: await turnstile.check() },
-			});
-			return result.error ? failureMessage(result.error, search) : null;
-		} catch {
-			return REQUEST_NOT_SENT;
-		}
+				fetchOptions: { headers },
+			}),
+		);
+		if (!outcome.ok) return outcome.failure === "check" ? TURNSTILE_FAILED : REQUEST_NOT_SENT;
+		return outcome.result.error ? failureMessage(outcome.result.error, search) : null;
 	}
 
 	async function onAskForCode(event: FormEvent<HTMLFormElement>) {

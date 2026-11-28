@@ -53,9 +53,11 @@ function NoAccessPage() {
 		const next = flow ? restartHref(search) : "/login";
 		// The auth client would send the signed query along with signing out too, and the provider would
 		// refuse it once it has run out, leaving someone unable to leave this page.
+		const address = window.location.href;
 		window.history.replaceState(null, "", window.location.pathname);
 		const signedOut = await requestOrNull(authClient.signOut());
 		if (!signedOut) {
+			window.history.replaceState(null, "", address);
 			setPending(false);
 			setError(REQUEST_NOT_SENT);
 			return;

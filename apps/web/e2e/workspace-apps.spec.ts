@@ -462,10 +462,12 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 
 		const signOut = "**/api/auth/sign-out";
 		await stranger.route(signOut, (route) => route.abort());
+		const signedAddress = stranger.url();
 		const another = stranger.getByRole("button", { name: "Use another account" });
 		await another.click();
 		await expect(stranger.getByRole("alert")).toContainText("The request could not be sent");
 		await expect(another).toBeEnabled();
+		expect(stranger.url()).toBe(signedAddress);
 		await stranger.unroute(signOut);
 		await another.click();
 		await expect(stranger).toHaveURL(/\/login/);
