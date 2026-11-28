@@ -161,9 +161,26 @@ function refuseResources(machineClients: boolean): BetterAuthPlugin {
 								error_description: "This deployment has no machine clients",
 							});
 						}
-						// A machine token names one audience, not every one its client may call. The provider's
-						// resource rows and client links then decide whether this audience is allowed.
-						if (resources.length !== 1) {
+						// The form parser collapses repeated keys. The token endpoint keeps the original
+						// request, so count its resource fields before the provider issues a token.
+						const parsed = [ctx.body?.resource].flat();
+						let requested = parsed;
+						if (ctx.request) {
+							try {
+								const form = await ctx.request.clone().text();
+								requested = new URLSearchParams(form).getAll("resource");
+							} catch {
+								requested = [];
+							}
+						}
+						if (
+							ctx.query?.resource !== undefined ||
+							requested.length !== 1 ||
+							typeof requested[0] !== "string" ||
+							requested[0].length === 0 ||
+							parsed.length !== 1 ||
+							parsed[0] !== requested[0]
+						) {
 							throw new APIError("BAD_REQUEST", {
 								error: "invalid_target",
 								error_description: "A machine token names exactly one audience",

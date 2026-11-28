@@ -52,7 +52,7 @@ const scope = z
 
 const details = {
 	name: appName,
-	/** The workspace member id, as `WorkspaceMember.id`; the row stores the member's user id. */
+	/** The workspace member id, as `WorkspaceMember.id`; metadata stores the member's user id. */
 	ownerId: z.string().min(1).max(100),
 	audiences: z
 		.array(audience)
@@ -140,7 +140,6 @@ export async function machineClientsOf(
 		.select({
 			clientId: schema.oauthClient.clientId,
 			name: schema.oauthClient.name,
-			ownerId: schema.oauthClient.userId,
 			metadata: schema.oauthClient.metadata,
 			createdAt: schema.oauthClient.createdAt,
 		})
@@ -153,7 +152,13 @@ export async function machineClientsOf(
 		)
 		.orderBy(asc(schema.oauthClient.createdAt))
 		.all();
-	const owners = [...new Set(rows.flatMap(({ ownerId }) => (ownerId ? [ownerId] : [])))];
+	const clients = rows.flatMap(({ metadata, ...row }) => {
+		const machine = machineMetadata(metadata);
+		if (!machine) return [];
+		const ownerId = typeof machine.owner === "string" ? machine.owner : null;
+		return [{ ...row, machine, ownerId }];
+	});
+	const owners = [...new Set(clients.flatMap(({ ownerId }) => (ownerId ? [ownerId] : [])))];
 	const people =
 		owners.length === 0
 			? []
@@ -175,25 +180,19 @@ export async function machineClientsOf(
 						),
 					)
 					.all();
-	return rows.flatMap(({ clientId, name, ownerId, metadata, createdAt }) => {
-		const machine = machineMetadata(metadata);
-		if (!machine) return [];
-		return [
-			{
-				clientId,
-				name: name ?? "",
-				owner: ownerId
-					? {
-							name: people.find((person) => person.id === ownerId)?.name ?? null,
-							stillMember: staying.some((member) => member.userId === ownerId),
-						}
-					: null,
-				audiences: stringsIn(machine.audiences),
-				scopes: stringsIn(machine.scopes),
-				createdAt: createdAt?.getTime() ?? null,
-			},
-		];
-	});
+	return clients.map(({ clientId, name, ownerId, machine, createdAt }) => ({
+		clientId,
+		name: name ?? "",
+		owner: ownerId
+			? {
+					name: people.find((person) => person.id === ownerId)?.name ?? null,
+					stillMember: staying.some((member) => member.userId === ownerId),
+				}
+			: null,
+		audiences: stringsIn(machine.audiences),
+		scopes: stringsIn(machine.scopes),
+		createdAt: createdAt?.getTime() ?? null,
+	}));
 }
 
 function newMachineClientRow({
@@ -226,7 +225,8 @@ function newMachineClientRow({
 		subjectType: null,
 		scopes: [],
 		clientCredentialsScopes: uniqueScopes,
-		userId: ownerId,
+		// The workspace owns the credential. Deleting the person named in metadata must not revoke it.
+		userId: null,
 		createdAt: now,
 		updatedAt: now,
 		name,

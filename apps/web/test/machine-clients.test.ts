@@ -257,6 +257,7 @@ describe("machine clients", () => {
 		});
 		expect(workspaceDetails.status).toBe(200);
 		expect(await workspaceDetails.json()).toMatchObject({
+			apps: [],
 			machineClients: [
 				{
 					clientId: machine.clientId,
@@ -290,6 +291,33 @@ describe("machine clients", () => {
 		const refused = await postToken(body);
 		expect(refused.status).toBe(400);
 		expect(await refused.json()).toMatchObject({ error: "invalid_client" });
+	});
+
+	it("keeps a workspace machine client when its named owner deletes their account", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const admin = await newPerson();
+		await join(admin, workspace, owner, "admin");
+		const machine = await newMachine(admin, workspace);
+
+		const deleted = await api("/account/delete", {
+			cookie: admin.cookie,
+			client: admin.client,
+			body: { password: PASSWORD },
+		});
+		expect(deleted.status).toBe(200);
+
+		const workspaceDetails = await api(`/workspaces/get?slug=${workspace.slug}`, {
+			cookie: owner.cookie,
+			client: owner.client,
+		});
+		expect(workspaceDetails.status).toBe(200);
+		expect(await workspaceDetails.json()).toMatchObject({
+			machineClients: [{ clientId: machine.clientId, owner: { name: null, stillMember: false } }],
+		});
+		const body = await assertionBody(machine, { resource: AUDIENCE, scope: "read" });
+		const response = await postToken(body);
+		expect(response.status).toBe(200);
 	});
 
 	it("issues a token for at most fifteen minutes, one audience and only the requested scopes", async () => {
@@ -334,7 +362,10 @@ describe("machine clients", () => {
 		expect(deleted.status).toBe(403);
 
 		const outsider = await newPerson();
-		const outsideOwner = await addMachine(owner, workspace, key, { ownerId: outsider.userId });
+		const other = await newWorkspace(outsider);
+		const outsideOwner = await addMachine(owner, workspace, key, {
+			ownerId: await memberIdOf(outsider, other),
+		});
 		expect(outsideOwner.response.status).toBe(400);
 	});
 
@@ -393,6 +424,14 @@ describe("machine clients", () => {
 		const twice = await postToken(repeated);
 		expect(twice.status).toBe(400);
 		expect(await twice.json()).toMatchObject({ error: "invalid_target" });
+	});
+
+	it("rejects repeated audience fields during token input validation", async () => {
+		const form = new URLSearchParams({ grant_type: "client_credentials", resource: AUDIENCE });
+		form.append("resource", AUDIENCE);
+		const response = await postToken(form.toString());
+		expect(response.status).toBe(400);
+		expect(await response.json()).toMatchObject({ error: "invalid_target" });
 	});
 
 	it("never writes a private JWK", async () => {

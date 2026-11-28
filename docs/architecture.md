@@ -855,8 +855,9 @@ member, audiences, scopes and the public half of its JWK Set. As with apps, the 
 row: no shared secret, `private_key_jwt` as the only token-endpoint method, `client_credentials` as the
 only grant, and the workspace in `metadata` and `reference_id`. The private key never reaches ID; a JWK
 with private material is refused. Making or deleting one wants a recent sign-in and is written to the
-audit log. The owner names who is operationally responsible; it is not itself permission to use the
-client. A deleted client cannot authenticate its next token request.
+audit log. The owner in metadata names who is operationally responsible. The workspace owns the
+credential, so the client survives when that person's account is deleted. A deleted client cannot
+authenticate its next token request.
 
 The provider checks the assertion's signature against the registered public keys, its issuer, subject,
 audience and expiry, and spends each `jti` once. A token request must name exactly one audience linked
