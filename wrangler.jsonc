@@ -41,7 +41,7 @@
 		"producers": [{ "binding": "LOGOUTS", "queue": "gateweave-id-logouts" }],
 		"consumers": [{ "queue": "gateweave-id-logouts", "max_retries": 20 }]
 	},
-	// Optional: BETTER_AUTH_URL with OIDC_PAIRWISE_SECRET for the OIDC provider, EMAIL_FROM,
+	// Optional: BETTER_AUTH_URL with OIDC_PAIRWISE_SECRET for the OIDC provider, OIDC_MACHINE_CLIENTS, EMAIL_FROM,
 	// GITHUB_CLIENT_ID with GITHUB_CLIENT_SECRET, TURNSTILE_SITE_KEY with TURNSTILE_SECRET_KEY, and
 	// CHECK_BREACHED_PASSWORDS, LEGAL_NOTICE_URL, PRIVACY_POLICY_URL, TERMS_URL and SIGN_UP_REQUEST_URL (see
 	// apps/web/src/server/env.d.ts).

@@ -16,6 +16,7 @@ import {
 	requireRight,
 	type Session,
 } from "./workspace-access";
+import { workspaceAppsIn } from "./workspace-apps";
 
 // "Groups" in docs/architecture.md. These are our own tables rather than the organization plugin's
 // teams, which hold nothing to the workspace but its own code, and bring columns on every session.
@@ -380,12 +381,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					const app = await db
 						.select({ name: schema.oauthClient.name })
 						.from(schema.oauthClient)
-						.where(
-							and(
-								eq(schema.oauthClient.clientId, clientId),
-								eq(schema.oauthClient.referenceId, organizationId),
-							),
-						)
+						.where(and(eq(schema.oauthClient.clientId, clientId), workspaceAppsIn(organizationId)))
 						.get();
 					if (!app) throw APIError.from("NOT_FOUND", NO_APP);
 					const { workspaceAppGroup: named } = schema;

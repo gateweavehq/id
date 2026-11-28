@@ -36,6 +36,7 @@ import {
 	SERVER_OWNER_STAYS_A_MEMBER,
 	WORKSPACE_CANNOT_INVITE,
 } from "./deployment";
+import { machineClientsOf } from "./machine-clients";
 import {
 	type Member,
 	memberOf,
@@ -81,6 +82,8 @@ interface WorkspacesConfig {
 	record: RecordEvent;
 	/** Whether this deployment has a provider for apps to sign people in through. */
 	appsEnabled: boolean;
+	/** Whether machine clients are on, so a workspace's admins are shown theirs. */
+	machineClientsEnabled: boolean;
 	/** Whether this person may send another invitation, to this address. Unlimited without it. */
 	allowInvitation: ((inviterId: string, email: string) => Promise<boolean>) | undefined;
 }
@@ -392,7 +395,7 @@ function listWorkspaces(db: Database) {
 }
 
 /** One workspace, for a member of it. To anyone else, it does not exist. */
-function getWorkspace(db: Database, appsEnabled: boolean) {
+function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled: boolean) {
 	return createAuthEndpoint(
 		"/workspaces/get",
 		{ method: "GET", query: z.object({ slug: z.string() }), use: [sessionMiddleware] },
@@ -442,7 +445,10 @@ function getWorkspace(db: Database, appsEnabled: boolean) {
 						.orderBy(asc(schema.invitation.createdAt))
 						.all()
 				: [];
-			const apps = appsEnabled && can(you, "manageApps") ? await appsOf(db, workspace.id) : [];
+			const managesApps = appsEnabled && can(you, "manageApps");
+			const apps = managesApps ? await appsOf(db, workspace.id) : [];
+			const machineClients =
+				managesApps && machineClientsEnabled ? await machineClientsOf(db, workspace.id) : [];
 			const groups = appsEnabled ? await groupsSeenBy(db, workspace.id, you) : [];
 			return {
 				workspace: { ...workspace, requireTwoFactor: workspace.requireTwoFactor === true },
@@ -455,6 +461,7 @@ function getWorkspace(db: Database, appsEnabled: boolean) {
 				invitations,
 				mayInvite: can(you, "invite") && (await mayInviteTo(db, workspace.id)),
 				apps,
+				machineClients,
 				groups,
 				appsEnabled,
 			};
@@ -477,7 +484,7 @@ function getInvitation(db: Database) {
 }
 
 export function workspacePlugins(config: WorkspacesConfig) {
-	const { db, baseURL, mailer, record, appsEnabled } = config;
+	const { db, baseURL, mailer, record, appsEnabled, machineClientsEnabled } = config;
 	const rules = gateRules(config);
 
 	return [
@@ -549,7 +556,7 @@ export function workspacePlugins(config: WorkspacesConfig) {
 			id: "workspaces",
 			endpoints: {
 				listWorkspaces: listWorkspaces(db),
-				getWorkspace: getWorkspace(db, appsEnabled),
+				getWorkspace: getWorkspace(db, appsEnabled, machineClientsEnabled),
 				getInvitation: getInvitation(db),
 			},
 			hooks: {

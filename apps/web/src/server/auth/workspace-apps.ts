@@ -1,6 +1,6 @@
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
-import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { AuditEventType } from "../../lib/audit-event";
 import { appName, can, comparableName, type WorkspaceApp } from "../../lib/workspace";
@@ -56,6 +56,15 @@ interface AppsConfig {
 	record: RecordEvent;
 }
 
+/** The interactive app list and its editors share the same workspace and client type boundary. */
+export function workspaceAppsIn(workspaceId: string) {
+	const { referenceId, tokenEndpointAuthMethod } = schema.oauthClient;
+	return and(
+		eq(referenceId, workspaceId),
+		or(isNull(tokenEndpointAuthMethod), ne(tokenEndpointAuthMethod, "private_key_jwt")),
+	);
+}
+
 /** What a workspace's admins see of its apps. Explicit columns, so the secret's hash stays here. */
 export async function appsOf(db: Database, workspaceId: string): Promise<WorkspaceApp[]> {
 	const rows = await db
@@ -70,7 +79,7 @@ export async function appsOf(db: Database, workspaceId: string): Promise<Workspa
 			addedBy: sql<string | null>`"oauth_client"."added_by"`,
 		})
 		.from(schema.oauthClient)
-		.where(eq(schema.oauthClient.referenceId, workspaceId))
+		.where(workspaceAppsIn(workspaceId))
 		.orderBy(asc(schema.oauthClient.createdAt))
 		.all();
 	const adders = [...new Set(rows.flatMap(({ addedBy }) => (addedBy ? [addedBy] : [])))];
@@ -141,12 +150,7 @@ async function requireApp(db: Database, workspaceId: string, clientId: string) {
 			requirePkce: schema.oauthClient.requirePKCE,
 		})
 		.from(schema.oauthClient)
-		.where(
-			and(
-				eq(schema.oauthClient.clientId, clientId),
-				eq(schema.oauthClient.referenceId, workspaceId),
-			),
-		)
+		.where(and(eq(schema.oauthClient.clientId, clientId), workspaceAppsIn(workspaceId)))
 		.get();
 	if (!app) throw APIError.from("NOT_FOUND", NO_APP);
 	return app;
@@ -238,7 +242,7 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 					const held = await db
 						.select({ apps: count() })
 						.from(schema.oauthClient)
-						.where(eq(schema.oauthClient.referenceId, organizationId))
+						.where(workspaceAppsIn(organizationId))
 						.get();
 					if ((held?.apps ?? 0) >= APPS_PER_WORKSPACE) {
 						refuse("This workspace has as many apps as it can hold. Delete one first.");
