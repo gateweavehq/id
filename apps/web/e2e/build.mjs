@@ -1,6 +1,6 @@
 // Builds the app for the browser tests. It is the normal build, plus ID_E2E, which makes
-// vite.config.ts turn email on, because signing up takes a code. (Run through Node so the variable
-// is set the same way on every platform.)
+// vite.config.ts turn email and the always-pass Turnstile pair on. (Run through Node so the
+// variables are set the same way on every platform.)
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 import { E2E_PORT } from "./ports.ts";
@@ -15,6 +15,7 @@ const built = spawnSync(
 		env: {
 			...process.env,
 			ID_E2E: "1",
+			ID_E2E_TURNSTILE: process.env.ID_E2E_TURNSTILE ?? "1",
 			ID_E2E_URL: process.env.ID_E2E_URL ?? `http://localhost:${E2E_PORT}`,
 		},
 	},

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { codeSentSince, signIn, watch } from "./helpers";
+import { clientAddressFor, codeSentSince, signIn, watch } from "./helpers";
 
 // The whole of a person's account, in one go, on real pages. The Worker tests cover the rules; this
 // covers that the pages use them, which only a browser can tell.
@@ -79,10 +79,8 @@ test("from signing up to ending a session elsewhere", async ({ page, browser, ba
 	const sessions = page.getByRole("region", { name: "Where you are signed in" });
 	// Another device is another client. Tests run side by side from one address, and three sign-ins
 	// in ten seconds is all it gets, which this test needs for itself.
-	const elsewhereContext = await browser.newContext({
-		baseURL,
-		extraHTTPHeaders: { "cf-connecting-ip": ELSEWHERE },
-	});
+	const elsewhereContext = await browser.newContext({ baseURL });
+	await clientAddressFor(elsewhereContext, ELSEWHERE);
 	const elsewhere = await elsewhereContext.newPage();
 
 	await test.step("see another device, and sign it out", async () => {
@@ -127,10 +125,8 @@ test("from signing up to ending a session elsewhere", async ({ page, browser, ba
 
 	await test.step("sign out everywhere, which ends a copy of this browser's cookie too", async () => {
 		// Whoever stole this browser's cookie has the same session as this browser.
-		const copyContext = await browser.newContext({
-			baseURL,
-			extraHTTPHeaders: { "cf-connecting-ip": "203.0.113.51" },
-		});
+		const copyContext = await browser.newContext({ baseURL });
+		await clientAddressFor(copyContext, "203.0.113.51");
 		await copyContext.addCookies(await page.context().cookies());
 		const copy = await copyContext.newPage();
 		await copy.goto("/account", { waitUntil: "networkidle" });

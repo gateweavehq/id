@@ -12,7 +12,7 @@ import {
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
 import { APP, TWO_FACTOR_PERSON } from "./fixtures";
-import { signIn, watch } from "./helpers";
+import { clientAddressFor, signIn, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
 
 // Two-factor sign-in on the real pages: turning it on, signing in with it, and going on to an app.
@@ -33,9 +33,7 @@ let clients = 0;
 
 test.beforeEach(async ({ context }, testInfo) => {
 	// Three sign-ins in ten seconds is all one address gets, and tests run side by side.
-	await context.setExtraHTTPHeaders({
-		"cf-connecting-ip": `203.1.${testInfo.workerIndex + 1}.${++clients}`,
-	});
+	await clientAddressFor(context, `203.1.${testInfo.workerIndex + 1}.${++clients}`);
 });
 
 /** Makes an account with a password, and lands on the account page. */

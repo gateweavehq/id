@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { PERSON } from "./fixtures";
-import { signIn, watch } from "./helpers";
+import { clientAddressFor, signIn, watch } from "./helpers";
 import { address, clientAddress } from "./people";
 
 // The owner's list of who may make an account while sign-up is closed. What the server holds to is in
 // test/deployment.test.ts; sign-up stays open here, as in deployment.spec.ts, so only the page is tried.
 
 test.beforeEach(async ({ context }) => {
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 test("the owner adds, finds and removes entries on the list", async ({ page }) => {

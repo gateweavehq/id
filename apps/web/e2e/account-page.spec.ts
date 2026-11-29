@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
 import { totp } from "../test/totp";
 import { APP } from "./fixtures";
-import { watch } from "./helpers";
+import { clientAddressFor, watch } from "./helpers";
 import { address, clientAddress, PASSWORD, signUp, signUpWithNoPassword } from "./people";
 import { E2E_PORT } from "./ports";
 
@@ -22,7 +22,7 @@ const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
 test.beforeEach(async ({ context }) => {
 	// Three sign-ins in ten seconds is all one address gets, and tests run side by side.
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 async function toAccount(page: Page) {

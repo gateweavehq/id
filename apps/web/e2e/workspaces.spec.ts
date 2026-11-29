@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { codeSentSince, linkSentSince, watch } from "./helpers";
+import { clientAddressFor, codeSentSince, linkSentSince, watch } from "./helpers";
 import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
 
 // A workspace from making it to deleting it, as two people on real pages. The Worker tests cover the
 // rules; this covers that the pages keep to them, which only a browser can tell.
 
 test.beforeEach(async ({ context }) => {
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 test("from making a workspace to someone new joining, working in it and leaving", async ({

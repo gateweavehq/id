@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PERSON } from "./fixtures";
-import { linkSentSince, resetTokenSentSince, signIn, watch } from "./helpers";
+import { clientAddressFor, linkSentSince, resetTokenSentSince, signIn, watch } from "./helpers";
 import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
 
 // Who runs a server, inviting someone to it. What the server holds to is in test/deployment.test.ts.
@@ -8,7 +8,7 @@ import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } fr
 // it is here: a test that closed it would change it for all the others running beside it.
 
 test.beforeEach(async ({ context }) => {
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 test("the owner invites someone, who makes their account from the link", async ({
