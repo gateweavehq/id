@@ -15,7 +15,7 @@ import {
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
-import { clientAddressFor, codeSentSince, watch } from "./helpers";
+import { clientAddressFor, codeSentSince, TURNSTILE_TEST_TOKEN, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
 
 // Signing in to an app, with a real OIDC client library for the app's server and real pages for
@@ -558,9 +558,11 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		const sent = passkeyAnswersSent(page);
 		let comeBackTo = "";
 		await page.route("https://github.com/**", async (route) => {
+			// This API request stands in for GitHub's server-side answer; the browser sign-in
+			// paths themselves still go through the real always-pass widget.
 			const signedIn = await page.context().request.post("/api/auth/sign-in/email", {
 				data: { email, password: PASSWORD },
-				headers: { origin: ISSUER.origin },
+				headers: { origin: ISSUER.origin, "x-captcha-response": TURNSTILE_TEST_TOKEN },
 			});
 			expect(signedIn.ok()).toBe(true);
 			await route.fulfill({ status: 302, headers: { location: comeBackTo } });
