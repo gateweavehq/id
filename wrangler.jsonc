@@ -60,6 +60,7 @@
 			"routes": [{ "pattern": "id.gateweave.com", "custom_domain": true }],
 			"placement": { "region": "aws:eu-central-1" },
 			"vars": {
+				"GATEWEAVE_ENVIRONMENT": "cloud",
 				"CHECK_BREACHED_PASSWORDS": "1",
 				"DURABLE_OBJECT_JURISDICTION": "eu",
 				"SIGN_UP_REQUEST_URL": "https://gateweave.com/waitlist"
@@ -86,7 +87,11 @@
 			"name": "gateweave-id-staging",
 			"routes": [{ "pattern": "id-staging.gateweave.com", "custom_domain": true }],
 			"placement": { "region": "aws:eu-central-1" },
-			"vars": { "CHECK_BREACHED_PASSWORDS": "1", "DURABLE_OBJECT_JURISDICTION": "eu" },
+			"vars": {
+				"GATEWEAVE_ENVIRONMENT": "staging",
+				"CHECK_BREACHED_PASSWORDS": "1",
+				"DURABLE_OBJECT_JURISDICTION": "eu"
+			},
 			// Created with the `eu` jurisdiction, as its queue was, so the data stays in the EU.
 			"d1_databases": [
 				{

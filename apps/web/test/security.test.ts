@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TURNSTILE_TEST_KEYS } from "../src/lib/turnstile-test-keys";
 import { startId, TURNSTILE_SITE_KEY, TURNSTILE_TOKENS } from "./id-worker";
 
 // What the built Worker sends a browser. These are the headers that stop a stolen page from being
@@ -155,6 +156,71 @@ describe("claiming a server with Turnstile on", () => {
 
 	it("takes the server with a good one", async () => {
 		expect((await claim("first@example.com", TURNSTILE_TOKENS.good)).status).toBe(200);
+	});
+});
+
+describe.each([
+	{
+		name: "always-fail",
+		siteKey: TURNSTILE_TEST_KEYS.alwaysFail.siteKey,
+		secret: TURNSTILE_TEST_KEYS.alwaysFail.secretKey,
+		token: TURNSTILE_TOKENS.good,
+	},
+	{
+		name: "timeout-or-duplicate",
+		siteKey: TURNSTILE_TEST_KEYS.timeoutOrDuplicate.siteKey,
+		secret: TURNSTILE_TEST_KEYS.timeoutOrDuplicate.secretKey,
+		token: TURNSTILE_TOKENS.spent,
+	},
+])("with Cloudflare's $name test pair", ({ name, siteKey, secret, token }) => {
+	const origin = `https://${name}.test`;
+	let guarded: Awaited<ReturnType<typeof startId>>;
+
+	beforeAll(async () => {
+		guarded = await startId(origin, {
+			turnstile: true,
+			turnstileSiteKey: siteKey,
+			turnstileSecret: secret,
+			email: false,
+			newDeployment: true,
+		});
+	});
+
+	afterAll(async () => {
+		await guarded?.dispose();
+	});
+
+	it("makes no account", async () => {
+		const response = await guarded.fetch(`${origin}/api/auth/deployment/claim`, {
+			method: "POST",
+			headers: {
+				origin,
+				"content-type": "application/json",
+				"cf-connecting-ip": "198.51.100.99",
+				"x-captcha-response": token,
+			},
+			body: JSON.stringify({
+				email: "first@example.com",
+				name: "The Owner",
+				newPassword: "a-long-password-for-tests",
+			}),
+		});
+		expect(response.status).toBe(403);
+		expect(await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first()).toEqual({
+			accounts: 0,
+		});
+	});
+});
+
+describe("production Turnstile test keys", () => {
+	it("refuses to run", async () => {
+		await expect(
+			startId("https://production-test-key.test", {
+				turnstile: true,
+				turnstileSecret: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+				settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
+			}),
+		).rejects.toThrow("Turnstile test keys cannot run in production");
 	});
 });
 
