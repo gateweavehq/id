@@ -206,6 +206,9 @@ describe.each([
 			}),
 		});
 		expect(response.status).toBe(403);
+		expect(await response.json()).toEqual(
+			expect.objectContaining({ message: "Captcha verification failed" }),
+		);
 		expect(await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first()).toEqual({
 			accounts: 0,
 		});

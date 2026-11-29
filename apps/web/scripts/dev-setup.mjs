@@ -33,7 +33,9 @@ if (existsSync(DEV_VARS)) {
 				"TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
 			),
 	);
-	console.log("Created .dev.vars with fresh secrets, email on and the OIDC provider on.");
+	console.log(
+		"Created .dev.vars with fresh secrets, email on, the OIDC provider on and Turnstile test keys.",
+	);
 }
 
 // The `db:migrate:local` script, without a second pnpm in between. Wrangler is on the PATH
