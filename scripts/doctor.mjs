@@ -65,6 +65,27 @@ const hasSecret =
 if (hasSecret) pass(".dev.vars has BETTER_AUTH_SECRET");
 else fail(".dev.vars is missing or has no BETTER_AUTH_SECRET", "Run: pnpm dev:setup");
 
+const turnstileTestValues = [
+	"1x00000000000000000000AA",
+	"2x00000000000000000000AB",
+	"3x00000000000000000000FF",
+	"1x0000000000000000000000000000000AA",
+	"2x0000000000000000000000000000000AA",
+	"3x0000000000000000000000000000000AA",
+];
+const configuredTurnstile = existsSync(devVars)
+	? readFileSync(devVars, "utf8")
+			.split("\n")
+			.filter((line) => /^\s*TURNSTILE_(?:SITE|SECRET)_KEY\s*=/.test(line))
+			.map((line) => line.split("=", 2)[1]?.trim() ?? "")
+	: [];
+if (configuredTurnstile.some((value) => turnstileTestValues.includes(value))) {
+	warn(
+		".dev.vars uses one of Cloudflare's published Turnstile test keys",
+		"Use it only locally or in CI, and replace it with a real widget's keys before a public deployment.",
+	);
+}
+
 const d1 = join(web, ".wrangler", "state", "v3", "d1");
 const migrated =
 	existsSync(d1) &&

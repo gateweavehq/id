@@ -24,6 +24,13 @@ if (existsSync(DEV_VARS)) {
 			.replace(
 				/^# OIDC_PAIRWISE_SECRET=.*$/m,
 				`OIDC_PAIRWISE_SECRET=${randomBytes(32).toString("base64")}`,
+			)
+			// Cloudflare's always-pass test keys keep local sign-in on the production path without a
+			// real widget or a real verification.
+			.replace(/^# TURNSTILE_SITE_KEY=.*$/m, "TURNSTILE_SITE_KEY=1x00000000000000000000AA")
+			.replace(
+				/^# TURNSTILE_SECRET_KEY=.*$/m,
+				"TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
 			),
 	);
 	console.log("Created .dev.vars with fresh secrets, email on and the OIDC provider on.");

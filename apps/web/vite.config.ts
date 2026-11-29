@@ -9,6 +9,7 @@ import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { E2E_PORT } from "./e2e/ports.ts";
 import { devSecrets } from "./scripts/dev-secrets";
+import { TURNSTILE_TEST_KEYS } from "./src/lib/turnstile-test-keys.ts";
 
 export default defineConfig(({ command }) => ({
 	resolve: { tsconfigPaths: true },
@@ -34,6 +35,8 @@ export default defineConfig(({ command }) => ({
 								EMAIL_FROM: "Gateweave ID <id@example.com>",
 								GITHUB_CLIENT_ID: "client-for-browser-tests",
 								GITHUB_CLIENT_SECRET: "secret-for-browser-tests",
+								TURNSTILE_SITE_KEY: TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+								TURNSTILE_SECRET_KEY: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
 								LEGAL_NOTICE_URL: "https://legal.example/notice",
 								PRIVACY_POLICY_URL: "https://legal.example/privacy",
 								TERMS_URL: "https://legal.example/terms",

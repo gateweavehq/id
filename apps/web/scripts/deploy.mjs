@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unstable_readConfig } from "wrangler";
+import { assertNoConfiguredTestKeys, smokeProductionTurnstile } from "./turnstile-smoke.ts";
 
 const require = createRequire(import.meta.url);
 // Wrangler runs from the repository root: wrangler.jsonc is there, and so is the build's pointer
@@ -67,6 +68,19 @@ function workerExists() {
 
 const migrate = () => wrangler(["d1", "migrations", "apply", "DB", "--remote"]);
 
+const production = process.env.CLOUDFLARE_ENV === "cloud";
+const deployConfig = unstable_readConfig(
+	{ config: join(root, "wrangler.jsonc"), env: production ? "cloud" : undefined },
+	{ hideWarnings: true },
+);
+if (production) {
+	assertNoConfiguredTestKeys({
+		TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
+		TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
+		...deployConfig.vars,
+	});
+}
+
 run("vite", "vite", ["build"]);
 const exists = databaseExists();
 if (exists) migrate();
@@ -84,3 +98,11 @@ if (workerExists()) {
 	}
 }
 if (!exists) migrate();
+if (production) {
+	// Worker secrets are write-only, so the Worker's own startup refusal is part of this check:
+	// a test secret makes the page fail before this smoke looks at the sitekey it serves.
+	const route = deployConfig.routes?.find(({ custom_domain }) => custom_domain);
+	if (!route) throw new Error("Production has no custom domain for the Turnstile smoke test");
+	await smokeProductionTurnstile(`https://${route.pattern}`);
+	console.log("Production sign-up serves a real Turnstile site key.");
+}

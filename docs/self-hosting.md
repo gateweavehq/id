@@ -280,6 +280,12 @@ first person to sign in with a verified address there owns it.
    hostname (Managed mode).
 2. Set `TURNSTILE_SITE_KEY` to its site key and `TURNSTILE_SECRET_KEY` to its secret key, the second as a secret.
 
+For a local trial or CI, use Cloudflare's published always-pass pair instead:
+`1x00000000000000000000AA` as the site key and `1x0000000000000000000000000000000AA` as the secret.
+`pnpm dev:setup` writes that pair to a new `.dev.vars`. Replace it with a real widget's keys before the
+server is public; `pnpm doctor` warns while a test key is configured, and Gateweave's production deployment
+refuses to run on one.
+
 ### Breached passwords
 
 With `CHECK_BREACHED_PASSWORDS` set to `1`, ID refuses passwords known from breaches. It sends the first five
