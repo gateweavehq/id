@@ -6,6 +6,9 @@ import { E2E_PORT } from "./ports";
 const VIOLATION = "Policy violation:";
 const ID_ORIGIN = `http://localhost:${E2E_PORT}`;
 
+/** A token Cloudflare's always-pass test secret accepts; for calls standing in for another service. */
+export const TURNSTILE_TEST_TOKEN = "turnstile-token-for-browser-tests";
+
 /**
  * Makes ID see the test's client address. `setExtraHTTPHeaders` would send this Cloudflare-owned
  * header to every origin, including Turnstile itself, which refuses it.
