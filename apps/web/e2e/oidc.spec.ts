@@ -15,7 +15,7 @@ import {
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
-import { codeSentSince, watch } from "./helpers";
+import { clientAddressFor, codeSentSince, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
 
 // Signing in to an app, with a real OIDC client library for the app's server and real pages for
@@ -38,9 +38,7 @@ let clients = 0;
 
 test.beforeEach(async ({ context }, testInfo) => {
 	// Three sign-ins in ten seconds is all one address gets, and tests run side by side.
-	await context.setExtraHTTPHeaders({
-		"cf-connecting-ip": `203.0.${testInfo.workerIndex + 1}.${++clients}`,
-	});
+	await clientAddressFor(context, `203.0.${testInfo.workerIndex + 1}.${++clients}`);
 });
 
 async function server() {

@@ -1,8 +1,25 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { E2E_PORT } from "./ports";
 
 const VIOLATION = "Policy violation:";
+const ID_ORIGIN = `http://localhost:${E2E_PORT}`;
+
+/**
+ * Makes ID see the test's client address. `setExtraHTTPHeaders` would send this Cloudflare-owned
+ * header to every origin, including Turnstile itself, which refuses it.
+ */
+export async function clientAddressFor(context: BrowserContext, address: string) {
+	await context.route(
+		(url) => url.origin === ID_ORIGIN,
+		async (route) => {
+			await route.continue({
+				headers: { ...route.request().headers(), "cf-connecting-ip": address },
+			});
+		},
+	);
+}
 
 /** Everything the browser refused or that threw on this page, from here on. */
 export async function watch(page: Page): Promise<string[]> {

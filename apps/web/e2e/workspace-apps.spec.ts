@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
 import { APP } from "./fixtures";
-import { linkSentSince, watch } from "./helpers";
+import { clientAddressFor, linkSentSince, watch } from "./helpers";
 import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
 import { APP_PORT, E2E_PORT } from "./ports";
 
@@ -13,7 +13,7 @@ const SCOPE = "openid profile email offline_access";
 const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
 test.beforeEach(async ({ context }) => {
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 async function server() {

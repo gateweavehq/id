@@ -482,7 +482,8 @@ try {
 		const built = spawnSync(process.execPath, [resolve(root, "e2e/build.mjs")], {
 			cwd: root,
 			stdio: "inherit",
-			env: { ...conformanceEnv, ID_E2E_URL: ID },
+			// Conformance exercises OIDC, not the bot check; its sign-in path stays hermetic.
+			env: { ...conformanceEnv, ID_E2E_URL: ID, ID_E2E_TURNSTILE: "0" },
 		});
 		if (built.status !== 0) throw new Error("the build failed");
 	}

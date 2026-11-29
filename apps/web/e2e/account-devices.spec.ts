@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { totp } from "../test/totp";
-import { signIn, watch } from "./helpers";
+import { clientAddressFor, signIn, watch } from "./helpers";
 import { address, clientAddress, newDevice, PASSWORD, signUp } from "./people";
 
 // The parts of the account page about what has been going on: the browsers someone is signed in on,
@@ -9,7 +9,7 @@ import { address, clientAddress, newDevice, PASSWORD, signUp } from "./people";
 
 test.beforeEach(async ({ context }) => {
 	// Three sign-ins in ten seconds is all one address gets, and tests run side by side.
-	await context.setExtraHTTPHeaders({ "cf-connecting-ip": clientAddress() });
+	await clientAddressFor(context, clientAddress());
 });
 
 /** Someone with a password, on their account page. */
