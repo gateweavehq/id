@@ -373,7 +373,7 @@ async function workspaceAppOf(owner: Person, slug: string) {
 }
 
 describe("when the session cannot be read at all", () => {
-	it("a guard answers 500, and so does the endpoint behind it", async () => {
+	it("a guard answers 500 before the endpoint can answer", async () => {
 		const person = await signedUp("gone@guards.test");
 		const row = await withTwoFactor(person);
 		person.state.only = SESSION_READ;
