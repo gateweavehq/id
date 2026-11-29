@@ -257,7 +257,7 @@ describe("changing an account", () => {
 				const mail = (await id.emails()).find(
 					({ to, text }) => to === person.email && text.includes("reset-password"),
 				);
-				const found = /reset-password\/([^?\s]+)/.exec(mail?.text ?? "")?.[1];
+				const found = /reset-password#([^\s]+)/.exec(mail?.text ?? "")?.[1];
 				if (!found) throw new Error("No reset email yet");
 				return found;
 			},

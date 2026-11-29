@@ -59,10 +59,13 @@ async function emailTo(address: string, subject: string, count = 1): Promise<Sen
 	throw new Error(`No email to ${address} about "${subject}"`);
 }
 
-function linkIn(email: SentEmail, path: string): string {
-	const link = new RegExp(`https://id\\.test/api/auth/${path}\\S+`).exec(email.text)?.[0];
-	if (!link) throw new Error(`No ${path} link in: ${email.text}`);
-	return link;
+function resetTokenIn(email: SentEmail): string {
+	expect(email.text).not.toContain("/api/auth/reset-password/");
+	const link = /https:\/\/id\.test\/reset-password#\S+/.exec(email.text)?.[0];
+	if (!link) throw new Error(`No reset link in: ${email.text}`);
+	const token = new URL(link).hash.slice(1);
+	if (!token) throw new Error(`No token in ${link}`);
+	return token;
 }
 
 function codeIn(email: SentEmail): string {
@@ -438,13 +441,8 @@ describe("a password", () => {
 		const mail = await emailTo(email, RESET_EMAIL);
 		expect((await id.emails()).filter((sent) => sent.to === "nobody@example.com")).toEqual([]);
 
-		// The link checks the token and hands it to the app's page.
-		const opened = await id.fetch(linkIn(mail, "reset-password"), {
-			headers: { "cf-connecting-ip": client },
-		});
-		expect(opened.status).toBe(302);
-		const token = new URL(opened.headers.get("location") ?? "", origin).searchParams.get("token");
-		if (!token) throw new Error("No token in the redirect");
+		// The token is in the fragment, which no request carries; the page hands it to the reset call.
+		const token = resetTokenIn(mail);
 
 		const reset = await authApi("/reset-password", {
 			client,
@@ -481,11 +479,7 @@ describe("a password", () => {
 			client,
 			body: { email, redirectTo: "/reset-password" },
 		});
-		const opened = await id.fetch(linkIn(await emailTo(email, RESET_EMAIL), "reset-password"), {
-			headers: { "cf-connecting-ip": client },
-		});
-		const token = new URL(opened.headers.get("location") ?? "", origin).searchParams.get("token");
-		if (!token) throw new Error("No token in the redirect");
+		const token = resetTokenIn(await emailTo(email, RESET_EMAIL));
 		const reset = await authApi("/reset-password", {
 			client,
 			body: { token, newPassword: "a-long-password" },
