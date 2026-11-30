@@ -556,7 +556,7 @@ describe("signing in with a password", () => {
 			const mail = (await id.emails()).find(
 				({ to, text }) => to === person.email && text.includes("reset-password"),
 			);
-			token = /reset-password\/([^?\s]+)/.exec(mail?.text ?? "")?.[1] ?? "";
+			token = /reset-password#([^\s]+)/.exec(mail?.text ?? "")?.[1] ?? "";
 			expect(token).not.toBe("");
 		});
 		const newPassword = "another-long-password-for-tests";

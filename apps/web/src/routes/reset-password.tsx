@@ -40,7 +40,9 @@ function ResetPasswordPage() {
 	const { token: emailed, error: linkError } = Route.useSearch();
 	// Only the browser can read it, so until this has run there is nothing to say about the link.
 	const [passedOn, setPassedOn] = useState<string | null | undefined>(undefined);
-	const token = emailed ?? passedOn;
+	// The query keeps legacy links visible before the browser reads the fragment. Once it has,
+	// a nonempty fragment wins; an empty one leaves that query as the compatibility fallback.
+	const token = passedOn === undefined ? emailed : passedOn || emailed || null;
 	const [expired, setExpired] = useState(false);
 	const [done, setDone] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,16 @@ function ResetPasswordPage() {
 	useDocumentTitle("Choose a new password");
 
 	useEffect(() => {
-		setPassedOn(window.location.hash.slice(1) || null);
+		const readFragment = () => {
+			setPassedOn(window.location.hash.slice(1) || null);
+			// A replacement link in the same tab must not inherit the last link's outcome.
+			setExpired(false);
+			setError(null);
+			setDone(false);
+		};
+		readFragment();
+		window.addEventListener("hashchange", readFragment);
+		return () => window.removeEventListener("hashchange", readFragment);
 	}, []);
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {

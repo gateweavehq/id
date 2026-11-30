@@ -129,7 +129,7 @@ describe("choosing a password known from a breach", () => {
 		const { email } = await withPassword(checking);
 		await post(checking, "/request-password-reset", newClient(), { email, redirectTo: "/" });
 		const mail = await emailTo(checking, email, /reset/i);
-		const token = /reset-password\/([^?\s]+)/.exec(mail.text)?.[1];
+		const token = /https:\/\/id\.test\/\S*#([^\s]+)/.exec(mail.text)?.[1];
 		expect(token).toBeTruthy();
 		await expectRefused(
 			await post(checking, "/reset-password", newClient(), {

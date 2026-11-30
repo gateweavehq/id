@@ -21,6 +21,7 @@ import { PASSKEY_CLOSED_PATHS, passkeyPlugins } from "./passkeys";
 import { passwordChange } from "./password-change";
 import { passwordRemoval } from "./password-removal";
 import { passwordTries, tellOfSpentTries } from "./password-tries";
+import { passwordResetLink } from "./reset-link";
 import { SIGN_IN_METHOD_FIELD, withSignInMethod } from "./session-method";
 import { CLOSED_PATHS, firstPassword, signUpCodes, signUpHooks } from "./sign-up";
 import { TWO_FACTOR_CLOSED_PATHS, twoFactorPlugins } from "./two-factor";
@@ -167,7 +168,10 @@ export function createAuth(config: AuthConfig) {
 			},
 			...(mailer && {
 				sendResetPassword: async ({ user, url }) => {
-					await mailer.send({ to: user.email, ...passwordResetEmail({ url }) });
+					await mailer.send({
+						to: user.email,
+						...passwordResetEmail({ url: passwordResetLink(url) }),
+					});
 				},
 			}),
 		},
