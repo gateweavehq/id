@@ -35,6 +35,18 @@ test("a signup sign-in request that cannot go offers another try", async ({ page
 	await page.unroute(signIn);
 	await button.click();
 	await expect(page.getByRole("heading", { name: "Choose a password" })).toBeVisible();
+
+	const firstPassword = "**/api/auth/account/first-password";
+	await page.route(firstPassword, (route) => route.abort());
+	await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+	await page.getByLabel("Repeat it").fill(PASSWORD);
+	const choose = page.getByRole("button", { name: "Continue" });
+	await choose.click();
+	await expect(page.getByRole("alert")).toContainText("The request could not be sent");
+	await expect(choose).toBeEnabled();
+	await page.unroute(firstPassword);
+	await choose.click();
+	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
 	expect(problems).toEqual([]);
 });
 
