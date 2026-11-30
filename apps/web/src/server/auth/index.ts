@@ -80,6 +80,9 @@ function buildAuth() {
 		allowPasswordTry,
 		allowSpentTriesEmail,
 		turnstileSecretKey: turnstile?.secretKey,
+		turnstileTestMode:
+			env.GATEWEAVE_ENVIRONMENT !== "cloud" &&
+			(import.meta.env.DEV || env.TURNSTILE_TEST_MODE === "1"),
 		checkBreachedPasswords: env.CHECK_BREACHED_PASSWORDS === "1",
 		oidc,
 	});

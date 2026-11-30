@@ -75,6 +75,10 @@ function siteverify(host: string, body: string): Response {
 	if (![TURNSTILE_TEST_KEYS.alwaysPass.secretKey, "turnstile-secret-for-tests"].includes(secret)) {
 		return new Response("The test worker has an unexpected Turnstile secret", { status: 500 });
 	}
+	if (secret === TURNSTILE_TEST_KEYS.alwaysPass.secretKey) {
+		// Cloudflare's always-pass secret answers any token without production metadata.
+		return Response.json({ success: true, hostname: "example.com" });
+	}
 	const passed = { success: true, action: "gateweave-id", hostname: host };
 	switch (response) {
 		case TURNSTILE_TOKENS.good:

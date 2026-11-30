@@ -60,6 +60,8 @@ export interface AuthConfig {
 	allowSpentTriesEmail?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Puts Cloudflare Turnstile in front of the paths bots go for. Off without it. */
 	turnstileSecretKey?: string | undefined;
+	/** Explicitly allows Cloudflare's always-pass test secret to skip test-token metadata. */
+	turnstileTestMode?: boolean | undefined;
 	/** Refuses passwords known from breaches, by asking a service outside this deployment. */
 	checkBreachedPasswords?: boolean | undefined;
 	/** Makes this deployment an OIDC provider. Apps cannot sign anyone in without it. */
@@ -96,7 +98,9 @@ const NO_TOKENS = {
  */
 export function createAuth(config: AuthConfig) {
 	const { mailer } = config;
-	const alwaysPassTestKey = config.turnstileSecretKey === TURNSTILE_TEST_KEYS.alwaysPass.secretKey;
+	const alwaysPassTestKey =
+		config.turnstileTestMode === true &&
+		config.turnstileSecretKey === TURNSTILE_TEST_KEYS.alwaysPass.secretKey;
 	const record = auditRecorder(config.db, config.runInBackground);
 	const audit = auditDatabaseHooks(config.db, record);
 
@@ -228,7 +232,7 @@ export function createAuth(config: AuthConfig) {
 							provider: "cloudflare-turnstile",
 							secretKey: config.turnstileSecretKey,
 							endpoints: TURNSTILE_PATHS,
-							// Cloudflare's always-pass test token carries no action. Real widgets keep theirs checked.
+							// Cloudflare's always-pass test token carries no action. Only an explicit test environment skips those checks; real widgets keep them.
 							...(alwaysPassTestKey ? {} : { expectedAction: TURNSTILE_ACTION }),
 							...(alwaysPassTestKey || !config.baseURL
 								? {}

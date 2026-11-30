@@ -7,6 +7,12 @@ import { startId, TURNSTILE_SITE_KEY, TURNSTILE_TOKENS } from "./id-worker";
 
 const origin = "https://id.test";
 
+let testAddresses = 0;
+function generatedEmail(label: string): string {
+	testAddresses += 1;
+	return `${label}-${testAddresses}@example.com`;
+}
+
 let id: Awaited<ReturnType<typeof startId>>;
 
 beforeAll(async () => {
@@ -149,13 +155,13 @@ describe("claiming a server with Turnstile on", () => {
 		["no token", undefined, 400],
 		["a refused token", TURNSTILE_TOKENS.refused, 403],
 	])("makes no account on %s", async (_case, token, status) => {
-		expect((await claim("first@example.com", token)).status).toBe(status);
+		expect((await claim(generatedEmail("first"), token)).status).toBe(status);
 		const row = await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first();
 		expect(row).toEqual({ accounts: 0 });
 	});
 
 	it("takes the server with a good one", async () => {
-		expect((await claim("first@example.com", TURNSTILE_TOKENS.good)).status).toBe(200);
+		expect((await claim(generatedEmail("first"), TURNSTILE_TOKENS.good)).status).toBe(200);
 	});
 });
 
@@ -200,7 +206,7 @@ describe.each([
 				"x-captcha-response": token,
 			},
 			body: JSON.stringify({
-				email: "first@example.com",
+				email: generatedEmail("first"),
 				name: "The Owner",
 				newPassword: "a-long-password-for-tests",
 			}),
@@ -247,6 +253,43 @@ describe("production Turnstile test keys", () => {
 				settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
 			}),
 		).rejects.toThrow("Turnstile test keys cannot run in production");
+	});
+
+	it("accepts the always-pass pair only in an explicit test environment", async () => {
+		for (const [name, settings, expected] of [
+			["without a marker", {}, 403],
+			["with the test marker", { TURNSTILE_TEST_MODE: "1" }, 200],
+		] as const) {
+			const origin = `https://always-pass-${name.replaceAll(" ", "-")}.test`;
+			const worker = await startId(origin, {
+				turnstile: true,
+				turnstileSiteKey: TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+				turnstileSecret: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+				email: false,
+				newDeployment: true,
+				settings,
+			});
+			try {
+				const response = await worker.fetch(`${origin}/api/auth/deployment/claim`, {
+					method: "POST",
+					headers: {
+						origin,
+						"content-type": "application/json",
+						"cf-connecting-ip": "198.51.100.98",
+						"x-captcha-response": "dummy-token",
+					},
+					body: JSON.stringify({
+						email: generatedEmail("first"),
+						name: "The Owner",
+						newPassword: "a-long-password-for-tests",
+					}),
+				});
+				expect(response.status, name).toBe(expected);
+				await response.text();
+			} finally {
+				await worker.dispose();
+			}
+		}
 	});
 
 	it("starts with real-looking production keys", async () => {

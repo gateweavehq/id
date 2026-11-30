@@ -13,6 +13,7 @@ BETTER_AUTH_SECRET=
 # stays off. Cloudflare's test keys work locally: see developers.cloudflare.com/turnstile/troubleshooting/testing/
 # TURNSTILE_SITE_KEY=
 # TURNSTILE_SECRET_KEY=
+# TURNSTILE_TEST_MODE=
 
 # Optional: "1" refuses passwords known from breaches. It sends the first five characters of a
 # password's SHA-1 to Have I Been Pwned, which never learns the password.
