@@ -11,11 +11,43 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { unstable_readConfig } from "wrangler";
-import { assertNoConfiguredTestKeys, smokeProductionTurnstile } from "./turnstile-smoke.ts";
 
 const require = createRequire(import.meta.url);
+/**
+ * Loads the TypeScript smoke helper on every supported Node 22. Node only strips types itself from
+ * 22.18, so the deploy compiles this one dependency-free helper into a temporary directory under
+ * apps/web, where the emitted file keeps the same relative path to src/lib as the source has.
+ */
+async function loadTurnstileSmoke() {
+	const appRoot = fileURLToPath(new URL("..", import.meta.url));
+	const outputRoot = mkdtempSync(join(appRoot, ".deploy-smoke-"));
+	try {
+		run("typescript", "tsc", [
+			fileURLToPath(new URL("turnstile-smoke.ts", import.meta.url)),
+			"--ignoreConfig",
+			"--module",
+			"es2022",
+			"--target",
+			"es2022",
+			"--moduleResolution",
+			"bundler",
+			"--types",
+			"node",
+			"--outDir",
+			outputRoot,
+			"--skipLibCheck",
+			"--noEmitOnError",
+		]);
+		return await import(pathToFileURL(join(outputRoot, "turnstile-smoke.js")));
+	} finally {
+		rmSync(outputRoot, { recursive: true, force: true });
+	}
+}
+
+const { assertNoConfiguredTestKeys, smokeProductionTurnstile } = await loadTurnstileSmoke();
+
 // Wrangler runs from the repository root: wrangler.jsonc is there, and so is the build's pointer
 // to its output (see rootDeployConfig in vite.config.ts), which Wrangler only follows from there.
 const root = fileURLToPath(new URL("../../..", import.meta.url));
@@ -74,11 +106,21 @@ const deployConfig = unstable_readConfig(
 	{ hideWarnings: true },
 );
 if (production) {
+	// Check each source separately: a real value in one must never hide a published test key in
+	// the other, and either value pasted into the wrong binding is still a published test key.
 	assertNoConfiguredTestKeys({
 		TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
 		TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
-		...deployConfig.vars,
 	});
+	assertNoConfiguredTestKeys(
+		Object.fromEntries(
+			Object.entries(deployConfig.vars ?? {}).filter(
+				([name, value]) =>
+					(name.endsWith("SITE_KEY") || name.endsWith("SECRET_KEY")) && typeof value === "string",
+			),
+		),
+	);
+	process.env.VITE_ID_BUILD_ID = randomBytes(12).toString("hex");
 }
 
 run("vite", "vite", ["build"]);
@@ -103,6 +145,8 @@ if (production) {
 	// a test secret makes the page fail before this smoke looks at the sitekey it serves.
 	const route = deployConfig.routes?.find(({ custom_domain }) => custom_domain);
 	if (!route) throw new Error("Production has no custom domain for the Turnstile smoke test");
-	await smokeProductionTurnstile(`https://${route.pattern}`);
+	await smokeProductionTurnstile(`https://${route.pattern}`, fetch, 12, {
+		expectedBuild: process.env.VITE_ID_BUILD_ID,
+	});
 	console.log("Production sign-up serves a real Turnstile site key.");
 }

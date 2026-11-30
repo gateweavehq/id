@@ -76,6 +76,7 @@ type SignIn = Awaited<ReturnType<typeof goToSignIn>>;
 
 async function expectBackAtTheApp(page: Page) {
 	await expect(page.getByRole("heading", { name: "Back at the app" })).toBeVisible();
+	await expect(page.locator("#cf-connecting-ip")).toHaveText("absent");
 }
 
 /** What an app's server does with where the browser came back: every check there is. */

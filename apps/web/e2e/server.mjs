@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { createServer, request as upstreamRequest } from "node:http";
 import { resolve } from "node:path";
 import { hashPassword } from "better-auth/crypto";
 import { appRow, insertStatement, workspaceAppRow } from "../src/server/auth/app-row.ts";
@@ -97,7 +97,9 @@ writeFileSync(
 createServer((request, response) => {
 	const answer = () => {
 		response.setHeader("content-type", "text/html");
-		response.end("<h1>Back at the app</h1>");
+		response.end(
+			`<h1>Back at the app</h1><p id="cf-connecting-ip">${request.headers["cf-connecting-ip"] ? "present" : "absent"}</p>`,
+		);
 	};
 	const state = new URL(request.url ?? "/", "http://localhost").searchParams.get("state");
 	if (state?.startsWith(VERY_SLOW_STATE)) setTimeout(answer, 20_000);
@@ -105,13 +107,45 @@ createServer((request, response) => {
 	else answer();
 }).listen(APP.port);
 
+// The browser tests speak to this reverse proxy at the public preview port. It owns one edge
+// behavior Cloudflare owns in production: the trusted client-address header exists only after the
+// edge, never in the browser. A browser test marks only its requests to ID with a harmless
+// test-only header; this proxy translates that mark and strips it before the Worker.
+const BACKEND_PORT = E2E_PORT + 2;
+const proxy = createServer((incoming, response) => {
+	const headers = { ...incoming.headers };
+	const client = headers["x-gateweave-e2e-client"];
+	delete headers["x-gateweave-e2e-client"];
+	if (typeof client === "string") headers["cf-connecting-ip"] = client;
+	const outgoing = upstreamRequest(
+		{
+			host: "localhost",
+			port: BACKEND_PORT,
+			method: incoming.method,
+			path: incoming.url,
+			headers,
+		},
+		(upstream) => {
+			response.writeHead(upstream.statusCode ?? 502, upstream.headers);
+			upstream.pipe(response);
+		},
+	);
+	outgoing.on("error", () => {
+		if (!response.headersSent) response.writeHead(502);
+		response.end();
+	});
+	incoming.pipe(outgoing);
+});
+proxy.listen(E2E_PORT);
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => proxy.close());
+
 const server = spawn(
 	process.execPath,
 	[
 		resolve(root, "node_modules/vite/bin/vite.js"),
 		"preview",
 		"--port",
-		String(E2E_PORT),
+		String(BACKEND_PORT),
 		"--strictPort",
 		// The conformance suite runs in a container, which reaches this machine by another address.
 		...(process.env.ID_E2E_HOST ? ["--host", process.env.ID_E2E_HOST] : []),

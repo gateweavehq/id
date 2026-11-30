@@ -13,6 +13,9 @@ export const Route = createRootRoute({
 	head: () => ({
 		meta: [
 			{ charSet: "utf-8" },
+			...(import.meta.env.VITE_ID_BUILD_ID
+				? [{ name: "gateweave-build", content: import.meta.env.VITE_ID_BUILD_ID }]
+				: []),
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
 			{ title: "Gateweave ID" },
 			{

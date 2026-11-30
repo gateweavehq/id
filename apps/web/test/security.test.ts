@@ -215,14 +215,52 @@ describe.each([
 });
 
 describe("production Turnstile test keys", () => {
-	it("refuses to run", async () => {
+	const realSiteKey = "0x4AAAAAABreal-site-key";
+
+	it.each([
+		[
+			"a published secret with a real site key",
+			realSiteKey,
+			TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+		],
+		[
+			"a published site key with a real secret",
+			TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+			"real-secret",
+		],
+		[
+			"an invisible published site key",
+			TURNSTILE_TEST_KEYS.invisibleAlwaysPass.siteKey,
+			"real-secret",
+		],
+		[
+			"a published site key pasted into the secret binding",
+			realSiteKey,
+			TURNSTILE_TEST_KEYS.invisibleAlwaysPass.siteKey,
+		],
+	])("refuses to run with %s", async (_name, siteKey, secretKey) => {
 		await expect(
 			startId("https://production-test-key.test", {
 				turnstile: true,
-				turnstileSecret: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+				turnstileSiteKey: siteKey,
+				turnstileSecret: secretKey,
 				settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
 			}),
 		).rejects.toThrow("Turnstile test keys cannot run in production");
+	});
+
+	it("starts with real-looking production keys", async () => {
+		const production = await startId("https://production-real-key.test", {
+			turnstile: true,
+			turnstileSiteKey: realSiteKey,
+			turnstileSecret: "real-secret",
+			settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
+		});
+		try {
+			expect((await production.fetch("https://production-real-key.test/signup")).status).toBe(200);
+		} finally {
+			await production.dispose();
+		}
 	});
 });
 

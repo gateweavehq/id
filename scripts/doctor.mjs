@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
+import { parseDevVars } from "./dev-vars.mjs";
 
 const root = join(import.meta.dirname, "..");
 const web = join(root, "apps", "web");
@@ -60,26 +61,20 @@ if (existsSync(join(root, "node_modules", ".pnpm"))) pass("Dependencies installe
 else fail("Dependencies are not installed", "Run: pnpm install");
 
 const devVars = join(root, ".dev.vars");
-const hasSecret =
-	existsSync(devVars) && /^BETTER_AUTH_SECRET=\S+/m.test(readFileSync(devVars, "utf8"));
-if (hasSecret) pass(".dev.vars has BETTER_AUTH_SECRET");
+const devVarValues = existsSync(devVars) ? parseDevVars(readFileSync(devVars, "utf8")) : {};
+if (devVarValues.BETTER_AUTH_SECRET) pass(".dev.vars has BETTER_AUTH_SECRET");
 else fail(".dev.vars is missing or has no BETTER_AUTH_SECRET", "Run: pnpm dev:setup");
 
-const turnstileTestValues = [
-	"1x00000000000000000000AA",
-	"2x00000000000000000000AB",
-	"3x00000000000000000000FF",
-	"1x0000000000000000000000000000000AA",
-	"2x0000000000000000000000000000000AA",
-	"3x0000000000000000000000000000000AA",
-];
-const configuredTurnstile = existsSync(devVars)
-	? readFileSync(devVars, "utf8")
-			.split("\n")
-			.filter((line) => /^\s*TURNSTILE_(?:SITE|SECRET)_KEY\s*=/.test(line))
-			.map((line) => line.split("=", 2)[1]?.trim() ?? "")
-	: [];
-if (configuredTurnstile.some((value) => turnstileTestValues.includes(value))) {
+const turnstileTestKeys = JSON.parse(
+	readFileSync(join(web, "src", "lib", "turnstile-test-keys.json"), "utf8"),
+);
+const turnstileTestValues = new Set(
+	Object.values(turnstileTestKeys).flatMap(({ siteKey, secretKey }) => [siteKey, secretKey]),
+);
+const configuredTurnstile = ["TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"]
+	.map((name) => devVarValues[name])
+	.filter(Boolean);
+if (configuredTurnstile.some((value) => turnstileTestValues.has(value))) {
 	warn(
 		".dev.vars uses one of Cloudflare's published Turnstile test keys",
 		"Use it only locally or in CI, and replace it with a real widget's keys before a public deployment.",
