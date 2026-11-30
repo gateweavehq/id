@@ -41,6 +41,32 @@ describe("production Turnstile smoke", () => {
 		).rejects.toThrow("published Turnstile test key");
 	});
 
+	it("fails when a test key follows the real key", async () => {
+		await expect(
+			smokeProductionTurnstile(
+				"https://id.example.com",
+				async () =>
+					new Response(
+						'<script>turnstileSiteKey:"0x4AAAAAAB-real"</script><script>turnstileSiteKey:"1x00000000000000000000AA"</script>',
+					),
+				1,
+			),
+		).rejects.toThrow("published Turnstile test key");
+	});
+
+	it("fails when the page serves two different real keys", async () => {
+		await expect(
+			smokeProductionTurnstile(
+				"https://id.example.com",
+				async () =>
+					new Response(
+						'<script>turnstileSiteKey:"0x4AAAAAAB-one"</script><script>turnstileSiteKey:"0x4AAAAAAB-two"</script>',
+					),
+				1,
+			),
+		).rejects.toThrow("more than one Turnstile site key");
+	});
+
 	it("fails when no site key is served", async () => {
 		await expect(
 			smokeProductionTurnstile(

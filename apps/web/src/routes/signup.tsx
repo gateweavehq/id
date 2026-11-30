@@ -17,7 +17,7 @@ import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
-import { TURNSTILE_FAILED, useTurnstile } from "#/lib/turnstile";
+import { TURNSTILE_FAILED, turnstileError, useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
 const signUpSearch = z.looseObject({
@@ -146,7 +146,8 @@ function SignUpPage() {
 										body: person,
 										headers: await turnstile.check(),
 									});
-									if (result.error) return result.error.message ?? "Something went wrong";
+									if (result.error)
+										return turnstileError(result.error.message) ?? "Something went wrong";
 								} catch (caught) {
 									return caught instanceof Error ? caught.message : "Something went wrong";
 								}

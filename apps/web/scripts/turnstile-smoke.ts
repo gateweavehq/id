@@ -51,9 +51,11 @@ export async function smokeProductionTurnstile(
 	}
 	const keys = turnstileSiteKeysIn(html);
 	if (!keys.length) throw new Error("Production sign-up serves no Turnstile site key");
-	const key = keys[0] as string;
-	if (TURNSTILE_TEST_SITE_KEYS.has(key)) {
+	if (keys.some((key) => TURNSTILE_TEST_SITE_KEYS.has(key))) {
 		throw new Error("Production sign-up serves a published Turnstile test key");
 	}
-	return key;
+	if (new Set(keys).size !== 1) {
+		throw new Error("Production sign-up serves more than one Turnstile site key");
+	}
+	return keys[0] as string;
 }
