@@ -13,6 +13,7 @@ BETTER_AUTH_SECRET=
 # stays off. Cloudflare's test keys work locally: see developers.cloudflare.com/turnstile/troubleshooting/testing/
 # TURNSTILE_SITE_KEY=
 # TURNSTILE_SECRET_KEY=
+# TURNSTILE_TEST_MODE=
 
 # Optional: "1" refuses passwords known from breaches. It sends the first five characters of a
 # password's SHA-1 to Have I Been Pwned, which never learns the password.
@@ -26,6 +27,9 @@ BETTER_AUTH_SECRET=
 # OIDC provider needs it, because its origin is the issuer, and so do passkeys. Each passkey is bound
 # to this host for good: move to another and everyone's stop working.
 # BETTER_AUTH_URL=
+
+# Internal deployment marker used by Gateweave Cloud. Do not set it yourself.
+# GATEWEAVE_ENVIRONMENT=
 
 # Optional: with BETTER_AUTH_URL, turns on the OIDC provider. It gives each app its own id for each
 # person. Generate with: openssl rand -base64 32. Never change it once an app has signed anyone in.

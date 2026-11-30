@@ -1,10 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { TURNSTILE_TEST_KEYS } from "../src/lib/turnstile-test-keys";
 import { startId, TURNSTILE_SITE_KEY, TURNSTILE_TOKENS } from "./id-worker";
 
 // What the built Worker sends a browser. These are the headers that stop a stolen page from being
 // scripted or framed, and the bot check in front of the paths bots go for.
 
 const origin = "https://id.test";
+
+let testAddresses = 0;
+function generatedEmail(label: string): string {
+	testAddresses += 1;
+	return `${label}-${testAddresses}@example.com`;
+}
 
 let id: Awaited<ReturnType<typeof startId>>;
 
@@ -148,13 +155,155 @@ describe("claiming a server with Turnstile on", () => {
 		["no token", undefined, 400],
 		["a refused token", TURNSTILE_TOKENS.refused, 403],
 	])("makes no account on %s", async (_case, token, status) => {
-		expect((await claim("first@example.com", token)).status).toBe(status);
+		expect((await claim(generatedEmail("first"), token)).status).toBe(status);
 		const row = await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first();
 		expect(row).toEqual({ accounts: 0 });
 	});
 
 	it("takes the server with a good one", async () => {
-		expect((await claim("first@example.com", TURNSTILE_TOKENS.good)).status).toBe(200);
+		expect((await claim(generatedEmail("first"), TURNSTILE_TOKENS.good)).status).toBe(200);
+	});
+});
+
+describe.each([
+	{
+		name: "always-fail",
+		siteKey: TURNSTILE_TEST_KEYS.alwaysFail.siteKey,
+		secret: TURNSTILE_TEST_KEYS.alwaysFail.secretKey,
+		token: TURNSTILE_TOKENS.good,
+	},
+	{
+		name: "timeout-or-duplicate",
+		siteKey: TURNSTILE_TEST_KEYS.timeoutOrDuplicate.siteKey,
+		secret: TURNSTILE_TEST_KEYS.timeoutOrDuplicate.secretKey,
+		token: TURNSTILE_TOKENS.spent,
+	},
+])("with Cloudflare's $name test pair", ({ name, siteKey, secret, token }) => {
+	const origin = `https://${name}.test`;
+	let guarded: Awaited<ReturnType<typeof startId>>;
+
+	beforeAll(async () => {
+		guarded = await startId(origin, {
+			turnstile: true,
+			turnstileSiteKey: siteKey,
+			turnstileSecret: secret,
+			email: false,
+			newDeployment: true,
+		});
+	});
+
+	afterAll(async () => {
+		await guarded?.dispose();
+	});
+
+	it("makes no account", async () => {
+		const response = await guarded.fetch(`${origin}/api/auth/deployment/claim`, {
+			method: "POST",
+			headers: {
+				origin,
+				"content-type": "application/json",
+				"cf-connecting-ip": "198.51.100.99",
+				"x-captcha-response": token,
+			},
+			body: JSON.stringify({
+				email: generatedEmail("first"),
+				name: "The Owner",
+				newPassword: "a-long-password-for-tests",
+			}),
+		});
+		expect(response.status).toBe(403);
+		// The API names Better Auth's failure; the pages translate it into ID's own Turnstile copy.
+		expect(await response.json()).toEqual(expect.objectContaining({ code: "VERIFICATION_FAILED" }));
+		expect(await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first()).toEqual({
+			accounts: 0,
+		});
+	});
+});
+
+describe("production Turnstile test keys", () => {
+	const realSiteKey = "0x4AAAAAABreal-site-key";
+
+	it.each([
+		[
+			"a published secret with a real site key",
+			realSiteKey,
+			TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+		],
+		[
+			"a published site key with a real secret",
+			TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+			"real-secret",
+		],
+		[
+			"an invisible published site key",
+			TURNSTILE_TEST_KEYS.invisibleAlwaysPass.siteKey,
+			"real-secret",
+		],
+		[
+			"a published site key pasted into the secret binding",
+			realSiteKey,
+			TURNSTILE_TEST_KEYS.invisibleAlwaysPass.siteKey,
+		],
+	])("refuses to run with %s", async (_name, siteKey, secretKey) => {
+		await expect(
+			startId("https://production-test-key.test", {
+				turnstile: true,
+				turnstileSiteKey: siteKey,
+				turnstileSecret: secretKey,
+				settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
+			}),
+		).rejects.toThrow("Turnstile test keys cannot run in production");
+	});
+
+	it("accepts the always-pass pair only in an explicit test environment", async () => {
+		for (const [name, settings, expected] of [
+			["without a marker", {}, 403],
+			["with the test marker", { TURNSTILE_TEST_MODE: "1" }, 200],
+		] as const) {
+			const origin = `https://always-pass-${name.replaceAll(" ", "-")}.test`;
+			const worker = await startId(origin, {
+				turnstile: true,
+				turnstileSiteKey: TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+				turnstileSecret: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+				email: false,
+				newDeployment: true,
+				settings,
+			});
+			try {
+				const response = await worker.fetch(`${origin}/api/auth/deployment/claim`, {
+					method: "POST",
+					headers: {
+						origin,
+						"content-type": "application/json",
+						"cf-connecting-ip": "198.51.100.98",
+						"x-captcha-response": "dummy-token",
+					},
+					body: JSON.stringify({
+						email: generatedEmail("first"),
+						name: "The Owner",
+						newPassword: "a-long-password-for-tests",
+					}),
+				});
+				expect(response.status, name).toBe(expected);
+				await response.text();
+			} finally {
+				await worker.dispose();
+			}
+		}
+	});
+
+	it("starts with real-looking production keys", async () => {
+		const production = await startId("https://production-real-key.test", {
+			turnstile: true,
+			turnstileSiteKey: realSiteKey,
+			turnstileSecret: "real-secret",
+			settings: { GATEWEAVE_ENVIRONMENT: "cloud" },
+		});
+		try {
+			expect((await production.fetch("https://production-real-key.test/signup")).status).toBe(200);
+		} finally {
+			await production.dispose();
+		}
 	});
 });
 

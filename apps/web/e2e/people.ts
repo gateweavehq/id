@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { codeSentSince } from "./helpers";
+import { clientAddressFor, codeSentSince } from "./helpers";
 
 export const PASSWORD = "a-long-password-for-tests";
 
@@ -21,14 +21,9 @@ export function clientAddress() {
 
 /** Someone else, on a device of their own. */
 export async function newDevice(page: Page, baseURL: string | undefined) {
-	const context = await page
-		.context()
-		.browser()
-		?.newContext({
-			baseURL,
-			extraHTTPHeaders: { "cf-connecting-ip": clientAddress() },
-		});
+	const context = await page.context().browser()?.newContext({ baseURL });
 	if (!context) throw new Error("There is no browser to open another device in");
+	await clientAddressFor(context, clientAddress());
 	return context.newPage();
 }
 

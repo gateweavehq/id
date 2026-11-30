@@ -50,6 +50,11 @@ function loadTurnstile() {
 export const TURNSTILE_FAILED =
 	"We could not check that this is a person. Reload the page and try again.";
 
+/** Better Auth names a refused token; a person gets ID's own words for what to do next. */
+export function turnstileError(message: string | undefined): string | undefined {
+	return message === "Captcha verification failed" ? TURNSTILE_FAILED : message;
+}
+
 /**
  * The bot check in front of a form. `element` goes in the form, and stays empty unless Cloudflare
  * wants someone to click. `check` runs one check and resolves to the headers of the request it

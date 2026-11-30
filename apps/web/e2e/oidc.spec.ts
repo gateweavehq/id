@@ -15,7 +15,7 @@ import {
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
-import { codeSentSince, watch } from "./helpers";
+import { clientAddressFor, codeSentSince, TURNSTILE_TEST_TOKEN, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
 
 // Signing in to an app, with a real OIDC client library for the app's server and real pages for
@@ -38,9 +38,7 @@ let clients = 0;
 
 test.beforeEach(async ({ context }, testInfo) => {
 	// Three sign-ins in ten seconds is all one address gets, and tests run side by side.
-	await context.setExtraHTTPHeaders({
-		"cf-connecting-ip": `203.0.${testInfo.workerIndex + 1}.${++clients}`,
-	});
+	await clientAddressFor(context, `203.0.${testInfo.workerIndex + 1}.${++clients}`);
 });
 
 async function server() {
@@ -78,6 +76,7 @@ type SignIn = Awaited<ReturnType<typeof goToSignIn>>;
 
 async function expectBackAtTheApp(page: Page) {
 	await expect(page.getByRole("heading", { name: "Back at the app" })).toBeVisible();
+	await expect(page.locator("#cf-connecting-ip")).toHaveText("absent");
 }
 
 /** What an app's server does with where the browser came back: every check there is. */
@@ -560,9 +559,11 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		const sent = passkeyAnswersSent(page);
 		let comeBackTo = "";
 		await page.route("https://github.com/**", async (route) => {
+			// This API request stands in for GitHub's server-side answer; the browser sign-in
+			// paths themselves still go through the real always-pass widget.
 			const signedIn = await page.context().request.post("/api/auth/sign-in/email", {
 				data: { email, password: PASSWORD },
-				headers: { origin: ISSUER.origin },
+				headers: { origin: ISSUER.origin, "x-captcha-response": TURNSTILE_TEST_TOKEN },
 			});
 			expect(signedIn.ok()).toBe(true);
 			await route.fulfill({ status: 302, headers: { location: comeBackTo } });

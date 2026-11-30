@@ -9,6 +9,7 @@ import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { E2E_PORT } from "./e2e/ports.ts";
 import { devSecrets } from "./scripts/dev-secrets";
+import { TURNSTILE_TEST_KEYS } from "./src/lib/turnstile-test-keys.ts";
 
 export default defineConfig(({ command }) => ({
 	resolve: { tsconfigPaths: true },
@@ -34,6 +35,15 @@ export default defineConfig(({ command }) => ({
 								EMAIL_FROM: "Gateweave ID <id@example.com>",
 								GITHUB_CLIENT_ID: "client-for-browser-tests",
 								GITHUB_CLIENT_SECRET: "secret-for-browser-tests",
+								// The conformance suite uses this deterministic build too; only browser
+								// sign-in tests ask for the always-pass widget.
+								...(process.env.ID_E2E_TURNSTILE === "1"
+									? {
+											TURNSTILE_SITE_KEY: TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
+											TURNSTILE_SECRET_KEY: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+											TURNSTILE_TEST_MODE: "1",
+										}
+									: {}),
 								LEGAL_NOTICE_URL: "https://legal.example/notice",
 								PRIVACY_POLICY_URL: "https://legal.example/privacy",
 								TERMS_URL: "https://legal.example/terms",

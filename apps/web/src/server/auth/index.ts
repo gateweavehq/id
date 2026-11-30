@@ -1,4 +1,5 @@
 import { env, waitUntil } from "cloudflare:workers";
+import { hasTurnstileTestKey } from "#/lib/turnstile-test-keys";
 import { createDb } from "../db";
 import { mailer } from "../email";
 import { queueLogout } from "../logouts";
@@ -43,7 +44,17 @@ export function getAuth() {
 	return instance;
 }
 
-/** Turnstile needs both keys, so one without the other leaves it off everywhere at once. */
+/**
+ * Turnstile needs both keys, so one without the other leaves it off everywhere at once. In
+ * Gateweave's production a published test key is never a partial configuration: the Worker refuses
+ * to run, and the production smoke test fails the deploy that put it there.
+ */
+if (
+	env.GATEWEAVE_ENVIRONMENT === "cloud" &&
+	hasTurnstileTestKey(env.TURNSTILE_SITE_KEY, env.TURNSTILE_SECRET_KEY)
+) {
+	throw new Error("Turnstile test keys cannot run in production");
+}
 const turnstile =
 	env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY
 		? { siteKey: env.TURNSTILE_SITE_KEY, secretKey: env.TURNSTILE_SECRET_KEY }
@@ -69,6 +80,9 @@ function buildAuth() {
 		allowPasswordTry,
 		allowSpentTriesEmail,
 		turnstileSecretKey: turnstile?.secretKey,
+		turnstileTestMode:
+			env.GATEWEAVE_ENVIRONMENT !== "cloud" &&
+			(import.meta.env.DEV || env.TURNSTILE_TEST_MODE === "1"),
 		checkBreachedPasswords: env.CHECK_BREACHED_PASSWORDS === "1",
 		oidc,
 	});

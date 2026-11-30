@@ -5,6 +5,7 @@ import { betterAuth } from "better-auth/minimal";
 import { captcha } from "better-auth/plugins/captcha";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { TURNSTILE_ACTION } from "../../lib/turnstile-action";
+import { TURNSTILE_TEST_KEYS } from "../../lib/turnstile-test-keys";
 import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
@@ -60,6 +61,8 @@ export interface AuthConfig {
 	allowSpentTriesEmail?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Puts Cloudflare Turnstile in front of the paths bots go for. Off without it. */
 	turnstileSecretKey?: string | undefined;
+	/** Explicitly allows Cloudflare's always-pass test secret to skip test-token metadata. */
+	turnstileTestMode?: boolean | undefined;
 	/** Refuses passwords known from breaches, by asking a service outside this deployment. */
 	checkBreachedPasswords?: boolean | undefined;
 	/** Makes this deployment an OIDC provider. Apps cannot sign anyone in without it. */
@@ -96,6 +99,9 @@ const NO_TOKENS = {
  */
 export function createAuth(config: AuthConfig) {
 	const { mailer } = config;
+	const alwaysPassTestKey =
+		config.turnstileTestMode === true &&
+		config.turnstileSecretKey === TURNSTILE_TEST_KEYS.alwaysPass.secretKey;
 	const record = auditRecorder(config.db, config.runInBackground);
 	const audit = auditDatabaseHooks(config.db, record);
 
@@ -230,8 +236,11 @@ export function createAuth(config: AuthConfig) {
 							provider: "cloudflare-turnstile",
 							secretKey: config.turnstileSecretKey,
 							endpoints: TURNSTILE_PATHS,
-							expectedAction: TURNSTILE_ACTION,
-							allowedHostnames: config.baseURL ? [new URL(config.baseURL).hostname] : undefined,
+							// Cloudflare's always-pass test token carries no action. Only an explicit test environment skips those checks; real widgets keep them.
+							...(alwaysPassTestKey ? {} : { expectedAction: TURNSTILE_ACTION }),
+							...(alwaysPassTestKey || !config.baseURL
+								? {}
+								: { allowedHostnames: [new URL(config.baseURL).hostname] }),
 						}),
 					]
 				: []),

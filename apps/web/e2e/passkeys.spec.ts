@@ -12,7 +12,7 @@ import {
 	watchOffers,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
-import { watch } from "./helpers";
+import { clientAddressFor, watch } from "./helpers";
 
 // Passkeys with Chromium's own WebAuthn. `test/passkeys.test.ts` holds what the server accepts and
 // refuses. This covers what only a browser shows: that the pages take someone through the ceremony,
@@ -24,9 +24,7 @@ let clients = 0;
 
 test.beforeEach(async ({ context }, testInfo) => {
 	// Sign-ins are limited per address, and tests run side by side.
-	await context.setExtraHTTPHeaders({
-		"cf-connecting-ip": `198.51.${testInfo.workerIndex + 1}.${++clients}`,
-	});
+	await clientAddressFor(context, `198.51.${testInfo.workerIndex + 1}.${++clients}`);
 });
 
 async function toAccount(page: Page) {

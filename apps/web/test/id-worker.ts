@@ -4,6 +4,7 @@ import { get } from "node:http";
 import { join, resolve } from "node:path";
 import { convertV4MiniflareOptions, Miniflare, type V4ModuleDefinition } from "miniflare";
 import { expect, vi } from "vitest";
+import { TURNSTILE_TEST_KEYS } from "../src/lib/turnstile-test-keys";
 
 const app = resolve(import.meta.dirname, "..");
 const serverDir = join(app, "dist/server");
@@ -49,7 +50,7 @@ export const EMAIL_FROM = { name: "Gateweave ID", email: "id@id.test" };
 export const PAIRWISE_SECRET = "pairwise-secret-for-tests-pairwise-secret";
 
 /** Cloudflare's published test site key, which is public. */
-export const TURNSTILE_SITE_KEY = "1x00000000000000000000AA";
+export const TURNSTILE_SITE_KEY = TURNSTILE_TEST_KEYS.alwaysPass.siteKey;
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
@@ -59,11 +60,25 @@ export const TURNSTILE_TOKENS = {
 	otherAction: "token-from-another-action",
 	otherHost: "token-from-another-host",
 	refused: "refused-token",
+	spent: "spent-token",
 	unavailable: "token-while-siteverify-is-down",
 };
 
 function siteverify(host: string, body: string): Response {
-	const { response } = JSON.parse(body) as { response: string };
+	const { response, secret } = JSON.parse(body) as { response: string; secret: string };
+	if (secret === TURNSTILE_TEST_KEYS.alwaysFail.secretKey) {
+		return Response.json({ success: false, "error-codes": ["invalid-input-response"] });
+	}
+	if (secret === TURNSTILE_TEST_KEYS.timeoutOrDuplicate.secretKey) {
+		return Response.json({ success: false, "error-codes": ["timeout-or-duplicate"] });
+	}
+	if (![TURNSTILE_TEST_KEYS.alwaysPass.secretKey, "turnstile-secret-for-tests"].includes(secret)) {
+		return new Response("The test worker has an unexpected Turnstile secret", { status: 500 });
+	}
+	if (secret === TURNSTILE_TEST_KEYS.alwaysPass.secretKey) {
+		// Cloudflare's always-pass secret answers any token without production metadata.
+		return Response.json({ success: true, hostname: "example.com" });
+	}
 	const passed = { success: true, action: "gateweave-id", hostname: host };
 	switch (response) {
 		case TURNSTILE_TOKENS.good:
@@ -206,6 +221,8 @@ export async function startId(
 		breachedPasswords = false,
 		oidc = true,
 		pinned = true,
+		turnstileSiteKey = TURNSTILE_SITE_KEY,
+		turnstileSecret = "turnstile-secret-for-tests",
 		settings = {},
 		newDeployment = false,
 		withoutDatabase = false,
@@ -218,6 +235,8 @@ export async function startId(
 		breachedPasswords?: boolean;
 		oidc?: boolean;
 		pinned?: boolean;
+		turnstileSiteKey?: string;
+		turnstileSecret?: string;
 		settings?: Record<string, string>;
 		newDeployment?: boolean;
 		/** What a branch's Preview lacks. */
@@ -256,8 +275,8 @@ export async function startId(
 						...(email ? { EMAIL_FROM: `${EMAIL_FROM.name} <${EMAIL_FROM.email}>` } : {}),
 						...(turnstile
 							? {
-									TURNSTILE_SITE_KEY,
-									TURNSTILE_SECRET_KEY: "turnstile-secret-for-tests",
+									TURNSTILE_SITE_KEY: turnstileSiteKey,
+									TURNSTILE_SECRET_KEY: turnstileSecret,
 								}
 							: {}),
 						...(github
