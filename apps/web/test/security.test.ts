@@ -206,9 +206,8 @@ describe.each([
 			}),
 		});
 		expect(response.status).toBe(403);
-		expect(await response.json()).toEqual(
-			expect.objectContaining({ message: "Captcha verification failed" }),
-		);
+		// The API names Better Auth's failure; the pages translate it into ID's own Turnstile copy.
+		expect(await response.json()).toEqual(expect.objectContaining({ code: "VERIFICATION_FAILED" }));
 		expect(await guarded.db.prepare("SELECT COUNT(*) AS accounts FROM user").first()).toEqual({
 			accounts: 0,
 		});
