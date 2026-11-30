@@ -68,7 +68,7 @@ export async function resetTokenSentSince(since: number): Promise<string> {
 			.map((file) => join(OUTBOX, file))
 			.filter((file) => statSync(file).isFile() && statSync(file).mtimeMs >= since)
 			.map((file) => readFileSync(file, "utf8"));
-		const token = texts.map((text) => /reset-password\/([^?\s]+)/.exec(text)?.[1]).find(Boolean);
+		const token = texts.map((text) => /reset-password#([^\s]+)/.exec(text)?.[1]).find(Boolean);
 		if (token) return token;
 		await new Promise((done) => setTimeout(done, 100));
 	}
