@@ -111,7 +111,8 @@ createServer((request, response) => {
 // behavior Cloudflare owns in production: the trusted client-address header exists only after the
 // edge, never in the browser. A browser test marks only its requests to ID with a harmless
 // test-only header; this proxy translates that mark and strips it before the Worker.
-const BACKEND_PORT = E2E_PORT + 2;
+// Keep clear of the app server (+1) and the conformance suite's published nginx/API ports (+2/+3).
+const BACKEND_PORT = E2E_PORT + 10;
 const proxy = createServer((incoming, response) => {
 	const headers = { ...incoming.headers };
 	const client = headers["x-gateweave-e2e-client"];
