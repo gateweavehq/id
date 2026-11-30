@@ -31,7 +31,8 @@ if (existsSync(DEV_VARS)) {
 			.replace(
 				/^# TURNSTILE_SECRET_KEY=.*$/m,
 				"TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA",
-			),
+			)
+			.replace(/^# TURNSTILE_TEST_MODE=.*$/m, "TURNSTILE_TEST_MODE=1"),
 	);
 	console.log(
 		"Created .dev.vars with fresh secrets, email on, the OIDC provider on and Turnstile test keys.",

@@ -41,6 +41,7 @@ export default defineConfig(({ command }) => ({
 									? {
 											TURNSTILE_SITE_KEY: TURNSTILE_TEST_KEYS.alwaysPass.siteKey,
 											TURNSTILE_SECRET_KEY: TURNSTILE_TEST_KEYS.alwaysPass.secretKey,
+											TURNSTILE_TEST_MODE: "1",
 										}
 									: {}),
 								LEGAL_NOTICE_URL: "https://legal.example/notice",
