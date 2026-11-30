@@ -444,6 +444,18 @@ describe("a password", () => {
 		// The token is in the fragment, which no request carries; the page hands it to the reset call.
 		const token = resetTokenIn(mail);
 
+		// A legacy API link sent before this change still resets the password, but its redirect
+		// carries the token onward only in the fragment rather than in a second logged query.
+		const legacy = await id.fetch(
+			`${origin}/api/auth/reset-password/${encodeURIComponent(token)}?callbackURL=${encodeURIComponent(`${origin}/reset-password`)}`,
+			{ redirect: "manual" },
+		);
+		expect(legacy.status).toBe(302);
+		const legacyTo = new URL(legacy.headers.get("location") ?? "", origin);
+		expect(legacyTo.pathname).toBe("/reset-password");
+		expect(legacyTo.search).toBe("");
+		expect(legacyTo.hash.slice(1)).toBe(token);
+
 		const reset = await authApi("/reset-password", {
 			client,
 			body: { token, newPassword: "the-new-password" },

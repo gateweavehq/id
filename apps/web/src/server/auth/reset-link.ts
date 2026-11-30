@@ -11,9 +11,9 @@ export function passwordResetLink(url: string): string {
 	}
 	const token = decodeURIComponent(generated.pathname.slice(BETTER_AUTH_RESET.length));
 	if (!token || token.includes("/")) throw new Error("Better Auth's reset link changed shape");
-	const callback = generated.searchParams.get("callbackURL") ?? "/reset-password";
-	const page = new URL(callback, generated.origin);
-	if (page.origin !== generated.origin) throw new Error("A reset link may not leave this server");
+	// Never honor the callback: a route that redirects onward without its own fragment would
+	// carry this one with it. The form's address is fixed, and any stale query stays out.
+	const page = new URL("/reset-password", generated.origin);
 	page.hash = token;
 	return page.href;
 }

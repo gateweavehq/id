@@ -173,10 +173,12 @@ test("someone chooses a new password from a link that keeps its token after the 
 	await person.getByLabel("Email").fill(email);
 	await person.getByRole("button", { name: "Send reset link" }).click();
 	await expect(person.getByRole("heading", { name: "Check your email" })).toBeVisible();
-	const link = `/reset-password#${await resetTokenSentSince(since)}`;
+	const token = await resetTokenSentSince(since);
+	const link = `/reset-password#${token}`;
 
 	const newPassword = `${PASSWORD}-and-more`;
-	await person.goto(link, { waitUntil: "networkidle" });
+	// A stale query token must not win over the fragment an emailed link carries.
+	await person.goto(`/reset-password?token=stale#${token}`, { waitUntil: "networkidle" });
 	await person.getByLabel("New password").fill(newPassword);
 	await person.getByLabel("Repeat it").fill(newPassword);
 	await person.getByRole("button", { name: "Change password" }).click();
