@@ -41,7 +41,14 @@ test("the owner invites someone, who makes their account from the link", async (
 	await person.getByRole("button", { name: "Make my account" }).click();
 	await expect(person.getByRole("alert")).toHaveText("The passwords do not match");
 	await person.getByLabel("Repeat it").fill(PASSWORD);
-	await person.getByRole("button", { name: "Make my account" }).click();
+	const accept = "**/api/auth/deployment/invitations/accept";
+	await person.route(accept, (route) => route.abort());
+	const make = person.getByRole("button", { name: "Make my account" });
+	await make.click();
+	await expect(person.getByRole("alert")).toContainText("The request could not be sent");
+	await expect(make).toBeEnabled();
+	await person.unroute(accept);
+	await make.click();
 	await expect(person.getByRole("heading", { name: "Workspaces", exact: true })).toBeVisible();
 
 	// It has been used, so it now says so, and signing out is the way to find that out.

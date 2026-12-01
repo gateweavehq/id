@@ -5,6 +5,7 @@ import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { type InvitationForYou, roleName, workspaceFailure } from "#/lib/workspace";
@@ -52,10 +53,14 @@ function InvitationPage() {
 	async function answer(path: string) {
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch(path, {
-			method: "POST",
-			body: { invitationId: id },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch(path, { method: "POST", body: { invitationId: id } }),
+		);
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setPending(false);
 			setError(workspaceFailure(result.error));

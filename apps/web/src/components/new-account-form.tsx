@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { REQUEST_NOT_SENT } from "#/lib/request-failure";
 
 export interface NewAccount {
 	name: string;
@@ -35,11 +36,16 @@ export function NewAccountForm({
 		}
 		setPending(true);
 		setError(null);
-		const failure = await submit({
-			name: String(form.get("name")).trim(),
-			email: String(form.get("email") ?? "").trim(),
-			newPassword,
-		});
+		let failure: string | null;
+		try {
+			failure = await submit({
+				name: String(form.get("name")).trim(),
+				email: String(form.get("email") ?? "").trim(),
+				newPassword,
+			});
+		} catch {
+			failure = REQUEST_NOT_SENT;
+		}
 		if (failure) {
 			setPending(false);
 			setError(failure);
