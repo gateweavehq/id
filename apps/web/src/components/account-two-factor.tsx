@@ -6,6 +6,7 @@ import { QrCode } from "#/components/qr-code";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { TWO_FACTORS_TO_CHANGE_TWO_FACTOR } from "#/lib/sign-in-method";
 
@@ -343,18 +344,7 @@ function RecoveryCodes({
 	turnedOn: boolean;
 	onDone: () => void;
 }) {
-	const [copied, setCopied] = useState<"no" | "yes" | "failed">("no");
-
-	async function copy() {
-		try {
-			// A browser can refuse this, and one on a page without https has no clipboard at all. They
-			// are shown these codes once, so a button that did nothing would cost them the codes.
-			await navigator.clipboard.writeText(codes.join("\n"));
-			setCopied("yes");
-		} catch {
-			setCopied("failed");
-		}
-	}
+	const { state: copied, copy } = useCopy(codes.join("\n"));
 
 	return (
 		<div className={CARD_FORM}>
