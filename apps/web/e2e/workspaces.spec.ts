@@ -78,7 +78,14 @@ test("from making a workspace to someone new joining, working in it and leaving"
 	});
 
 	await test.step("joining lists the workspace", async () => {
-		await bob.getByRole("button", { name: "Join workspace" }).click();
+		const accept = "**/api/auth/organization/accept-invitation";
+		await bob.route(accept, (route) => route.abort());
+		const join = bob.getByRole("button", { name: "Join workspace" });
+		await join.click();
+		await expect(bob.getByRole("alert")).toContainText("The request could not be sent");
+		await expect(join).toBeEnabled();
+		await bob.unroute(accept);
+		await join.click();
 		await expect(bob.getByRole("heading", { name: "Your workspaces" })).toBeVisible();
 		await bob.getByRole("link", { name }).click();
 		await expect(bob.getByRole("heading", { name, exact: true })).toBeVisible();
