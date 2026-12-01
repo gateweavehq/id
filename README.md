@@ -106,6 +106,13 @@ custom domain and no email. [docs/self-hosting.md](docs/self-hosting.md) has the
 up without email. The first account owns a new server and sign-up closes behind it, so claim yours as
 soon as it is up.
 
+## Sponsors
+
+[![Gateweave sponsors](https://gateweave.com/sponsors.svg)](https://gateweave.com/sponsors)
+
+Support Gateweave through the [gateweavehq](https://github.com/sponsors/gateweavehq) or
+[xgame92](https://github.com/sponsors/xgame92) GitHub Sponsors profiles.
+
 ## License
 
 [AGPL-3.0](LICENSE). Contributors sign a [CLA](CLA.md) once, which covers every Gateweave project.
