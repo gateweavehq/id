@@ -9,6 +9,7 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { asksForNewAccount, flowSearch, inFlow, onItsWay, welcomeIsDone } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession, signInMethods } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -98,10 +99,14 @@ function PasswordForm() {
 		}
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch("/account/first-password", {
-			method: "POST",
-			body: { newPassword },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch("/account/first-password", { method: "POST", body: { newPassword } }),
+		);
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setPending(false);
 			setError(failureMessage(result.error, search));
