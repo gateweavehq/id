@@ -122,6 +122,11 @@ test("a link with nothing in it says it does not work", async ({ page }) => {
 
 test("the owner of a server with no email makes a link to pass on", async ({ page }) => {
 	const problems = await watch(page);
+	await page.addInitScript(() => {
+		Object.defineProperty(navigator, "clipboard", {
+			value: { writeText: () => Promise.reject(new DOMException("Refused", "NotAllowedError")) },
+		});
+	});
 	await signIn(page, PERSON.email, PERSON.password);
 
 	// This server sends email, so its answers are what change, as above. What the server holds to is
@@ -155,10 +160,15 @@ test("the owner of a server with no email makes a link to pass on", async ({ pag
 
 	await help.getByLabel("Your password").fill(PERSON.password);
 	await help.getByRole("button", { name: "Make a link" }).click();
-	await expect(help.getByLabel("Send them this link")).toHaveValue(
-		"https://id.example/reset-password#a-token",
-	);
-	await expect(help.getByRole("alert")).toHaveCount(0);
+	const input = help.getByLabel("Send them this link");
+	await expect(input).toHaveValue("https://id.example/reset-password#a-token");
+	await input.click();
+	await expect
+		.poll(() => input.evaluate((one: HTMLInputElement) => [one.selectionStart, one.selectionEnd]))
+		.toEqual([0, "https://id.example/reset-password#a-token".length]);
+	await help.getByRole("button", { name: "Copy" }).click();
+	await expect(help.getByRole("alert")).toContainText("did not let this page copy it");
+	await expect(help.getByRole("button", { name: "Copied" })).toHaveCount(0);
 	await expect(help.getByLabel("Your password")).toHaveValue("");
 	expect(asked.at(-1)).toEqual({ email: "someone@example.com", password: PERSON.password });
 	expect(problems).toEqual([]);

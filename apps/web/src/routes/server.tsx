@@ -6,6 +6,7 @@ import { SignUpList } from "#/components/sign-up-list";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { getAuthOptions, getSession, hasPassword, ownsThisServer } from "#/lib/session";
@@ -336,22 +337,25 @@ function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
 }
 
 function LinkToPassOn({ id, link, children }: { id: string; link: string; children: ReactNode }) {
-	const [copied, setCopied] = useState(false);
+	const { state: copied, copy } = useCopy(link);
 	return (
 		<div className="space-y-2 border-t pt-4">
 			<Label htmlFor={id}>Send them this link</Label>
-			<Input id={id} readOnly value={link} className="font-mono text-xs" />
+			<Input
+				id={id}
+				readOnly
+				value={link}
+				className="font-mono text-xs"
+				onFocus={(event) => event.currentTarget.select()}
+			/>
 			<p className="text-sm text-muted-foreground">{children}</p>
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				onClick={async () => {
-					await navigator.clipboard.writeText(link);
-					setCopied(true);
-				}}
-			>
-				{copied ? "Copied" : "Copy"}
+			{copied === "failed" && (
+				<p role="alert" className="text-sm text-destructive">
+					Your browser did not let this page copy it. Select the link and copy it yourself.
+				</p>
+			)}
+			<Button type="button" variant="outline" size="sm" onClick={copy}>
+				{copied === "yes" ? "Copied" : "Copy"}
 			</Button>
 		</div>
 	);
