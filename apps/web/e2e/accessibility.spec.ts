@@ -37,3 +37,16 @@ test("the account page meets WCAG A and AA", async ({ page }) => {
 	await page.waitForLoadState("networkidle");
 	await accessible(page, "account page");
 });
+
+test("the password recovery pages meet WCAG A and AA", async ({ page }) => {
+	await page.goto("/forgot-password", { waitUntil: "load" });
+	await accessible(page, "forgot-password");
+	await page.goto("/reset-password", { waitUntil: "load" });
+	await accessible(page, "reset-password without a token");
+});
+
+test("the workspaces page meets WCAG A and AA", async ({ page }) => {
+	await signUp(page, "A11y Workspaces", address("a11y-workspaces"));
+	await page.goto("/workspaces", { waitUntil: "load" });
+	await accessible(page, "workspaces");
+});
