@@ -49,11 +49,18 @@ describe("production Turnstile smoke", () => {
 		).resolves.toBe("0x4AAAAAAB-real");
 	});
 
-	it("fails with a test site key", async () => {
+	// Keep this independent of the app's key set so an omitted published site key breaks the test.
+	it.each([
+		"1x00000000000000000000AA",
+		"2x00000000000000000000AB",
+		"1x00000000000000000000BB",
+		"2x00000000000000000000BB",
+		"3x00000000000000000000FF",
+	])("fails when the page serves test site key %s", async (key) => {
 		await expect(
 			smokeProductionTurnstile(
 				"https://id.example.com",
-				async () => new Response('<script>turnstileSiteKey:"1x00000000000000000000AA"</script>'),
+				async () => new Response(`<script>turnstileSiteKey:"${key}"</script>`),
 				1,
 			),
 		).rejects.toThrow("published Turnstile test key");

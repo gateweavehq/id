@@ -10,6 +10,10 @@ C='single quoted'
 D=plain # comment
 # ignored
 E = "1x00000000000000000000BB"
+F=plain#comment
+G="double#quoted"#comment
+H='single#quoted'#comment
+I=#comment
 `),
 		{
 			A: "plain",
@@ -17,6 +21,10 @@ E = "1x00000000000000000000BB"
 			C: "single quoted",
 			D: "plain",
 			E: "1x00000000000000000000BB",
+			F: "plain",
+			G: "double#quoted",
+			H: "single#quoted",
+			I: "",
 		},
 	);
 });

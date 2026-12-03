@@ -137,7 +137,8 @@ const proxy = createServer((incoming, response) => {
 	});
 	incoming.pipe(outgoing);
 });
-proxy.listen(E2E_PORT);
+// The conformance suite's container reaches the proxy at a host address other than localhost.
+proxy.listen(E2E_PORT, process.env.ID_E2E_HOST || "127.0.0.1");
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => proxy.close());
 
 const server = spawn(
@@ -148,8 +149,6 @@ const server = spawn(
 		"--port",
 		String(BACKEND_PORT),
 		"--strictPort",
-		// The conformance suite runs in a container, which reaches this machine by another address.
-		...(process.env.ID_E2E_HOST ? ["--host", process.env.ID_E2E_HOST] : []),
 	],
 	{
 		stdio: "inherit",
