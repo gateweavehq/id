@@ -190,9 +190,11 @@ else's account, so it holds to more than an invitation does:
 - The person's activity names the owner, and says so again when the password changes. The row is the owner's to
   write anyway, as they run the database, so what this adds is that the person can see it.
 
-Better Auth keeps this token as it comes, rather than a hash of it as invitations have, because its route looks
-it up that way. Whoever can read the database for those 24 hours could use it, as they could a reset email's for
-an hour. They are no one new on a server like this, since its owner runs the database.
+Better Auth stores only a SHA-256 of a reset token's identifier and hashes what it is given the same way when
+looking it up, as invitations do. The non-secret `reset-password:` prefix stays, so asking again can take the
+earlier link away. The upgrade ends every reset link stored before this, which is safe because whoever holds one
+asks for another. Whoever can read the database no longer gets a usable token, though the owner could write one
+on a server like this because they run the database.
 
 ## Signing in with GitHub
 

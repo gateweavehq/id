@@ -14,7 +14,13 @@ import { allowedAppsPlugin } from "./allowed-apps";
 import { auditDatabaseHooks, auditLog, auditRecorder, whereFrom } from "./audit";
 import { breachedPasswords } from "./breached-passwords";
 import { deleteAccountPlugin } from "./delete-account";
-import { deploymentPlugin, mayMakeAccount, SIGN_UP_CLOSED } from "./deployment";
+import {
+	deploymentPlugin,
+	mayMakeAccount,
+	RESET_IDENTIFIER,
+	resetIdentifierForStorage,
+	SIGN_UP_CLOSED,
+} from "./deployment";
 import { workspaceMachineClientsPlugin } from "./machine-clients";
 import { OIDC_CLOSED_PATHS, type OidcConfig, oidcPlugins } from "./oidc";
 import { PASSKEY_CLOSED_PATHS, passkeyPlugins } from "./passkeys";
@@ -109,6 +115,14 @@ export function createAuth(config: AuthConfig) {
 		secret: config.secret,
 		baseURL: config.baseURL,
 		database: drizzleAdapter(config.db, { provider: "sqlite", schema }),
+		verification: {
+			storeIdentifier: {
+				default: "plain",
+				overrides: {
+					[RESET_IDENTIFIER]: { hash: resetIdentifierForStorage },
+				},
+			},
+		},
 		telemetry: { enabled: false },
 		disabledPaths: [
 			...CLOSED_PATHS,

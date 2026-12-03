@@ -1670,6 +1670,12 @@ describe("a server that sends no email", () => {
 			return barePost("/reset-password", { token, newPassword });
 		}
 
+		function storedResetIdentifier(token: string) {
+			const identifier = `reset-password:${token}`;
+			const hash = createHash("sha256").update(identifier).digest("base64url");
+			return `reset-password:${hash}`;
+		}
+
 		function signIn(email: string, password: string) {
 			return barePost("/sign-in/email", { email, password });
 		}
@@ -1694,6 +1700,15 @@ describe("a server that sends no email", () => {
 			const { owner, ownerId, person } = await ownerAndPerson();
 			const token = await tokenFrom(await makeLink(owner, person.email));
 			expect(await bare.emails()).toEqual([]);
+			const stored = await bare.db
+				.prepare(
+					"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+				)
+				.bind(person.id)
+				.first<{ identifier: string }>();
+			expect(stored?.identifier).toBe(storedResetIdentifier(token));
+			expect(stored?.identifier).not.toBe(`reset-password:${token}`);
+			expect(stored?.identifier).not.toContain(token);
 
 			// Until it is used, nothing has changed for them.
 			expect((await signIn(person.email, PASSWORD)).status).toBe(200);
@@ -1854,14 +1869,14 @@ describe("a server that sends no email", () => {
 			const token = await tokenFrom(await makeLink(owner, person.email));
 			const row = await bare.db
 				.prepare("SELECT expires_at AS expiresAt FROM verification WHERE identifier = ?")
-				.bind(`reset-password:${token}`)
+				.bind(storedResetIdentifier(token))
 				.first<{ expiresAt: number }>();
 			expect(row?.expiresAt).toBeGreaterThan(Date.now() + 23 * HOUR);
 			expect(row?.expiresAt).toBeLessThanOrEqual(Date.now() + DAY);
 
 			await bare.db
 				.prepare("UPDATE verification SET expires_at = ? WHERE identifier = ?")
-				.bind(Date.now() - 1000, `reset-password:${token}`)
+				.bind(Date.now() - 1000, storedResetIdentifier(token))
 				.run();
 			await refused(await choose(token), "INVALID_TOKEN", 400);
 			expect((await signIn(person.email, PASSWORD)).status).toBe(200);
@@ -1914,8 +1929,12 @@ describe("a server that sends no email", () => {
 			if (!statement) throw new Error("The guide has no such statement");
 			// An address can hold a quote or a $( ), and this runs in a shell and in SQL. It needs none.
 			expect(statement).not.toContain("@");
+			expect(statement).not.toContain("$TOKEN");
 			const token = "a-token-as-openssl-would-make-it";
-			await bare.db.prepare(statement.replaceAll("$TOKEN", token)).run();
+			const hash = createHash("sha256").update(`reset-password:${token}`).digest("base64url");
+			const sql = statement.replaceAll("$ROW_ID", "a-row-id").replaceAll("$HASH", hash);
+			expect(sql).not.toContain("$");
+			await bare.db.prepare(sql).run();
 
 			expect((await choose(token)).status).toBe(200);
 			expect((await signIn(ownerEmail, NEW_PASSWORD)).status).toBe(200);
@@ -2625,6 +2644,33 @@ describe("the migration", () => {
 			"sign-up is closed here",
 		);
 		expect(() => addAccount(db, "no", "bob@example.com", 4000)).toThrow("sign-up is closed here");
+		db.close();
+	});
+
+	it("ends reset links whose identifiers were plain, and only those", () => {
+		const db = new DatabaseSync(":memory:");
+		for (const file of readdirSync(migrations)
+			.filter((name) => name.endsWith(".sql"))
+			.sort()) {
+			if (file === "0022_expire_reset_links.sql") {
+				db.prepare(
+					"INSERT INTO verification (id, identifier, value, expires_at) VALUES ('plain', 'reset-password:plain-token', 'someone', 1)",
+				).run();
+				db.prepare(
+					"INSERT INTO verification (id, identifier, value, expires_at) VALUES ('other', 'sign-up:other-token', 'someone', 1)",
+				).run();
+			}
+			for (const statement of readFileSync(join(migrations, file), "utf8").split(
+				"--> statement-breakpoint",
+			)) {
+				if (statement.trim()) db.exec(statement);
+			}
+		}
+		const left = db
+			.prepare("SELECT identifier FROM verification ORDER BY identifier")
+			.all()
+			.map((row) => ({ ...row }));
+		expect(left).toEqual([{ identifier: "sign-up:other-token" }]);
 		db.close();
 	});
 

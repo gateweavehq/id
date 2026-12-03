@@ -159,8 +159,11 @@ ID works without email, with less. Compared with a server that sends it:
 
   ```sh
   TOKEN=$(openssl rand -hex 32)
+  IDENTIFIER="reset-password:$TOKEN"
+  HASH=$(printf %s "$IDENTIFIER" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')
+  ROW_ID=$(openssl rand -hex 16)
   pnpm wrangler d1 execute DB --remote --command \
-    "INSERT INTO verification (id, identifier, value, expires_at) SELECT '$TOKEN', 'reset-password:$TOKEN', owner_id, (unixepoch() + 3600) * 1000 FROM deployment"
+    "INSERT INTO verification (id, identifier, value, expires_at) SELECT '$ROW_ID', 'reset-password:$HASH', owner_id, (unixepoch() + 3600) * 1000 FROM deployment"
   echo "https://your-server/reset-password#$TOKEN"
   ```
 

@@ -63,7 +63,7 @@ const INVITATION_LIFETIME_DAYS = 7;
 const PASSWORD_LINK_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 /** Where Better Auth's `/reset-password` looks for what it was given. */
-const RESET_IDENTIFIER = "reset-password:";
+export const RESET_IDENTIFIER = "reset-password:";
 
 /** What the page that makes accounts has to tell someone. */
 export type SignUpState = "open" | "by-invitation" | "unclaimed";
@@ -178,9 +178,17 @@ async function requireOwner(db: Database, userId: string) {
 	if (!(await ownsDeployment(db, userId))) throw APIError.fromStatus("NOT_FOUND");
 }
 
-/** Whoever holds the link has the invitation, so only this is kept. */
+/** Whoever holds the link has the invitation or reset, so only this is kept. */
 function hashOf(token: string) {
 	return createHash("sha256").update(token).digest("base64url");
+}
+
+/**
+ * Reset rows keep their non-secret prefix, so asking again can take the person's earlier link
+ * away. What a reader cannot reverse is the identifier of the token itself.
+ */
+export async function resetIdentifierForStorage(identifier: string): Promise<string> {
+	return `${RESET_IDENTIFIER}${hashOf(identifier)}`;
 }
 
 async function invitationFor(db: Database, token: string) {
@@ -537,6 +545,7 @@ export function deploymentPlugin({
 					}
 
 					const secret = randomBytes(32).toString("base64url");
+					const storedIdentifier = await resetIdentifierForStorage(`${RESET_IDENTIFIER}${secret}`);
 					const expiresAt = new Date(Date.now() + PASSWORD_LINK_LIFETIME_MS);
 					const { verification } = schema;
 					// Asking again takes the earlier link away, or one gone astray would stay good after the
@@ -553,7 +562,7 @@ export function deploymentPlugin({
 						// The row a reset email's link leads to, so that using this goes through all that does.
 						db.insert(verification).values({
 							id: randomBytes(16).toString("hex"),
-							identifier: `${RESET_IDENTIFIER}${secret}`,
+							identifier: storedIdentifier,
 							value: person.user.id,
 							expiresAt,
 						}),
