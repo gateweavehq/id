@@ -2698,13 +2698,25 @@ describe("taking an app back", () => {
 		});
 	});
 
+	let consentProbe: { owner: Person; workspace: Workspace; person: Person } | undefined;
+
 	it.each([
 		"/oauth2/get-consent",
 		"/oauth2/get-consents",
 		"/oauth2/update-consent",
 		"/oauth2/delete-consent",
 	])("leaves no way to do half of it: %s", async (path) => {
-		const { app, person, tokens } = await allowed();
+		// Share the people and their membership. Each route keeps a separate app, consent and tokens.
+		if (!consentProbe) {
+			const owner = await newPerson();
+			const workspace = await newWorkspace(owner);
+			const person = await newPerson("Grace");
+			await join(person, workspace, owner);
+			consentProbe = { owner, workspace, person };
+		}
+		const { owner, workspace, person } = consentProbe;
+		const app = await newApp(owner, workspace);
+		const { tokens } = await signInToApp(app, person);
 		const consentOf = () =>
 			id.db
 				.prepare("SELECT id, scopes FROM oauth_consent WHERE user_id = ? AND client_id = ?")
