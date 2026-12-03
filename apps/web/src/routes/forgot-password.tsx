@@ -9,7 +9,7 @@ import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
-import { useTurnstile } from "#/lib/turnstile";
+import { turnstileError, useTurnstile } from "#/lib/turnstile";
 
 export const Route = createFileRoute("/forgot-password")({
 	validateSearch: z.object({ email: z.string().optional().catch(undefined) }),
@@ -43,7 +43,7 @@ function ForgotPasswordPage() {
 				fetchOptions: { headers: await turnstile.check() },
 			});
 			if (result.error) {
-				setError(result.error.message ?? "Something went wrong");
+				setError(turnstileError(result.error.message) ?? "Something went wrong");
 				return;
 			}
 			setSentTo(email);

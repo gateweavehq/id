@@ -13,7 +13,7 @@ export function parseDevVars(text) {
 			const end = value.indexOf("'", 1);
 			values[name] = end === -1 ? value.slice(1) : value.slice(1, end);
 		} else {
-			values[name] = value.replace(/\s+#.*$/, "").trim();
+			values[name] = value.replace(/#.*$/, "").trim();
 		}
 	}
 	return values;

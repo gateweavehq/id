@@ -285,9 +285,11 @@ first person to sign in with a verified address there owns it.
 
 For a local trial or CI, use Cloudflare's published always-pass pair instead:
 `1x00000000000000000000AA` as the site key and `1x0000000000000000000000000000000AA` as the secret.
-`pnpm dev:setup` writes that pair to a new `.dev.vars`. Replace it with a real widget's keys before the
-server is public; `pnpm doctor` warns while a test key is configured, and Gateweave's production deployment
-refuses to run on one.
+Set `TURNSTILE_TEST_MODE=1` on a CI Worker using that pair so ID accepts the always-pass test response,
+which omits widget metadata. `pnpm test:e2e` sets it in the browser-test build, and `pnpm dev:setup` writes
+it and the pair to a new `.dev.vars`. Before making the server public, remove `TURNSTILE_TEST_MODE` and
+configure a real widget's keys. `pnpm doctor` warns while a test key is configured, and Gateweave's
+production deployment refuses to run on one.
 
 ### Breached passwords
 
