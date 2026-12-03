@@ -186,7 +186,10 @@ export function describeActivity({ type, app, detail, byOther, other }: AuditAct
 		case "token_revoked":
 			return `Ended ${theApp}'s access`;
 		case "sessions_revoked":
-			return detail === "everywhere" ? "Signed out everywhere" : "Signed out another browser";
+			if (detail === "single") return "Signed out one browser";
+			if (detail === "others") return "Signed out other browsers";
+			if (detail === "everywhere") return "Signed out everywhere";
+			return "Ended browser sessions";
 		case "password_changed":
 			if (detail === "first") return "Added a password";
 			if (detail === "link")

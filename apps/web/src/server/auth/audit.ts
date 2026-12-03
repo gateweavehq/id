@@ -187,9 +187,9 @@ const ACCOUNT_EVENTS: Record<string, { type: AuditEventType; detail?: string }> 
 	"/passkey/verify-registration": { type: "passkey_added" },
 	"/account/remove-passkey": { type: "passkey_removed" },
 	"/two-factor/generate-backup-codes": { type: "recovery_codes_replaced" },
-	"/revoke-session": { type: "sessions_revoked" },
+	"/revoke-session": { type: "sessions_revoked", detail: "single" },
 	"/revoke-sessions": { type: "sessions_revoked", detail: "everywhere" },
-	"/revoke-other-sessions": { type: "sessions_revoked" },
+	"/revoke-other-sessions": { type: "sessions_revoked", detail: "others" },
 };
 
 /** The address someone typed names an account or nothing, and only the account is kept. */

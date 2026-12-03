@@ -276,6 +276,27 @@ describe("changing an account", () => {
 		});
 	});
 
+	it("records ending one browser", async () => {
+		const person = await newPerson();
+		const client = newClient();
+		const other = await signIn(person.email, PASSWORD, client);
+		expect(other.status).toBe(200);
+		const current = await api(id, "/get-session", { client, cookie: cookieOf(other) });
+		expect(current.status).toBe(200);
+		const { session } = (await current.json()) as { session: { token: string } };
+		const ended = await api(id, "/revoke-session", {
+			client: person.client,
+			cookie: person.cookie,
+			body: { token: session.token },
+		});
+		expect(ended.status).toBe(200);
+		await id.auditEventRecorded(person.userId, {
+			type: "sessions_revoked",
+			detail: "single",
+			ip: person.client,
+		});
+	});
+
 	it("records ending sessions elsewhere", async () => {
 		const person = await newPerson();
 		await signIn(person.email);
@@ -287,6 +308,7 @@ describe("changing an account", () => {
 		expect(ended.status).toBe(200);
 		await id.auditEventRecorded(person.userId, {
 			type: "sessions_revoked",
+			detail: "others",
 			ip: person.client,
 		});
 	});

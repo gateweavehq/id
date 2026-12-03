@@ -42,7 +42,9 @@ describe("describeActivity", () => {
 	});
 
 	it.each([
-		["sessions_revoked", null, "Signed out another browser"],
+		["sessions_revoked", null, "Ended browser sessions"],
+		["sessions_revoked", "single", "Signed out one browser"],
+		["sessions_revoked", "others", "Signed out other browsers"],
 		["sessions_revoked", "everywhere", "Signed out everywhere"],
 		["deployment_sign_up_changed", "open", "Opened sign-up on this server"],
 		["deployment_sign_up_changed", "closed", "Closed sign-up on this server"],
