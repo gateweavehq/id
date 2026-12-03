@@ -186,22 +186,26 @@ Text variables and secrets both stay through a deploy, because `wrangler.jsonc` 
 v0.10.1 lost its text variables on every deploy, so look through them after updating. A site key missing there means
 Turnstile was off.
 
-| Name                          | What it does                                                             |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET`          | Signs sessions. Required.                                                |
-| `BETTER_AUTH_URL`             | The address people use, such as `https://id.example.com`. See below.     |
-| `OIDC_PAIRWISE_SECRET`        | With `BETTER_AUTH_URL`, turns on the OpenID Connect provider. See below. |
-| `EMAIL_FROM`                  | Turns on email, such as `Gateweave ID <id@example.com>`.                 |
-| `GITHUB_CLIENT_ID`            | Turns on "Continue with GitHub", with `GITHUB_CLIENT_SECRET`.            |
-| `GITHUB_CLIENT_SECRET`        | The client secret of the same GitHub OAuth App.                          |
-| `TURNSTILE_SITE_KEY`          | Turns on Turnstile, with `TURNSTILE_SECRET_KEY`.                         |
-| `TURNSTILE_SECRET_KEY`        | The secret key of the same widget.                                       |
-| `CHECK_BREACHED_PASSWORDS`    | `1` refuses passwords known from breaches.                               |
-| `DURABLE_OBJECT_JURISDICTION` | Keeps the rate limits in a jurisdiction, such as `eu`. See above.        |
-| `LEGAL_NOTICE_URL`            | The address of your legal notice. See below.                             |
-| `PRIVACY_POLICY_URL`          | The address of your privacy policy.                                      |
-| `TERMS_URL`                   | The address of your terms.                                               |
-| `SIGN_UP_REQUEST_URL`         | An https address where people can ask for an account. See below.         |
+| Name                          | What it does                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------ |
+| `BETTER_AUTH_SECRET`          | Signs sessions. Required.                                                                        |
+| `BETTER_AUTH_URL`             | The address people use, such as `https://id.example.com`. See below.                             |
+| `OIDC_PAIRWISE_SECRET`        | With `BETTER_AUTH_URL`, turns on the OpenID Connect provider. See below.                         |
+| `EMAIL_FROM`                  | Turns on email, such as `Gateweave ID <id@example.com>`.                                         |
+| `GITHUB_CLIENT_ID`            | Turns on "Continue with GitHub", with `GITHUB_CLIENT_SECRET`.                                    |
+| `GITHUB_CLIENT_SECRET`        | The client secret of the same GitHub OAuth App.                                                  |
+| `TURNSTILE_SITE_KEY`          | Turns on Turnstile, with `TURNSTILE_SECRET_KEY`.                                                 |
+| `TURNSTILE_SECRET_KEY`        | The secret key of the same widget.                                                               |
+| `CHECK_BREACHED_PASSWORDS`    | `1` refuses passwords known from breaches.                                                       |
+| `DURABLE_OBJECT_JURISDICTION` | Keeps the rate limits in a jurisdiction, such as `eu`. See above.                                |
+| `LEGAL_NOTICE_URL`            | The address of your legal notice. See below.                                                     |
+| `PRIVACY_POLICY_URL`          | The address of your privacy policy.                                                              |
+| `TERMS_URL`                   | The address of your terms.                                                                       |
+| `SIGN_UP_REQUEST_URL`         | An https address where people can ask for an account. See below.                                 |
+| `OIDC_MACHINE_CLIENTS`        | `1` turns on machine clients with the provider.                                                  |
+| `TURNSTILE_TEST_MODE`         | `1` marks a test environment for Cloudflare's always-pass test pair. Never on a real deployment. |
+| `GATEWEAVE_ENVIRONMENT`       | Gateweave Cloud's own deployment marker. Never set it yourself.                                  |
+| `LOGOUT_RETRY_SECONDS`        | Seconds before a missed back-channel logout is first tried again. 60 unless set.                 |
 
 ### Your own domain
 

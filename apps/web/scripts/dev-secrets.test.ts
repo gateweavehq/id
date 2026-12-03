@@ -16,3 +16,65 @@ it("adds only the optional settings that .dev.vars sets", () => {
 		"EMAIL_FROM",
 	]);
 });
+
+it("keeps the committed .env.schema in step with every list a setting lives in", async () => {
+	const { fileURLToPath } = await import("node:url");
+	const { unstable_readConfig } = await import("wrangler");
+	const root = new URL("../../../", import.meta.url);
+	const schema = readFileSync(new URL(".env.schema", root), "utf8");
+	const schemaNames = new Set(
+		Array.from(schema.matchAll(/^([A-Z][A-Z0-9_]*)\s*=/gm), (match) => match[1]),
+	);
+
+	const declared = readFileSync(new URL("../src/server/env.d.ts", import.meta.url), "utf8");
+	const example = readFileSync(new URL(".dev.vars.example", root), "utf8");
+	const guide = readFileSync(new URL("docs/self-hosting.md", root), "utf8");
+	const settings = guide.split(/^## Settings\s*$/m)[1]?.split(/^#{2,3} /m, 1)[0];
+	const table = settings?.match(/^\|\s*Name\s*\|[^\r\n]*\r?\n(?:^\|[^\r\n]*(?:\r?\n|$))+/m)?.[0];
+	expect(table, "Self-hosting settings table").toBeDefined();
+
+	const configPath = fileURLToPath(new URL("wrangler.jsonc", root));
+	const required = new Set<string>();
+	for (const env of [undefined, "cloud", "staging"]) {
+		const config = unstable_readConfig(
+			{ config: configPath, ...(env ? { env } : {}) },
+			{ hideWarnings: true },
+		);
+		for (const name of config.secrets?.required ?? []) required.add(name);
+	}
+
+	const lists = {
+		"env.d.ts": new Set(
+			Array.from(declared.matchAll(/^\s+([A-Z][A-Z0-9_]+)\??:\s*\S[^;]*;/gm), (m) => m[1]),
+		),
+		OPTIONAL_SECRETS: new Set(OPTIONAL_SECRETS),
+		".dev.vars.example": new Set(
+			Array.from(example.matchAll(/^\s*(?:#\s*)?([A-Z][A-Z0-9_]+)\s*=/gm), (m) => m[1]),
+		),
+		"self-hosting table": new Set(
+			Array.from((table ?? "").matchAll(/^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|/gm), (m) => m[1]),
+		),
+		"secrets.required": required,
+	};
+	const union = new Set(Object.values(lists).flatMap((names) => [...names]));
+	for (const [list, names] of Object.entries(lists)) {
+		for (const name of names) {
+			expect(schemaNames.has(name), `${name} of ${list} missing from .env.schema`).toBe(true);
+		}
+	}
+	for (const name of schemaNames) {
+		expect(union.has(name), `${name} in .env.schema is in no list`).toBe(true);
+	}
+	// The schema declares a shape, never a value: every entry is an empty `NAME =` line.
+	// The diagnostic names only the variable, never what the assignment held.
+	for (const match of schema.matchAll(/^([A-Z][A-Z0-9_]*)[ \t]*=[ \t]*(\S.*)?$/gm)) {
+		const [, name, rhs] = match;
+		expect(rhs === undefined, `${name} holds a value in .env.schema`).toBe(true);
+	}
+	// The pilot marker: the tests' answer floor is documented Test-only, nothing else is.
+	const testOnly = Array.from(
+		schema.matchAll(/^#[^\n]*\bTest-only\b[^\n]*\n#\s*@optional\s*\n([A-Z][A-Z0-9_]*)\s*=/gm),
+		(m) => m[1],
+	);
+	expect(testOnly).toEqual(["ANSWER_FLOOR_MS"]);
+});
