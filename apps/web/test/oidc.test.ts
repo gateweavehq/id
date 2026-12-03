@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import * as oauth from "oauth4webapi";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { appRow, insertStatement } from "../src/server/auth/app-row";
@@ -12,6 +12,12 @@ const origin = "https://id.test";
 const issuer = new URL(origin);
 const APP_SERVER = "198.51.100.1";
 const SCOPE = "openid profile email offline_access";
+
+function storedResetIdentifier(token: string) {
+	const identifier = `reset-password:${token}`;
+	const hash = createHash("sha256").update(identifier).digest("base64url");
+	return `reset-password:${hash}`;
+}
 
 let id: Awaited<ReturnType<typeof startId>>;
 let as: oauth.AuthorizationServer;
@@ -1268,7 +1274,7 @@ describe("signing out", () => {
 		const token = crypto.randomUUID();
 		await id.db
 			.prepare("INSERT INTO verification (id, identifier, value, expires_at) VALUES (?, ?, ?, ?)")
-			.bind(crypto.randomUUID(), `reset-password:${token}`, person.userId, Date.now() + 60_000)
+			.bind(crypto.randomUUID(), storedResetIdentifier(token), person.userId, Date.now() + 60_000)
 			.run();
 		const reset = await api("/reset-password", {
 			client: person.client,

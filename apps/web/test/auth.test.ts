@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { EMAIL_FROM, type SentEmail, startId } from "./id-worker";
 
@@ -66,6 +67,12 @@ function resetTokenIn(email: SentEmail): string {
 	const token = new URL(link).hash.slice(1);
 	if (!token) throw new Error(`No token in ${link}`);
 	return token;
+}
+
+function storedResetIdentifier(token: string) {
+	const identifier = `reset-password:${token}`;
+	const hash = createHash("sha256").update(identifier).digest("base64url");
+	return `reset-password:${hash}`;
 }
 
 function codeIn(email: SentEmail): string {
@@ -443,6 +450,19 @@ describe("a password", () => {
 
 		// The token is in the fragment, which no request carries; the page hands it to the reset call.
 		const token = resetTokenIn(mail);
+		const user = await id.db
+			.prepare("SELECT id FROM user WHERE email = ?")
+			.bind(email)
+			.first<{ id: string }>();
+		const stored = await id.db
+			.prepare(
+				"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+			)
+			.bind(user?.id ?? "?")
+			.first<{ identifier: string }>();
+		expect(stored?.identifier).toBe(storedResetIdentifier(token));
+		expect(stored?.identifier).not.toBe(`reset-password:${token}`);
+		expect(stored?.identifier).not.toContain(token);
 
 		// A legacy API link sent before this change still resets the password, but its redirect
 		// carries the token onward only in the fragment rather than in a second logged query.
