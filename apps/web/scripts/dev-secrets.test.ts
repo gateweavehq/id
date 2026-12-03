@@ -65,11 +65,15 @@ it("keeps the committed .env.schema in step with every list a setting lives in",
 	for (const name of schemaNames) {
 		expect(union.has(name), `${name} in .env.schema is in no list`).toBe(true);
 	}
-	// The schema declares a shape, never a value: every entry is an empty `NAME=`.
-	expect(schema.match(/^[A-Z][A-Z0-9_]*=\S/m), ".env.schema holds a value").toBeNull();
-	// The pilot marker: the tests' answer floor is test-only, nothing else is.
+	// The schema declares a shape, never a value: every entry is an empty `NAME =` line.
+	// The diagnostic names only the variable, never what the assignment held.
+	for (const match of schema.matchAll(/^([A-Z][A-Z0-9_]*)[ \t]*=[ \t]*(\S.*)?$/gm)) {
+		const [, name, rhs] = match;
+		expect(rhs === undefined, `${name} holds a value in .env.schema`).toBe(true);
+	}
+	// The pilot marker: the tests' answer floor is documented Test-only, nothing else is.
 	const testOnly = Array.from(
-		schema.matchAll(/^#\s*@optional\s+@testOnly\s*\n([A-Z][A-Z0-9_]*)\s*=/gm),
+		schema.matchAll(/^#[^\n]*\bTest-only\b[^\n]*\n#\s*@optional\s*\n([A-Z][A-Z0-9_]*)\s*=/gm),
 		(m) => m[1],
 	);
 	expect(testOnly).toEqual(["ANSWER_FLOOR_MS"]);
