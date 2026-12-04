@@ -22,8 +22,8 @@ after updating. The signing algorithm does not change.
   workspace rather than to anyone's account. The functionality is opt-in: a deployment turns it on
   with `OIDC_MACHINE_CLIENTS` set to `"1"`, and without that setting the endpoints are not
   registered, discovery lists neither `client_credentials` nor `private_key_jwt`, and the grant is
-  closed. As part of the same boundary, a user grant that names a resource is now refused with
-  `invalid_target`, both at authorization and at the token endpoint.
+  closed. Machine clients are the optional resource-scoped path; user grants keep rejecting
+  `resource`, as they did before this release.
   ([#149](https://github.com/gateweavehq/id/pull/149))
 - **A quickstart for a first deployment.**
   [docs/quickstart.md](https://github.com/gateweavehq/id/blob/main/docs/quickstart.md) walks a
@@ -74,9 +74,6 @@ after updating. The signing algorithm does not change.
   configurations now supply their environment marker (`GATEWEAVE_ENVIRONMENT`), which the
   production Turnstile guard reads; a self-hosted copy needs nothing for it. No secret or binding
   is new, renamed or required.
-- **User grants can no longer name a resource.** An app that passed `resource` in a person's
-  authorization or token request is now refused with `invalid_target`; machine clients are the
-  supported path for service access.
 - Deploy as usual, with `pnpm install` first so the new dependency versions are installed.
 
 ## [0.16.3] - 2026-11-19
