@@ -8,6 +8,8 @@ test-results
 .tanstack
 *.tsbuildinfo
 worker-configuration.d.ts
+/apps/web/src/paraglide/
+/apps/web/project.inlang/cache/
 
 # Local secrets
 .dev.vars
