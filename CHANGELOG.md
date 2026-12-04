@@ -7,6 +7,76 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.17.0] - 2026-12-04
+
+Workspaces can hold machine clients for services, and a quickstart walks a first deployment. This
+release also hardens the links ID emails and the Turnstile guard. It has one migration, which a
+deploy applies: outstanding password reset links end, and whoever holds one asks for a fresh link
+after updating. The signing algorithm does not change.
+
+### Added
+
+- **Workspace-owned machine clients.** A workspace can hold service clients for machines: each
+  client authenticates with its own private key (`private_key_jwt`), its tokens carry exactly one
+  audience and no person in them, its access is scoped, and its credentials belong to the
+  workspace rather than to anyone's account. The functionality is opt-in: a deployment turns it on
+  with `OIDC_MACHINE_CLIENTS` set to `"1"`, and without that setting the endpoints are not
+  registered, discovery lists neither `client_credentials` nor `private_key_jwt`, and the grant is
+  closed. As part of the same boundary, a user grant that names a resource is now refused with
+  `invalid_target`, both at authorization and at the token endpoint.
+  ([#149](https://github.com/gateweavehq/id/pull/149))
+- **A quickstart for a first deployment.**
+  [docs/quickstart.md](https://github.com/gateweavehq/id/blob/main/docs/quickstart.md) walks a
+  self-hoster from a fresh checkout to a running copy.
+  ([#147](https://github.com/gateweavehq/id/pull/147))
+
+### Fixed
+
+- **Production refuses to run on a published Turnstile test key.** The guard's bypasses are
+  closed, the complete published test-key set is detected in either binding, the deploy's smoke
+  checks the served site key, and the always-pass pair requires an explicit test mode outside
+  production while real action and hostname checks stay in place for real keys.
+  ([#152](https://github.com/gateweavehq/id/pull/152))
+- **Reset links are read in the browser and cleaned up there.** ID uses a browser-side handoff
+  for new reset links and removes the sensitive link value after reading it, so it is not left
+  behind in the browser or sent to servers; links made the old way keep working as a compatibility
+  fallback. The answer of a reset link a newer one replaced is ignored, and the server stores
+  hashed reset identifiers. Reset links issued before this update expire.
+  ([#153](https://github.com/gateweavehq/id/pull/153),
+  [#164](https://github.com/gateweavehq/id/pull/164),
+  [#165](https://github.com/gateweavehq/id/pull/165))
+- **Unsent requests recover instead of hanging.** Invitation, first-password and account-making
+  forms show the failure and re-enable their buttons, and the password help links show their
+  refused copy. ([#157](https://github.com/gateweavehq/id/pull/157),
+  [#158](https://github.com/gateweavehq/id/pull/158),
+  [#150](https://github.com/gateweavehq/id/pull/150))
+- **Sign-out activity distinguishes one browser from the others** and keeps historical rows
+  readable. ([#170](https://github.com/gateweavehq/id/pull/170))
+- **The `ws` security advisory is patched** by moving the affected transitive dependencies to a
+  fixed version. ([#163](https://github.com/gateweavehq/id/pull/163))
+
+### Changed
+
+- **Dependencies moved,** including Better Auth and its passkey package
+  ([#144](https://github.com/gateweavehq/id/pull/144),
+  [#161](https://github.com/gateweavehq/id/pull/161)) and a wider refresh of framework and
+  development tooling ([#145](https://github.com/gateweavehq/id/pull/145),
+  [#162](https://github.com/gateweavehq/id/pull/162)). Read their release notes if you run your
+  own copy; the generated schema is unchanged apart from the migration below.
+
+### If you run your own
+
+- **One migration applies automatically at deploy.** It ends outstanding password reset links:
+  links asked for before reset identifiers were hashed cannot be carried over, so anyone in the
+  middle of a reset asks for a fresh link after you update. Nothing else is needed.
+- **Machine clients stay off unless you opt in.** Nothing is required; to use them, set
+  `OIDC_MACHINE_CLIENTS` to `"1"` as a variable. No other variable, secret or binding is new,
+  renamed or required.
+- **User grants can no longer name a resource.** An app that passed `resource` in a person's
+  authorization or token request is now refused with `invalid_target`; machine clients are the
+  supported path for service access.
+- Deploy as usual, with `pnpm install` first so the new dependency versions are installed.
+
 ## [0.16.3] - 2026-11-19
 
 A sign-out that an app missed is no longer lost when the queue refuses it. This release has two
