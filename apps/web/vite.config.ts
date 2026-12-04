@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -56,6 +57,12 @@ export default defineConfig(({ command }) => ({
 			},
 		}),
 		tailwindcss(),
+		paraglideVitePlugin({
+			project: "./project.inlang",
+			outdir: "./src/paraglide",
+			outputStructure: command === "serve" ? "locale-modules" : "virtual-modules",
+			emitTsDeclarations: true,
+		}),
 		tanstackStart(),
 		viteReact(),
 		rootDeployConfig(),
