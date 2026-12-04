@@ -12,7 +12,7 @@
 		"deploy": "node scripts/deploy.mjs",
 		"deploy:staging": "vite build --mode staging && wrangler deploy --cwd ../..",
 		"typegen": "wrangler types && tsr generate",
-		"typecheck": "wrangler types && tsr generate && tsc && tsc -p scripts && tsc -p test && tsc -p e2e",
+		"typecheck": "wrangler types && tsr generate && paraglide-js compile && tsc && tsc -p scripts && tsc -p test && tsc -p e2e",
 		"test": "vitest run",
 		"test:e2e": "node e2e/build.mjs && playwright test",
 		"test:conformance": "node conformance/run.mjs",
@@ -47,6 +47,8 @@
 	"devDependencies": {
 		"@axe-core/playwright": "4.14.1",
 		"@cloudflare/vite-plugin": "1.70.2",
+		"@inlang/paraglide-js": "3.3.0",
+		"@inlang/plugin-message-format": "4.6.3",
 		"@playwright/test": "1.65.1",
 		"@tailwindcss/vite": "4.3.5",
 		"@tanstack/devtools-vite": "0.8.7",
