@@ -37,11 +37,11 @@ after updating. The signing algorithm does not change.
   checks the served site key, and the always-pass pair requires an explicit test mode outside
   production while real action and hostname checks stay in place for real keys.
   ([#152](https://github.com/gateweavehq/id/pull/152))
-- **Reset links are read in the browser and cleaned up there.** ID uses a browser-side handoff
-  for new reset links and removes the sensitive link value after reading it, so it is not left
-  behind in the browser or sent to servers; links made the old way keep working as a compatibility
-  fallback. The answer of a reset link a newer one replaced is ignored, and the server stores
-  hashed reset identifiers. Reset links issued before this update expire.
+- **Reset links are read in the browser and cleaned up there.** ID reads new reset links in
+  the browser, then clears the sensitive link value from the address bar. The existing legacy
+  link format is still understood, while outstanding reset links issued before rollout are
+  intentionally expired and whoever holds one requests a new one. The answer of a reset link a
+  newer one replaced is ignored, and the server stores hashed reset identifiers.
   ([#153](https://github.com/gateweavehq/id/pull/153),
   [#164](https://github.com/gateweavehq/id/pull/164),
   [#165](https://github.com/gateweavehq/id/pull/165))
@@ -69,9 +69,11 @@ after updating. The signing algorithm does not change.
 - **One migration applies automatically at deploy.** It ends outstanding password reset links:
   links asked for before reset identifiers were hashed cannot be carried over, so anyone in the
   middle of a reset asks for a fresh link after you update. Nothing else is needed.
-- **Machine clients stay off unless you opt in.** Nothing is required; to use them, set
-  `OIDC_MACHINE_CLIENTS` to `"1"` as a variable. No other variable, secret or binding is new,
-  renamed or required.
+- **Machine clients stay off unless you opt in.** The upgrade needs no new required setting;
+  to use them, set `OIDC_MACHINE_CLIENTS` to `"1"` as a variable. The hosted cloud and staging
+  configurations now supply their environment marker (`GATEWEAVE_ENVIRONMENT`), which the
+  production Turnstile guard reads; a self-hosted copy needs nothing for it. No secret or binding
+  is new, renamed or required.
 - **User grants can no longer name a resource.** An app that passed `resource` in a person's
   authorization or token request is now refused with `invalid_target`; machine clients are the
   supported path for service access.
