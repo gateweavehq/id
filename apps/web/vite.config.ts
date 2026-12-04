@@ -58,7 +58,12 @@ export default defineConfig(({ command }) => ({
 			},
 		}),
 		tailwindcss(),
-		paraglideVitePlugin({ project: "./project.inlang", outdir: "./src/paraglide" }),
+		paraglideVitePlugin({
+			project: "./project.inlang",
+			outdir: "./src/paraglide",
+			outputStructure: command === "serve" ? "locale-modules" : "virtual-modules",
+			emitTsDeclarations: true,
+		}),
 		tanstackStart(),
 		viteReact(),
 		rootDeployConfig(),
