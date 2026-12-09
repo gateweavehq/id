@@ -7,6 +7,30 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.17.1] - 2026-12-09
+
+Returning visitors reuse ID's files from their browser cache instead of checking for them again on
+every visit, and the dependency audit now runs in CI. There is no migration in this release.
+
+### Changed
+
+- **Static assets are cached as immutable.** ID's fingerprinted files under `/assets/` are now
+  served with `Cache-Control: public, max-age=31556952, immutable`, so a browser keeps them for a
+  year instead of revalidating them on each visit. Pages, icons, manifests and other unversioned
+  files are not covered by this rule. ([#177](https://github.com/gateweavehq/id/pull/177))
+- **The dependency audit policy runs in CI.** A critical advisory always fails the check, and a
+  high advisory passes only while it matches a reviewed entry in a checked-in policy file, which
+  starts empty. An acceptance that no longer matches fails too, so it cannot linger as permanent
+  cover. ([#175](https://github.com/gateweavehq/id/pull/175))
+- **Dependencies are updated:** TanStack Router and Start, radix-ui, Tailwind Merge, Vite 8.4.1,
+  Wrangler 4.171.0, the Cloudflare Vite plugin, the React plugin, Biome 2.6.10 and Playwright
+  1.65.2. ([#176](https://github.com/gateweavehq/id/pull/176))
+
+### If you run your own
+
+No migration, variable, secret or binding. Deploy as usual, with `pnpm install` first so the new
+dependency versions are installed.
+
 ## [0.17.0] - 2026-12-04
 
 Workspaces can hold machine clients for services, and a quickstart walks a first deployment. This
