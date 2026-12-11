@@ -18,6 +18,26 @@ nothing here needs a passkey. The rest is in [self-hosting.md](self-hosting.md).
 - A browser, for signing in to Cloudflare and for claiming the server.
 - Somewhere safe to keep two values, such as a password manager. Steps 7 and 10 make them.
 
+## For AI agents
+
+Do not drive Wrangler's interactive prompts in step 4. Steps 1 to 3 are still needed because the
+later provider and app commands run from the clone, but use the Gateweave CLI's machine-readable
+deploy for the deploy itself:
+
+```sh
+NO_DNA=1 npx --yes gateweave@0.3.0 deploy id --json
+```
+
+The CLI deploys the newest published ID release and checks it from outside. When the deploy is
+ready to create resources, omitting `--yes` stops it before anything is created with exit code 7
+and JSON error code `needs-confirmation`; the error carries the Cloudflare account and the plan.
+Show that plan to the person you act for, and only after they approve rerun the same command with
+`--yes`. `NO_DNA` is never approval.
+
+Use `NO_DNA=1 npx --yes gateweave@0.3.0 help --json` for the exact commands, options and exit
+codes instead of guessing flags or scraping text. The CLI replaces only step 4. After it succeeds,
+continue at step 5; the provider setup and first app registration in steps 6 to 10 still apply.
+
 ## Steps
 
 1. Get the code.
