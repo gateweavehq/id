@@ -9,6 +9,7 @@ import {
 	useFocusBack,
 	useLoaded,
 } from "#/components/account-section";
+import { ConfirmFactor } from "#/components/confirm-factor";
 import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -47,11 +48,14 @@ const listPasskeys = () => authClient.passkey.listUserPasskeys();
 export function AccountPasskeys({
 	twoFactorOn,
 	signedInWithTwoFactors,
+	factorConfirmed,
 }: {
 	/** Whether a password here is followed by a code from an authenticator. */
 	twoFactorOn: boolean;
 	/** Whether this session was made with a passkey, or a password and a code. */
 	signedInWithTwoFactors: boolean;
+	/** Whether this session confirmed a second factor within the last ten minutes. */
+	factorConfirmed: boolean;
 }) {
 	const hydrated = useHydrated();
 	const router = useRouter();
@@ -89,7 +93,8 @@ export function AccountPasskeys({
 
 	const canUsePasskeys = !hydrated || browserSupportsWebAuthn();
 	const hasPasskeys = passkeys !== null && passkeys.length > 0;
-	const signInFirst = !signedInWithTwoFactors && (twoFactorOn || hasPasskeys);
+	const mayUse = signedInWithTwoFactors || factorConfirmed;
+	const signInFirst = !mayUse && (twoFactorOn || hasPasskeys);
 
 	return (
 		<AccountCard
@@ -121,9 +126,16 @@ export function AccountPasskeys({
 				/>
 			)}
 			{canUsePasskeys && signInFirst && (
-				<p className={`${CARD_ROW} text-muted-foreground`}>
-					{hasPasskeys ? TWO_FACTORS_TO_ADD_OR_REMOVE : TWO_FACTORS_TO_ADD_A_PASSKEY.message}
-				</p>
+				<>
+					<p className={`${CARD_ROW} text-muted-foreground`}>
+						{hasPasskeys ? TWO_FACTORS_TO_ADD_OR_REMOVE : TWO_FACTORS_TO_ADD_A_PASSKEY.message}
+					</p>
+					<ConfirmFactor
+						hasPasskey={hasPasskeys}
+						hasAuthenticator={twoFactorOn}
+						onConfirmed={changed}
+					/>
+				</>
 			)}
 			{passkeys === null ? (
 				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
@@ -138,7 +150,7 @@ export function AccountPasskeys({
 						<PasskeyRow
 							key={passkey.id}
 							passkey={passkey}
-							mayRemove={signedInWithTwoFactors}
+							mayRemove={signedInWithTwoFactors || factorConfirmed}
 							onChange={changed}
 							onRemoved={() => heading.current?.focus()}
 							onError={setError}

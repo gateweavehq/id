@@ -1,0 +1,1 @@
+ALTER TABLE `session` ADD `factor_confirmed_at` integer;

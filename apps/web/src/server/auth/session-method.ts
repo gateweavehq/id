@@ -8,6 +8,9 @@ import { PROVIDER_CALLBACK, SIGN_IN_METHODS } from "./audit";
  */
 export const SIGN_IN_METHOD_FIELD = {
 	signInMethod: { type: "string", required: false, input: false },
+	// Written only by the confirm-factor endpoints, read only from the database row. As with the
+	// method, a field that takes no input is refused from a request, so `/update-session` cannot set it.
+	factorConfirmedAt: { type: "date", required: false, input: false },
 } as const;
 
 const CHANGE_PASSWORD = "/change-password";
@@ -58,10 +61,16 @@ function methodOf(context: GenericEndpointContext | null, userId: string): strin
  * For Better Auth's `databaseHooks`: writes how a session was made onto its row as it is made, so
  * that the two are one write and the row never says something else first. What the session was given
  * is replaced, since the plugins copy an old session's fields into the one that follows it.
+ *
+ * The confirmation a session may hold is never handed down: changing a password or turning
+ * two-factor on or off replaces the session, and the replacement has shown nothing yet, whatever
+ * the session it replaces had confirmed a minute before.
  */
 export async function withSignInMethod<Session extends { userId: string }>(
 	session: Session,
 	context: GenericEndpointContext | null,
 ) {
-	return { data: { ...session, signInMethod: methodOf(context, session.userId) } };
+	return {
+		data: { ...session, signInMethod: methodOf(context, session.userId), factorConfirmedAt: null },
+	};
 }

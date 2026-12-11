@@ -91,6 +91,12 @@ function AccountPage() {
 
 	const twoFactorOn = session.user.twoFactorEnabled === true;
 	const signedInWithTwoFactors = isTwoFactor(session.session.signInMethod);
+	// Only what the gates open for, and only while its ten minutes run. The server checks its own
+	// clock on every path; this is what the page shows in the meantime.
+	const confirmedAt = (session.session as { factorConfirmedAt?: string | Date | null })
+		.factorConfirmedAt;
+	const factorConfirmed =
+		confirmedAt != null && Date.now() - new Date(confirmedAt).getTime() < 10 * 60 * 1000;
 
 	return (
 		<main className="mx-auto max-w-2xl p-6 pt-16 sm:pt-24">
@@ -166,12 +172,15 @@ function AccountPage() {
 							enabled={twoFactorOn}
 							email={session.user.email}
 							signedInWithTwoFactors={signedInWithTwoFactors}
+							factorConfirmed={factorConfirmed}
+							hasPasskey={(data.ways.passkeys ?? 0) > 0}
 						/>
 					)}
 					{data.passkeys && (
 						<AccountPasskeys
 							twoFactorOn={twoFactorOn}
 							signedInWithTwoFactors={signedInWithTwoFactors}
+							factorConfirmed={factorConfirmed}
 						/>
 					)}
 				</AccountGroup>

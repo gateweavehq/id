@@ -4,6 +4,7 @@ import { createDb } from "../db";
 import { mailer } from "../email";
 import { queueLogout } from "../logouts";
 import {
+	allowConfirmationTry,
 	allowInvitation,
 	allowPasswordTry,
 	allowSignUpCode,
@@ -78,6 +79,7 @@ function buildAuth() {
 		firstUseOfCode,
 		allowInvitation,
 		allowPasswordTry,
+		allowConfirmationTry,
 		allowSpentTriesEmail,
 		turnstileSecretKey: turnstile?.secretKey,
 		turnstileTestMode:

@@ -16,6 +16,8 @@ export interface Ceremony {
 	challenge?: string;
 	/** `webauthn.create` or `webauthn.get`, in place of the right one. */
 	type?: string;
+	/** The user handle to return, as a discoverable authenticator would. Omitted otherwise. */
+	userHandle?: string;
 	/** The signature counter to report. It goes up by itself otherwise. */
 	counter?: number;
 }
@@ -148,6 +150,9 @@ export class FakeAuthenticator {
 				clientDataJSON: base64url(clientData),
 				authenticatorData: base64url(authData),
 				signature: base64url(signature),
+				...(ceremony.userHandle !== undefined && {
+					userHandle: base64url(Buffer.from(ceremony.userHandle, "utf8")),
+				}),
 			},
 		};
 	}

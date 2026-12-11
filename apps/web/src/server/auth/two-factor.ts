@@ -6,7 +6,7 @@ import {
 	TWO_FACTORS_TO_CHANGE_TWO_FACTOR,
 } from "../../lib/sign-in-method";
 import type { Database } from "../db";
-import { factorsBehindOneFactor } from "./another-factor";
+import { factorsBehindOneFactorOrConfirmed } from "./another-factor";
 import { ownerOfChallenge, type RecordEvent, whereFrom } from "./audit";
 
 const ENABLE = "/two-factor/enable";
@@ -87,7 +87,7 @@ function twoFactorRules({ db, record, firstUseOfCode }: TwoFactorSettings) {
 					handler: createAuthMiddleware(async (ctx) => {
 						// As for a passkey: someone who has one, and whose password another person holds,
 						// must not get an authenticator from that password. See `another-factor.ts`.
-						const has = await factorsBehindOneFactor(db, ctx);
+						const has = await factorsBehindOneFactorOrConfirmed(db, ctx);
 						if (!has) return;
 						// With two-factor on, a code offered from a session changes nothing, and is not an
 						// authenticator being added.
@@ -107,7 +107,7 @@ function twoFactorRules({ db, record, firstUseOfCode }: TwoFactorSettings) {
 						// factor does neither: another device signed in before it was turned on, GitHub's,
 						// or one that does not say how it was made. A recovery code after the password is
 						// two, which is how someone who lost their authenticator turns it off themselves.
-						const has = await factorsBehindOneFactor(db, ctx);
+						const has = await factorsBehindOneFactorOrConfirmed(db, ctx);
 						if (has?.authenticator) {
 							throw APIError.from("FORBIDDEN", TWO_FACTORS_TO_CHANGE_TWO_FACTOR);
 						}

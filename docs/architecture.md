@@ -637,6 +637,54 @@ session. The ways back, in the order to try them:
 So losing one's only second factor costs a request to the operator, where it used to cost nothing. That is
 the price of the rule meaning anything once a person has enrolled.
 
+### Confirming a second factor in place
+
+A person signed in with one factor could always reach the account page, but everything on it that
+manages a second factor used to be out of reach: the gates above want a session that showed two, and
+getting one meant signing out and in again. Confirmation closes that gap without loosening the
+gates. At `/account/confirm-factor/passkey-options` and `/account/confirm-factor/passkey`, or at
+`/account/confirm-factor/totp`, someone shows a factor they already have — a passkey of their own,
+or a code from the authenticator that is actually on — inside the session they already hold. When it
+checks out, the server writes a timestamp onto that session's row, and for the next ten minutes the
+gates above treat the session as one that showed two factors. Nothing else follows.
+
+- **Confirmation is not sign-in.** The endpoints never create, replace or rotate a session and never
+  send a cookie, so they go nowhere near `/passkey/verify-authentication` or the sign-in branch of
+  `/two-factor/verify-totp`, which do. How the session was made stays what it was: a workspace that
+  requires two-factor sign-in still goes by `signInMethod`, and a confirmed password session does
+  not pass it, does not satisfy the OIDC provider, and does not move the freshness check in
+  `workspace-access.ts` or anything a password, a provider link or deleting the account asks.
+- **Only the factor-management paths open.** Adding or removing a passkey, turning two-factor on or
+  off, confirming the enrollment code and replacing recovery codes: those gates read the timestamp
+  and step aside while it is within ten minutes, checked on every request. Using the window never
+  extends it, so a ceremony that outlasts it fails its second step. The same ten minutes also stand
+  in for a recent sign-in on the three passkey paths alone — registration's two steps and removal —
+  because showing a second factor just now is proof of the same kind as a fresh sign-in. The
+  session's own times are never rewritten to get this.
+- **The account comes from the session only.** Nothing a request carries may name the person, a
+  credential or an address. Every failure answers the same "could not confirm", so which factors an
+  account has is no easier to learn with a stolen cookie than without. A passkey ceremony uses
+  discoverable credentials with an empty `allowCredentials`, so it leaks no credential ids; the
+  challenge is stored against the session's own id, is spent as it is read, and lives five minutes.
+  The server then wants the credential's row to belong to the person and the user handle to match —
+  another account's passkey signs fine and still fails — and user verification is required, as at
+  registration.
+- **A code is claimed before it is checked.** At sign-in the claim runs under the challenge cookie,
+  which an in-session request does not have, so without this a code offered from a session could be
+  replayed for its ninety seconds. Confirmation claims `${userId}:${code}` first, in the same store,
+  and two-factor must actually be on: a secret left over from before it was turned off is not a
+  factor anyone has.
+- **Tries are per person, not only per address.** Better Auth counts per client and path, which
+  guesses spread across many addresses slip past. Confirmation attempts share one durable allowance
+  per person across both factors, spent before anything is checked, on top of the per-path limit
+  every auth path has. Failures are written to the audit log with their factor class, and show on
+  the person's activity page as failures do.
+- **The column cannot be offered and is never inherited.** `factorConfirmedAt` takes no input, so
+  `/update-session` cannot set it, and the session-create hook writes null on every new row: a
+  replacement session, as changing a password or turning two-factor on or off makes, starts without
+  a confirmation whatever the session it replaces held. The gates read the database row itself, so
+  nothing a cached session says can widen them.
+
 ## Signing in to an app
 
 An app sends someone to the authorization endpoint, and the provider decides where they go next. Each
