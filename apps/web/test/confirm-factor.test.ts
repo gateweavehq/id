@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { FakeAuthenticator } from "./fake-authenticator";
@@ -307,6 +308,24 @@ describe("the confirmation ceremonies", () => {
 		expect(refused.status).toBe(401);
 	});
 
+	it("refuses the attacker's own passkey even with the victim's user handle forged", async () => {
+		const victim = await newPerson();
+		await addPasskeyOnTrust(victim);
+		const attacker = await newPerson();
+		const attackersOwn = await addPasskeyOnTrust(attacker);
+
+		// The forged handle is the victim's exact keyed handle — the best a forger could offer, and
+		// it verifies. What refuses this is ownership alone: the credential that signed is the
+		// attacker's, and its row in the passkey table is not the victim's.
+		const { answer } = await confirmWithPasskey(victim.oneFactor, attackersOwn, {
+			userHandle: passkeyUserHandle(victim.userId, PASSKEY_HANDLE_SECRET),
+		});
+		const refused = await answer();
+		expect(refused.status).toBe(401);
+		const row = await sessionRowByTokenCookie(victim.userId, 0);
+		expect(row?.factor_confirmed_at ?? null).toBeNull();
+	});
+
 	it("claims a code once: the same code does not confirm twice", async () => {
 		const person = await newPerson();
 		const { key } = await enrol(person);
@@ -572,5 +591,103 @@ describe("what a confirmation never changes", () => {
 			body: { code: totp(key) },
 		});
 		expect(spent.status).toBe(429);
+	});
+
+	it("does not hand an authenticator enrollment's replacement session the confirmation", async () => {
+		const person = await newPerson();
+		const authenticator = await addPasskeyOnTrust(person);
+
+		// Confirm in the one-factor session, then enrol an authenticator inside it.
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
+		});
+		expect((await answer()).status).toBe(200);
+		const asked = await api("/two-factor/enable", {
+			cookie: person.oneFactor,
+			body: { password: PASSWORD },
+		});
+		expect(asked.status).toBe(200);
+		const { totpURI } = (await asked.json()) as { totpURI: string };
+		const key = new URL(totpURI).searchParams.get("secret") ?? "";
+		const verified = await api("/two-factor/verify-totp", {
+			cookie: person.oneFactor,
+			body: { code: totp(key) },
+		});
+		expect(verified.status).toBe(200);
+
+		// Verifying replaces the session. The replacement has confirmed nothing — only a ceremony in
+		// it writes that — and carries the method of what was actually shown: whoever enrolled proved
+		// the passkey and the authenticator's code both, which is a two-factor sign-in's worth, so
+		// `totp` is accepted and pinned, not inherited from anything. Read by the cookie it sent:
+		// a replacement keeps the replaced session's created_at, so ordering by time cannot find it.
+		const cookie = cookieOf(verified);
+		const token = /session_token=([^.]+)/.exec(cookie)?.[1] ?? "";
+		const replacement = await id.db
+			.prepare("SELECT sign_in_method, factor_confirmed_at FROM session WHERE token = ?")
+			.bind(token)
+			.first<{ sign_in_method: string | null; factor_confirmed_at: number | null }>();
+		expect(replacement?.factor_confirmed_at ?? null).toBeNull();
+		expect(replacement?.sign_in_method).toBe("totp");
+	});
+
+	it("does not hand a recovery-code sign-in's session the confirmation either", async () => {
+		const person = await newPerson();
+		const askedEnable = await api("/two-factor/enable", {
+			cookie: person.cookie,
+			body: { password: PASSWORD },
+		});
+		expect(askedEnable.status).toBe(200);
+		const { totpURI, backupCodes } = (await askedEnable.json()) as {
+			totpURI: string;
+			backupCodes: string[];
+		};
+		const key = new URL(totpURI).searchParams.get("secret") ?? "";
+		const verified = await api("/two-factor/verify-totp", {
+			cookie: person.cookie,
+			body: { code: totp(key) },
+		});
+		expect(verified.status).toBe(200);
+
+		// The first session confirms with the authenticator now on, and stands confirmed throughout.
+		expect((await confirmWithCode(person.oneFactor, totp(key))).status).toBe(200);
+
+		// A new sign-in that owes a code can instead show a recovery code. The session that makes is
+		// its own: it holds no confirmation, however the first session stands.
+		const challenge = await api("/sign-in/email", {
+			body: { email: person.email, password: PASSWORD },
+		});
+		const finished = await api("/two-factor/verify-backup-code", {
+			cookie: cookieOf(challenge),
+			body: { code: backupCodes[0] ?? "" },
+		});
+		expect(finished.status).toBe(200);
+		const made = await latestSession(person.userId);
+		expect(made?.factor_confirmed_at ?? null).toBeNull();
+		expect(made?.sign_in_method).toBe("recovery_code");
+	});
+
+	it("shows a failed confirmation on the person's activity page", async () => {
+		const person = await newPerson();
+		const { key } = await enrol(person);
+		const refused = await confirmWithCode(person.oneFactor, wrongCode(key));
+		expect(refused.status).toBe(401);
+		await id.auditEventRecorded(person.userId, { type: "factor_confirm_failed", detail: "totp" });
+
+		const activity = await api("/account/activity", { cookie: person.cookie });
+		expect(activity.status).toBe(200);
+		const { events } = (await activity.json()) as { events: { type: string }[] };
+		expect(events.map(({ type }) => type)).toContain("factor_confirm_failed");
+	});
+
+	it("keeps session cookie caching off everywhere, which reading the row as fresh depends on", () => {
+		// `confirmationOf` reads the session object as the database row itself, which holds only while
+		// nothing stores sessions in cookies. Scanning the auth server's own source for the switch is
+		// the pin: a `cookieCache` setting anywhere in it fails this.
+		const directory = new URL("../src/server/auth/", import.meta.url);
+		for (const file of readdirSync(directory)) {
+			if (!file.endsWith(".ts")) continue;
+			const source = readFileSync(new URL(file, directory), "utf8");
+			expect(source.includes("cookieCache:"), `cookieCache set in ${file}`).toBe(false);
+		}
 	});
 });

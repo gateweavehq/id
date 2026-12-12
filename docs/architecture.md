@@ -683,8 +683,10 @@ gates above treat the session as one that showed two factors. Nothing else follo
   the person's activity page as failures do.
 - **The column cannot be offered and is never inherited.** `factorConfirmedAt` takes no input, so
   `/update-session` cannot set it, and the session-create hook writes null on every new row: a
-  replacement session, as changing a password or turning two-factor on or off makes, starts without
-  a confirmation whatever the session it replaces held. The gates read the database row itself, so
+  replacement session, as changing a password or confirming an authenticator's code inside a session
+  makes, starts without a confirmation whatever the session it replaces held. Turning two-factor off
+  replaces nothing: the session it happened in keeps whatever window it had, which the ten minutes
+  still end. The gates read the database row itself, so
   nothing a cached session says can widen them.
 
 ## Signing in to an app

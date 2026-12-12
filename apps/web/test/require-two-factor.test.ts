@@ -1,8 +1,9 @@
 import * as oauth from "oauth4webapi";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { appRow, insertStatement } from "../src/server/auth/app-row";
+import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { FakeAuthenticator } from "./fake-authenticator";
-import { type GitHubPerson, gitHubCode, startId } from "./id-worker";
+import { type GitHubPerson, gitHubCode, PASSKEY_HANDLE_SECRET, startId } from "./id-worker";
 import { totp } from "./totp";
 
 // A workspace that requires two-factor sign-in, through the public routes of the built Worker, with
@@ -987,6 +988,35 @@ describe("a workspace that requires two-factor sign-in", () => {
 		const direct = await open(`/second-factor?client_id=${app.clientId}`, member);
 		expect(direct.redirect?.pathname).toBe("/no-access");
 		expect(direct.html).not.toContain("asks");
+	});
+
+	it("is not satisfied by a confirmation alone, which never changes how the session was made", async () => {
+		const { owner, workspace, app, member } = await workspaceWithAMember();
+		await requireTwoFactor(owner, workspace);
+
+		// The member's first passkey comes on trust, while they have no second factor at all.
+		const authenticator = new FakeAuthenticator(origin);
+		expect((await tryToAddPasskey(member, authenticator)).status).toBe(200);
+
+		// A password-only session, confirmed with the passkey inside it: the strongest confirmation
+		// there is, and still nothing the workspace's rule accepts, because how the session was made
+		// is what the rule reads, and confirmation never writes it.
+		await signInWithPassword(member);
+		const asked = await api("/account/confirm-factor/passkey-options", {
+			cookie: member.cookie,
+			body: {},
+		});
+		expect(asked.status).toBe(200);
+		const confirmed = await api("/account/confirm-factor/passkey", {
+			cookie: member.cookie,
+			body: {
+				response: authenticator.signIn(await asked.clone().json(), {
+					userHandle: passkeyUserHandle(member.userId, PASSKEY_HANDLE_SECRET),
+				}),
+			},
+		});
+		expect(confirmed.status).toBe(200);
+		expectRefused(await authorize(app, member), app);
 	});
 
 	it("refuses a password alone at authorization and on refresh, then admits a second factor", async () => {
