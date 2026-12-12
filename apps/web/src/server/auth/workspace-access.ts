@@ -52,8 +52,12 @@ export function requireRight(allowed: boolean) {
 
 /** For what must outlast a stolen cookie, as setting a password does. */
 export function requireFreshSession(session: Session, ctx: GenericEndpointContext) {
+	const { freshAge } = ctx.context.sessionConfig;
+	// As `freshSessionMiddleware` reads it — and as the passkey gates read it: a zero freshness
+	// age is freshness turned off, and every session passes.
+	if (freshAge === 0) return;
 	const age = Date.now() - new Date(session.session.createdAt).getTime();
-	if (age > ctx.context.sessionConfig.freshAge * 1000) {
+	if (age > freshAge * 1000) {
 		throw APIError.from("FORBIDDEN", {
 			code: "SESSION_NOT_FRESH",
 			message: "Session is not fresh",
