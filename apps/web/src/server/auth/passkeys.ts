@@ -1,6 +1,12 @@
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
+import {
+	APIError,
+	createAuthEndpoint,
+	createAuthMiddleware,
+	getSessionFromCtx,
+	isAPIError,
+} from "better-auth/api";
 import { and, eq, exists, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { describeDevice } from "../../lib/device";
@@ -89,6 +95,13 @@ function freshOrConfirmed(db: Database) {
 		const session = await requireFreshOrConfirmed(db, ctx);
 		return { session };
 	});
+}
+
+function base64UrlOf(text: string): string {
+	const bytes = new TextEncoder().encode(text);
+	let binary = "";
+	for (const byte of bytes) binary += String.fromCharCode(byte);
+	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 /**
@@ -268,6 +281,39 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 								message: "Adding a passkey does not sign anyone in.",
 							});
 						}
+					}),
+				},
+			],
+			after: [
+				{
+					// The WebAuthn user handle must be one the server can later verify (Level 3
+					// §7.2 step 6), but the plugin makes up a random one at registration and never
+					// stores it, so nothing could ever match it. The handle is never consulted
+					// again server-side — not at verification, not at sign-in — so the answer can
+					// be rewritten on its way out: the account's own opaque id is the handle the
+					// authenticator stores, and confirmation can then tell a person's own credential
+					// from one that merely signs well. The library's challenge, cookie and
+					// verification pipeline is untouched: only `user.id` in this one answer changes.
+					matcher: (ctx) => ctx.path === REGISTER_OPTIONS,
+					handler: createAuthMiddleware(async (ctx) => {
+						const returned = ctx.context.returned;
+						if (
+							!returned ||
+							typeof returned !== "object" ||
+							isAPIError(returned) ||
+							typeof (returned as { user?: { id?: unknown } }).user?.id !== "string"
+						) {
+							return;
+						}
+						const session = await getSessionFromCtx(ctx);
+						if (!session) return;
+						const options = returned as { user: { id: string } & Record<string, unknown> };
+						// The middleware wrapper puts a plain return into `{ headers, response }`
+						// itself: returning the shape runAfterHooks expects directly would nest it.
+						return {
+							...options,
+							user: { ...options.user, id: base64UrlOf(session.user.id) },
+						};
 					}),
 				},
 			],

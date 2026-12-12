@@ -107,7 +107,7 @@ async function newPersonWithAPassword(): Promise<Person> {
 interface RegistrationOptions {
 	challenge: string;
 	rp: { id: string; name: string };
-	user: { name: string };
+	user: { id: string; name: string };
 	attestation: string;
 	excludeCredentials: { id: string }[];
 	authenticatorSelection: { residentKey: string; userVerification: string };
@@ -272,6 +272,18 @@ describe("adding a passkey", () => {
 		expect(options.excludeCredentials.map((credential) => credential.id)).toEqual([
 			authenticator.credentialId,
 		]);
+	});
+
+	it("offers the account's own id as the user handle, so a later assertion can be verified", async () => {
+		// WebAuthn Level 3 §7.2 step 6: an assertion's userHandle, when the authenticator returns
+		// one, must be verified against the account. That can only ever work if registration hands
+		// the authenticator a handle the server knows — the plugin makes up a random one and stores
+		// nothing, so the answer is rewritten on its way out. Everything else about the options,
+		// the challenge cookie and the verification pipeline is the library's own.
+		const person = await newPersonWithAPassword();
+		const { options } = await askToRegister(person);
+		const handle = Buffer.from(options.user.id, "base64url").toString("utf8");
+		expect(handle).toBe(person.userId);
 	});
 
 	it("needs someone signed in, and recently", async () => {
