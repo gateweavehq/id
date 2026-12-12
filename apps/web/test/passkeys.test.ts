@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { passkeyStateQuery, removePasskeysStatements } from "../scripts/passkey-rows";
 import { appRow, insertStatement } from "../src/server/auth/app-row";
+import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { type Ceremony, FakeAuthenticator } from "./fake-authenticator";
 import { type GitHubPerson, gitHubCode, startId } from "./id-worker";
 
@@ -274,7 +275,7 @@ describe("adding a passkey", () => {
 		]);
 	});
 
-	it("offers the account's own id as the user handle, so a later assertion can be verified", async () => {
+	it("offers the account's opaque handle as the user handle, so a later assertion can be verified", async () => {
 		// WebAuthn Level 3 §7.2 step 6: an assertion's userHandle, when the authenticator returns
 		// one, must be verified against the account. That can only ever work if registration hands
 		// the authenticator a handle the server knows — the plugin makes up a random one and stores
@@ -282,8 +283,34 @@ describe("adding a passkey", () => {
 		// the challenge cookie and the verification pipeline is the library's own.
 		const person = await newPersonWithAPassword();
 		const { options } = await askToRegister(person);
-		const handle = Buffer.from(options.user.id, "base64url").toString("utf8");
-		expect(handle).toBe(person.userId);
+		expect(options.user.id).toBe(passkeyUserHandle(person.userId));
+	});
+
+	it("keeps the handle within the spec's 64 bytes for an over-limit account id", async () => {
+		// The spec caps a user handle at 64 bytes; a stored account id has no such cap. Whoever
+		// such an account belongs to still registers: the digest is fixed-size. The multibyte
+		// case is wider still in UTF-8, so both go in.
+		const person = await newPersonWithAPassword();
+		const longId = `long-${"x".repeat(120)}-üser-\u{1f600}`;
+		// A new row, then the session pointed at it: updating the id in place breaks the
+		// session's foreign key before either statement can finish.
+		await id.db
+			.prepare(
+				"INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES (?, 'Long', ?, 1, ?, ?)",
+			)
+			.bind(longId, `long-${Date.now()}@example.com`, Date.now(), Date.now())
+			.run();
+		await id.db
+			.prepare("UPDATE session SET user_id = ? WHERE user_id = ?")
+			.bind(longId, person.userId)
+			.run();
+		person.userId = longId;
+
+		const { options } = await askToRegister(person);
+		expect(options.user.id.length).toBeLessThanOrEqual(64);
+		expect(options.user.id).toBe(passkeyUserHandle(longId));
+		const added = await tryToRegister(person);
+		expect(added.status).toBe(200);
 	});
 
 	it("needs someone signed in, and recently", async () => {

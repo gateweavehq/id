@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { FakeAuthenticator } from "./fake-authenticator";
 import { startId } from "./id-worker";
 import { totp, wrongCode } from "./totp";
@@ -224,7 +225,7 @@ describe("the confirmation ceremonies", () => {
 		const before = await latestSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
+			userHandle: passkeyUserHandle(person.userId),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
@@ -244,7 +245,7 @@ describe("the confirmation ceremonies", () => {
 		await addPasskeyOnTrust(stranger);
 
 		const { answer } = await confirmWithPasskey(stranger.oneFactor, theirs, {
-			userHandle: owner.userId,
+			userHandle: passkeyUserHandle(owner.userId),
 		});
 		const refused = await answer();
 		expect(refused.status).toBe(401);
@@ -257,7 +258,7 @@ describe("the confirmation ceremonies", () => {
 		const other = await newPerson();
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: other.userId,
+			userHandle: passkeyUserHandle(other.userId),
 		});
 		const refused = await answer();
 		expect(refused.status).toBe(401);
@@ -356,7 +357,7 @@ describe("what a confirmation opens, and for how long", () => {
 		expect(refused.status).toBe(403);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
+			userHandle: passkeyUserHandle(person.userId),
 		});
 		expect((await answer()).status).toBe(200);
 		const allowed = await api("/two-factor/enable", {
@@ -393,7 +394,7 @@ describe("what a confirmation opens, and for how long", () => {
 		await ageSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
+			userHandle: passkeyUserHandle(person.userId),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
@@ -433,7 +434,7 @@ describe("what a confirmation opens, and for how long", () => {
 		await ageSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
+			userHandle: passkeyUserHandle(person.userId),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);

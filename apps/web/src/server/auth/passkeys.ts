@@ -19,6 +19,7 @@ import { schema } from "../db";
 import { factorsBehindOneFactorOrConfirmed } from "./another-factor";
 import { confirmationOf } from "./confirm-factor";
 import { sessionOf } from "./session-of";
+import { passkeyUserHandle } from "./user-handle";
 
 const AUTHENTICATE_OPTIONS = "/passkey/generate-authenticate-options";
 const VERIFY_AUTHENTICATION = "/passkey/verify-authentication";
@@ -95,13 +96,6 @@ function freshOrConfirmed(db: Database) {
 		const session = await requireFreshOrConfirmed(db, ctx);
 		return { session };
 	});
-}
-
-function base64UrlOf(text: string): string {
-	const bytes = new TextEncoder().encode(text);
-	let binary = "";
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 /**
@@ -290,8 +284,9 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 					// §7.2 step 6), but the plugin makes up a random one at registration and never
 					// stores it, so nothing could ever match it. The handle is never consulted
 					// again server-side — not at verification, not at sign-in — so the answer can
-					// be rewritten on its way out: the account's own opaque id is the handle the
-					// authenticator stores, and confirmation can then tell a person's own credential
+					// be rewritten on its way out: a fixed-size opaque digest of the account id
+					// (`user-handle.ts`) is the handle the authenticator stores — the spec caps a
+					// handle at 64 bytes, and nothing caps a stored account id — and confirmation can then tell a person's own credential
 					// from one that merely signs well. The library's challenge, cookie and
 					// verification pipeline is untouched: only `user.id` in this one answer changes.
 					matcher: (ctx) => ctx.path === REGISTER_OPTIONS,
@@ -312,7 +307,7 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 						// itself: returning the shape runAfterHooks expects directly would nest it.
 						return {
 							...options,
-							user: { ...options.user, id: base64UrlOf(session.user.id) },
+							user: { ...options.user, id: passkeyUserHandle(session.user.id) },
 						};
 					}),
 				},
