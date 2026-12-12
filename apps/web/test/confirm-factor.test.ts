@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { FakeAuthenticator } from "./fake-authenticator";
-import { startId } from "./id-worker";
+import { PASSKEY_HANDLE_SECRET, startId } from "./id-worker";
 import { totp, wrongCode } from "./totp";
 
 // "Confirming a second factor in place" in docs/architecture.md, through the public routes of the
@@ -17,7 +18,7 @@ const PASSWORD = "a-long-password-for-tests";
 let id: Awaited<ReturnType<typeof startId>>;
 
 beforeAll(async () => {
-	id = await startId(origin);
+	id = await startId(origin, { isolates: 2, withoutPasskeyHandleSecretIn: 1 });
 });
 
 afterAll(async () => {
@@ -30,9 +31,13 @@ function newClient() {
 	return `203.0.113.${++clients}`;
 }
 
-function api(path: string, init: { client?: string; cookie?: string; body?: object } = {}) {
+function api(
+	path: string,
+	init: { client?: string; cookie?: string; body?: object } = {},
+	isolate = 0,
+) {
 	const client = init.client ?? newClient();
-	return id.fetch(`${origin}/api/auth${path}`, {
+	return id.fetchIn(isolate, `${origin}/api/auth${path}`, {
 		method: init.body ? "POST" : "GET",
 		headers: {
 			origin,
@@ -141,13 +146,17 @@ async function confirmWithPasskey(
 	const asked = await api("/account/confirm-factor/passkey-options", { cookie, body: {} });
 	return {
 		asked,
-		answer: async () => {
+		answer: async (isolate = 0) => {
 			expect(asked.status).toBe(200);
 			const options = (await asked.clone().json()) as { challenge: string };
-			return api("/account/confirm-factor/passkey", {
-				cookie,
-				body: { response: authenticator.signIn(options, ceremony) },
-			});
+			return api(
+				"/account/confirm-factor/passkey",
+				{
+					cookie,
+					body: { response: authenticator.signIn(options, ceremony) },
+				},
+				isolate,
+			);
 		},
 	};
 }
@@ -225,7 +234,7 @@ describe("the confirmation ceremonies", () => {
 		const before = await latestSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: passkeyUserHandle(person.userId),
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
@@ -238,6 +247,40 @@ describe("the confirmation ceremonies", () => {
 		void before;
 	});
 
+	it.each(["missing", "unkeyed v1", "raw account id", "encoded account id"] as const)(
+		"refuses a passkey assertion with a %s handle",
+		async (kind) => {
+			const person = await newPerson();
+			const authenticator = await addPasskeyOnTrust(person);
+			const handles = {
+				missing: {},
+				"unkeyed v1": {
+					userHandle: createHash("sha256")
+						.update(`gateweave-id:passkey-user-handle:v1:${person.userId}`)
+						.digest("base64url"),
+				},
+				"raw account id": { userHandle: person.userId },
+				"encoded account id": { userHandle: Buffer.from(person.userId).toString("base64url") },
+			};
+			const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, handles[kind]);
+			const refused = await answer();
+			expect(refused.status).toBe(401);
+			expect(await refused.json()).toMatchObject({ code: "CONFIRMATION_FAILED" });
+		},
+	);
+
+	it("refuses a valid assertion when the handle secret is unbound", async () => {
+		const person = await newPerson();
+		const authenticator = await addPasskeyOnTrust(person);
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
+		});
+		const refused = await answer(1);
+		expect(refused.status).toBe(401);
+		expect(await refused.json()).toMatchObject({ code: "CONFIRMATION_FAILED" });
+		expect((await sessionRowByTokenCookie(person.userId))?.factor_confirmed_at).toBeNull();
+	});
+
 	it("refuses another account's passkey assertion", async () => {
 		const owner = await newPerson();
 		const theirs = await addPasskeyOnTrust(owner);
@@ -245,7 +288,7 @@ describe("the confirmation ceremonies", () => {
 		await addPasskeyOnTrust(stranger);
 
 		const { answer } = await confirmWithPasskey(stranger.oneFactor, theirs, {
-			userHandle: passkeyUserHandle(owner.userId),
+			userHandle: passkeyUserHandle(owner.userId, PASSKEY_HANDLE_SECRET),
 		});
 		const refused = await answer();
 		expect(refused.status).toBe(401);
@@ -258,7 +301,7 @@ describe("the confirmation ceremonies", () => {
 		const other = await newPerson();
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: passkeyUserHandle(other.userId),
+			userHandle: passkeyUserHandle(other.userId, PASSKEY_HANDLE_SECRET),
 		});
 		const refused = await answer();
 		expect(refused.status).toBe(401);
@@ -357,7 +400,7 @@ describe("what a confirmation opens, and for how long", () => {
 		expect(refused.status).toBe(403);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: passkeyUserHandle(person.userId),
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
 		});
 		expect((await answer()).status).toBe(200);
 		const allowed = await api("/two-factor/enable", {
@@ -394,7 +437,7 @@ describe("what a confirmation opens, and for how long", () => {
 		await ageSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: passkeyUserHandle(person.userId),
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
@@ -434,7 +477,7 @@ describe("what a confirmation opens, and for how long", () => {
 		await ageSession(person.userId);
 
 		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: passkeyUserHandle(person.userId),
+			userHandle: passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET),
 		});
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);

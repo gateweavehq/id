@@ -65,6 +65,7 @@ function buildAuth() {
 	return createAuth({
 		db,
 		secret: env.BETTER_AUTH_SECRET,
+		passkeyHandleSecret: env.PASSKEY_HANDLE_SECRET,
 		baseURL,
 		// A deployed Worker answers over HTTPS. Local dev has no certificate.
 		secureCookies: !baseURL && !import.meta.env.DEV,

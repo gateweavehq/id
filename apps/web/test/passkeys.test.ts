@@ -3,7 +3,7 @@ import { passkeyStateQuery, removePasskeysStatements } from "../scripts/passkey-
 import { appRow, insertStatement } from "../src/server/auth/app-row";
 import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { type Ceremony, FakeAuthenticator } from "./fake-authenticator";
-import { type GitHubPerson, gitHubCode, startId } from "./id-worker";
+import { type GitHubPerson, gitHubCode, PASSKEY_HANDLE_SECRET, startId } from "./id-worker";
 
 // What the server accepts and refuses from an authenticator, through the public routes of the built
 // Worker. e2e/passkeys.spec.ts has the browser's side.
@@ -288,7 +288,21 @@ describe("adding a passkey", () => {
 		// is immaterial to what the handle is, so the pin uses that channel directly.
 		const person = await newPersonWithOnlyACode();
 		const { options } = await askToRegister(person);
-		expect(options.user.id).toBe(passkeyUserHandle(person.userId));
+		expect(options.user.id).toBe(passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET));
+	});
+
+	it("refuses registration options without the handle secret", async () => {
+		const worker = await startId(origin, { withoutPasskeyHandleSecretIn: 0 });
+		try {
+			const person = await newPersonWithOnlyACode(worker);
+			const response = await api("/passkey/generate-register-options", person, worker);
+			expect(response.status).toBe(500);
+			const body = await response.json();
+			expect(body).toMatchObject({ code: "PASSKEY_HANDLE_UNCONFIGURED" });
+			expect(body).not.toHaveProperty("user");
+		} finally {
+			await worker.dispose();
+		}
 	});
 
 	it("keeps the handle within the spec's 64 bytes for an over-limit account id", async () => {
@@ -313,7 +327,7 @@ describe("adding a passkey", () => {
 
 		const { options } = await askToRegister(person);
 		expect(options.user.id.length).toBeLessThanOrEqual(64);
-		expect(options.user.id).toBe(passkeyUserHandle(longId));
+		expect(options.user.id).toBe(passkeyUserHandle(longId, PASSKEY_HANDLE_SECRET));
 		const added = await tryToRegister(person);
 		expect(added.status).toBe(200);
 	});

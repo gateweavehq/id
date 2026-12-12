@@ -31,6 +31,7 @@ export default defineConfig(({ command }) => ({
 							vars: {
 								...config.vars,
 								BETTER_AUTH_URL: process.env.ID_E2E_URL ?? `http://localhost:${E2E_PORT}`,
+								PASSKEY_HANDLE_SECRET: "passkey-handle-secret-for-browser-tests-only",
 								OIDC_PAIRWISE_SECRET: "pairwise-secret-for-browser-tests-only",
 								EMAIL_FROM: "Gateweave ID <id@example.com>",
 								GITHUB_CLIENT_ID: "client-for-browser-tests",

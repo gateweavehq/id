@@ -11,7 +11,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import { type RecordEvent, whereFrom } from "./audit";
 import { sessionOf } from "./session-of";
-import { passkeyUserHandle } from "./user-handle";
+import { hasPasskeyHandleSecret, passkeyUserHandle } from "./user-handle";
 
 // "Confirming a second factor in place" in docs/architecture.md. Someone signed in with one factor
 // can reach the account page but used to have to sign in again to manage their passkey or
@@ -95,6 +95,7 @@ export interface ConfirmFactorSettings {
 	firstUseOfCode: ((key: string) => Promise<boolean>) | undefined;
 	/** Where ID is served: the passkey's relying party is its host, as registration binds it. */
 	baseURL: string;
+	passkeyHandleSecret: string | undefined;
 }
 
 /**
@@ -111,6 +112,7 @@ export function confirmFactor({
 	allowTry,
 	firstUseOfCode,
 	baseURL,
+	passkeyHandleSecret,
 }: ConfirmFactorSettings) {
 	const { hostname, origin } = new URL(baseURL);
 
@@ -216,7 +218,10 @@ export function confirmFactor({
 					// out the fixed-size digest of the account id (`user-handle.ts`), so exactly one
 					// string is right, whatever the stored id's length or alphabet.
 					const handle = resp.response?.userHandle;
-					if (typeof handle !== "string" || handle !== passkeyUserHandle(user.id)) {
+					if (
+						!hasPasskeyHandleSecret(passkeyHandleSecret) ||
+						handle !== passkeyUserHandle(user.id, passkeyHandleSecret)
+					) {
 						failed(ctx, user.id, "passkey");
 					}
 					try {

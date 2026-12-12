@@ -668,7 +668,9 @@ gates above treat the session as one that showed two factors. Nothing else follo
   challenge is stored against the session's own id, is spent as it is read, and lives five minutes.
   The server then wants the credential's row to belong to the person and the user handle to match —
   another account's passkey signs fine and still fails — and user verification is required, as at
-  registration.
+  registration. Registration derives the handle with HMAC-SHA-256 under `PASSKEY_HANDLE_SECRET`,
+  so knowing the account id alone cannot reveal it. Rotating this secret requires re-enrollment of
+  earlier passkeys for in-place confirmation. Signing in only needs the credential id and its proof.
 - **A code is claimed before it is checked.** At sign-in the claim runs under the challenge cookie,
   which an in-session request does not have, so without this a code offered from a session could be
   replayed for its ninety seconds. Confirmation claims `${userId}:${code}` first, in the same store,

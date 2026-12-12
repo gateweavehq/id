@@ -25,6 +25,10 @@ if (existsSync(DEV_VARS)) {
 				/^# OIDC_PAIRWISE_SECRET=.*$/m,
 				`OIDC_PAIRWISE_SECRET=${randomBytes(32).toString("base64")}`,
 			)
+			.replace(
+				/^# PASSKEY_HANDLE_SECRET=.*$/m,
+				`PASSKEY_HANDLE_SECRET=${randomBytes(32).toString("base64url")}`,
+			)
 			// Cloudflare's always-pass test keys keep local sign-in on the production path without a
 			// real widget or a real verification.
 			.replace(/^# TURNSTILE_SITE_KEY=.*$/m, "TURNSTILE_SITE_KEY=1x00000000000000000000AA")
