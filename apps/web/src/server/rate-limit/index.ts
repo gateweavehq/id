@@ -57,6 +57,16 @@ export const PASSWORD_TRIES_PER_PERSON: Rule[] = [
 /** Longer than an authenticator's code stays good: its own 30 seconds and one step either side. */
 export const CODE_CLAIM: Rule[] = [{ window: 120, max: 1 }];
 
+/**
+ * Confirmation tries one person's sessions can offer, from however many addresses, shared by
+ * passkey and authenticator alike: a guess at either is a guess at the account. Held to what
+ * passwords are, since either is a way in front of the account's factors.
+ */
+export const CONFIRMATION_TRIES_PER_PERSON: Rule[] = [
+	{ window: 60 * 60, max: 10 },
+	{ window: 24 * 60 * 60, max: 30 },
+];
+
 const local = new LocalLimiter();
 
 /**
@@ -128,6 +138,12 @@ export async function allowSpentTriesEmail(userId: string): Promise<boolean> {
 		`password-tries-told:${userId}`,
 		SPENT_TRIES_EMAILS_PER_PERSON,
 	);
+	return allowed;
+}
+
+/** Whether someone signed in as this person may try to confirm a factor again, wherever from. */
+export async function allowConfirmationTry(userId: string): Promise<boolean> {
+	const { allowed } = await consumeDurably(`confirm-try:${userId}`, CONFIRMATION_TRIES_PER_PERSON);
 	return allowed;
 }
 

@@ -20,6 +20,8 @@ export const AUDIT_EVENT_TYPES = [
 	"password_link_made",
 	"passkey_added",
 	"passkey_removed",
+	"factor_confirmed",
+	"factor_confirm_failed",
 	"two_factor_enabled",
 	"two_factor_disabled",
 	"recovery_codes_replaced",
@@ -207,6 +209,14 @@ export function describeActivity({ type, app, detail, byOther, other }: AuditAct
 			return detail === "operator"
 				? "Your passkeys were removed for you, at your request"
 				: "Removed a passkey";
+		case "factor_confirmed":
+			return detail === "passkey"
+				? "Confirmed it was you with a passkey"
+				: "Confirmed it was you with an authenticator app";
+		case "factor_confirm_failed":
+			return detail === "passkey"
+				? "A confirmation with a passkey failed"
+				: "A confirmation with an authenticator app failed";
 		case "two_factor_enabled":
 			return "Turned on two-factor sign-in";
 		case "two_factor_disabled":

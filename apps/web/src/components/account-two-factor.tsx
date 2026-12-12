@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { AccountCard, CARD_FORM } from "#/components/account-section";
+import { ConfirmFactor } from "#/components/confirm-factor";
 import { LiveButton } from "#/components/live-button";
 import { QrCode } from "#/components/qr-code";
 import { Button } from "#/components/ui/button";
@@ -43,11 +44,17 @@ export function AccountTwoFactor({
 	enabled,
 	email,
 	signedInWithTwoFactors,
+	factorConfirmed,
+	hasPasskey,
 }: {
 	enabled: boolean;
 	email: string;
 	/** Whether this session was made with a passkey, or a password and a code. */
 	signedInWithTwoFactors: boolean;
+	/** Whether this session confirmed a second factor within the last ten minutes. */
+	factorConfirmed: boolean;
+	/** Whether the account holds a passkey, which the confirmation can offer. */
+	hasPasskey: boolean;
 }) {
 	const router = useRouter();
 	const [step, setStep] = useState<Step>({ name: "resting" });
@@ -136,7 +143,18 @@ export function AccountTwoFactor({
 			{step.name === "resting" && (
 				<Resting
 					enabled={enabled}
-					mayChange={signedInWithTwoFactors}
+					mayChange={signedInWithTwoFactors || factorConfirmed}
+					confirmation={
+						!(signedInWithTwoFactors || factorConfirmed) && (enabled || hasPasskey) ? (
+							<ConfirmFactor
+								hasPasskey={hasPasskey}
+								hasAuthenticator={enabled}
+								onConfirmed={async () => {
+									await router.invalidate();
+								}}
+							/>
+						) : null
+					}
 					onChoose={(action) => goTo({ name: "asking-password", action })}
 				/>
 			)}
@@ -264,10 +282,13 @@ export function AccountTwoFactor({
 function Resting({
 	enabled,
 	mayChange,
+	confirmation,
 	onChoose,
 }: {
 	enabled: boolean;
 	mayChange: boolean;
+	/** The inline confirmation offered in place of the buttons a one-factor sign-in cannot use. */
+	confirmation: React.ReactNode;
 	onChoose: (action: "turn-on" | "new-codes" | "turn-off") => void;
 }) {
 	if (!enabled) {
@@ -300,7 +321,12 @@ function Resting({
 					</Button>
 				</div>
 			) : (
-				<p className="text-sm text-muted-foreground">{TWO_FACTORS_TO_CHANGE_TWO_FACTOR.message}</p>
+				<>
+					<p className="text-sm text-muted-foreground">
+						{TWO_FACTORS_TO_CHANGE_TWO_FACTOR.message}
+					</p>
+					{confirmation}
+				</>
 			)}
 		</div>
 	);

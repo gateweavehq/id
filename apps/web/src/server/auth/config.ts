@@ -13,6 +13,7 @@ import { passwordResetEmail } from "../email/templates";
 import { allowedAppsPlugin } from "./allowed-apps";
 import { auditDatabaseHooks, auditLog, auditRecorder, whereFrom } from "./audit";
 import { breachedPasswords } from "./breached-passwords";
+import { confirmFactor } from "./confirm-factor";
 import { deleteAccountPlugin } from "./delete-account";
 import {
 	deploymentPlugin,
@@ -63,6 +64,8 @@ export interface AuthConfig {
 	allowInvitation?: ((inviterId: string, email: string) => Promise<boolean>) | undefined;
 	/** Whether someone signed in as this person may offer another password. Unlimited without it. */
 	allowPasswordTry?: ((userId: string) => Promise<boolean>) | undefined;
+	/** Whether someone signed in as this person may try to confirm a factor again. Unlimited without it. */
+	allowConfirmationTry?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Whether this person may be emailed about those tries running out. Never without it. */
 	allowSpentTriesEmail?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Puts Cloudflare Turnstile in front of the paths bots go for. Off without it. */
@@ -278,6 +281,18 @@ export function createAuth(config: AuthConfig) {
 				: []),
 			// Before the provider, which must not see a session that a code is still owed for.
 			...twoFactorPlugins({ db: config.db, record, firstUseOfCode: config.firstUseOfCode }),
+			// As passkeys are: bound to the same host. Only where passkeys exist at all.
+			...(config.baseURL
+				? [
+						confirmFactor({
+							db: config.db,
+							record,
+							allowTry: config.allowConfirmationTry,
+							firstUseOfCode: config.firstUseOfCode,
+							baseURL: config.baseURL,
+						}),
+					]
+				: []),
 			auditLog(config.db, record),
 			deleteAccountPlugin({ db: config.db, mailer, record }),
 			deploymentPlugin({

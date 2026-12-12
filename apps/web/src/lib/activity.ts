@@ -58,7 +58,12 @@ export type Concern = "alarm" | "notice";
 
 export function concernOf(event: AuditActivity): Concern | undefined {
 	if (event.type === "two_factor_asked") return "alarm";
-	if (event.type === "sign_in_failed" || event.type === "password_refused") return "notice";
+	if (
+		event.type === "sign_in_failed" ||
+		event.type === "password_refused" ||
+		event.type === "factor_confirm_failed"
+	)
+		return "notice";
 	return undefined;
 }
 

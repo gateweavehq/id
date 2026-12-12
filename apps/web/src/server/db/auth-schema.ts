@@ -36,6 +36,7 @@ export const session = sqliteTable(
 			.references(() => user.id, { onDelete: "cascade" }),
 		activeOrganizationId: text("active_organization_id"),
 		signInMethod: text("sign_in_method"),
+		factorConfirmedAt: integer("factor_confirmed_at", { mode: "timestamp_ms" }),
 	},
 	(table) => [index("session_userId_idx").on(table.userId)],
 );

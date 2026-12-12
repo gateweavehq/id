@@ -1,11 +1,6 @@
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 import type { BetterAuthPlugin } from "better-auth";
-import {
-	APIError,
-	createAuthEndpoint,
-	createAuthMiddleware,
-	freshSessionMiddleware,
-} from "better-auth/api";
+import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
 import { and, eq, exists, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { describeDevice } from "../../lib/device";
@@ -15,7 +10,9 @@ import {
 } from "../../lib/sign-in-method";
 import type { Database } from "../db";
 import { schema } from "../db";
-import { factorsBehindOneFactor } from "./another-factor";
+import { factorsBehindOneFactorOrConfirmed } from "./another-factor";
+import { confirmationOf } from "./confirm-factor";
+import { sessionOf } from "./session-of";
 
 const AUTHENTICATE_OPTIONS = "/passkey/generate-authenticate-options";
 const VERIFY_AUTHENTICATION = "/passkey/verify-authentication";
@@ -61,6 +58,39 @@ export interface PasskeySettings {
 	githubSignIn: boolean;
 }
 
+const SESSION_NOT_FRESH = {
+	code: "SESSION_NOT_FRESH",
+	message: "You signed in a while ago. Sign out and sign in again, then try this again.",
+};
+
+/**
+ * What `freshSessionMiddleware` asks, with the one opening a confirmation buys: the three passkey
+ * paths that change what a person signs in with, and no others. A session too old to be fresh
+ * still passes when it holds a confirmation whose ten minutes have not ended, because showing a
+ * second factor just now is proof of the same kind. The session's own times are never rewritten to
+ * get this: it reads as old as it is everywhere else.
+ */
+async function requireFreshOrConfirmed(
+	db: Database,
+	ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0],
+) {
+	const session = await sessionOf(ctx);
+	if (!session)
+		throw APIError.from("UNAUTHORIZED", { code: "UNAUTHORIZED", message: "Unauthorized" });
+	const { freshAge } = ctx.context.sessionConfig;
+	const createdAt = new Date(session.session.createdAt).getTime();
+	if (freshAge !== 0 && Date.now() - createdAt < freshAge * 1000) return session;
+	if (confirmationOf(session) !== null) return session;
+	throw APIError.from("FORBIDDEN", SESSION_NOT_FRESH);
+}
+
+function freshOrConfirmed(db: Database) {
+	return createAuthMiddleware(async (ctx) => {
+		const session = await requireFreshOrConfirmed(db, ctx);
+		return { session };
+	});
+}
+
 /**
  * Better Auth's passkey plugin, held to what signing in to everything else a person uses demands.
  * See "Passkeys" in docs/architecture.md for why each of these differs from what it does by default.
@@ -79,6 +109,10 @@ export function passkeyPlugins(db: Database, { baseURL, githubSignIn }: PasskeyS
 			userVerification: "required",
 		},
 		registration: {
+			// The plugin's own session-and-freshness middlewares are all-or-nothing, and a
+			// confirmation must be able to stand in for freshness here. They come off, and the
+			// hooks below put back both requirements, with the confirmation opening on freshness.
+			requireSession: false,
 			// This runs before anything is stored.
 			afterVerification: async ({ ctx, verification }) => {
 				const info = verification.registrationInfo;
@@ -131,10 +165,10 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 				{
 					method: "POST",
 					body: z.object({ id: z.string() }),
-					// As recent a sign-in as adding one takes: a stolen cookie should not be able to take
-					// away what the person would use to get back in. A hook below also asks that the
-					// sign-in showed two factors.
-					use: [freshSessionMiddleware],
+					// As recent a sign-in as adding one takes — or a confirmation within its window,
+					// which is proof of the same kind. A hook below also asks that the sign-in showed
+					// two factors.
+					use: [freshOrConfirmed(db)],
 				},
 				async (ctx) => {
 					const { id } = ctx.body;
@@ -178,6 +212,18 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 		hooks: {
 			before: [
 				{
+					// What the plugin's own middlewares asked before they came off: a signed-in person,
+					// whose sign-in is recent — or whose confirmation within its window is, which the
+					// same proof serves. Before the factor gate below, so that nobody can tell which
+					// refusal a session without either would have met.
+					matcher: (ctx) => ctx.path === REGISTER_OPTIONS || ctx.path === VERIFY_REGISTRATION,
+					handler: createAuthMiddleware(async (ctx) => {
+						// Not the middleware itself: a hook that returns anything answers the request with
+						// it then and there, and the endpoint never runs.
+						await requireFreshOrConfirmed(db, ctx);
+					}),
+				},
+				{
 					// Both steps, so that a ceremony begun by a session that showed two factors cannot be
 					// finished by one that did not.
 					matcher: (ctx) => ctx.path === REGISTER_OPTIONS || ctx.path === VERIFY_REGISTRATION,
@@ -185,7 +231,7 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 						// A passkey passes a workspace's rule on two-factor sign-in by itself. Someone who
 						// holds one of a person's factors, such as their GitHub account, could otherwise add
 						// their own and be both. A first one is taken on trust: see `another-factor.ts`.
-						const has = await factorsBehindOneFactor(db, ctx);
+						const has = await factorsBehindOneFactorOrConfirmed(db, ctx);
 						if (has?.authenticator || has?.passkey) {
 							throw APIError.from("FORBIDDEN", TWO_FACTORS_TO_ADD_A_PASSKEY);
 						}
@@ -198,7 +244,7 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 						// their passkey, be left with an account that has no second factor, and enrol their
 						// own on trust. Any passkey, not only the last: a session with one factor takes no
 						// second factor away. Renaming one takes nothing away, and is not held to this.
-						const has = await factorsBehindOneFactor(db, ctx);
+						const has = await factorsBehindOneFactorOrConfirmed(db, ctx);
 						if (has?.passkey) throw APIError.from("FORBIDDEN", TWO_FACTORS_TO_REMOVE_A_PASSKEY);
 					}),
 				},

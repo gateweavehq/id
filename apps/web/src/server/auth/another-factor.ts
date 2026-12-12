@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { isTwoFactor } from "../../lib/sign-in-method";
 import type { Database } from "../db";
 import { schema } from "../db";
+import { confirmationOf } from "./confirm-factor";
 import { sessionOf } from "./session-of";
 
 // "Adding a second factor" and "Taking a second factor away" in docs/architecture.md. A workspace
@@ -53,5 +54,23 @@ export async function factorsBehindOneFactor(
 	const session = await sessionOf(ctx);
 	if (!session) return null;
 	if (isTwoFactor((session.session as { signInMethod?: unknown }).signInMethod)) return null;
+	return secondFactorsOf(db, session.user.id);
+}
+
+/**
+ * The same gate with the one opening a confirmation buys, and no more: the paths that manage a
+ * second factor itself, which are exactly the paths that call it. A session holding a confirmation
+ * whose ten minutes have not ended is treated as one that showed two factors — for this gate only.
+ * How the session was made is untouched, so a workspace's rule, the OIDC provider and every other
+ * freshness check still see the one-factor sign-in it was.
+ */
+export async function factorsBehindOneFactorOrConfirmed(
+	db: Database,
+	ctx: GenericEndpointContext,
+): Promise<SecondFactors | null> {
+	const session = await sessionOf(ctx);
+	if (!session) return null;
+	if (isTwoFactor((session.session as { signInMethod?: unknown }).signInMethod)) return null;
+	if (confirmationOf(session) !== null) return null;
 	return secondFactorsOf(db, session.user.id);
 }

@@ -29,6 +29,12 @@ const SERVED = [
 
 	// Someone's own account and sessions.
 	"GET /account/activity",
+	// Confirming a second factor in place: they answer about the session they are asked with and
+	// nothing else, and change how nobody signs in. See "Confirming a second factor in place" in
+	// docs/architecture.md.
+	"POST /account/confirm-factor/passkey",
+	"POST /account/confirm-factor/passkey-options",
+	"POST /account/confirm-factor/totp",
 	"GET /account/allowed-apps",
 	"GET /account/delete/check",
 	"GET /account/products",
