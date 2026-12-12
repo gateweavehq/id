@@ -37,27 +37,6 @@ export async function secondFactorsOf(db: Database, userId: string): Promise<Sec
 }
 
 /**
- * What the person asking already has, if the session they ask with showed one factor. Null when it
- * showed two, which may add and remove whatever it likes, and when nobody is signed in, which the
- * endpoint refuses by itself. A session that cannot be read is neither, and throws (`session-of.ts`).
- *
- * Someone with no second factor yet gets one from a session with one factor: there is nothing else
- * they could show, and a workspace's rule could otherwise never be met. That is trust on first use,
- * and it means the rule cannot say that whoever enrolled was the person.
- *
- * What they do have, a session with one factor neither adds to nor takes away.
- */
-export async function factorsBehindOneFactor(
-	db: Database,
-	ctx: GenericEndpointContext,
-): Promise<SecondFactors | null> {
-	const session = await sessionOf(ctx);
-	if (!session) return null;
-	if (isTwoFactor((session.session as { signInMethod?: unknown }).signInMethod)) return null;
-	return secondFactorsOf(db, session.user.id);
-}
-
-/**
  * The same gate with the one opening a confirmation buys, and no more: the paths that manage a
  * second factor itself, which are exactly the paths that call it. A session holding a confirmation
  * whose ten minutes have not ended is treated as one that showed two factors — for this gate only.

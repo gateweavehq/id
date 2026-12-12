@@ -79,22 +79,24 @@ const SESSION_NOT_FRESH = {
  * get this: it reads as old as it is everywhere else.
  */
 async function requireFreshOrConfirmed(
-	db: Database,
 	ctx: Parameters<Parameters<typeof createAuthMiddleware>[0]>[0],
 ) {
 	const session = await sessionOf(ctx);
 	if (!session)
 		throw APIError.from("UNAUTHORIZED", { code: "UNAUTHORIZED", message: "Unauthorized" });
 	const { freshAge } = ctx.context.sessionConfig;
+	// As `freshSessionMiddleware` reads it: a zero freshness age is freshness turned off, and
+	// every session passes, confirmed or not.
+	if (freshAge === 0) return session;
 	const createdAt = new Date(session.session.createdAt).getTime();
-	if (freshAge !== 0 && Date.now() - createdAt < freshAge * 1000) return session;
+	if (Date.now() - createdAt < freshAge * 1000) return session;
 	if (confirmationOf(session) !== null) return session;
 	throw APIError.from("FORBIDDEN", SESSION_NOT_FRESH);
 }
 
-function freshOrConfirmed(db: Database) {
+function freshOrConfirmed() {
 	return createAuthMiddleware(async (ctx) => {
-		const session = await requireFreshOrConfirmed(db, ctx);
+		const session = await requireFreshOrConfirmed(ctx);
 		return { session };
 	});
 }
@@ -183,7 +185,7 @@ function passkeyRules(
 					// As recent a sign-in as adding one takes — or a confirmation within its window,
 					// which is proof of the same kind. A hook below also asks that the sign-in showed
 					// two factors.
-					use: [freshOrConfirmed(db)],
+					use: [freshOrConfirmed()],
 				},
 				async (ctx) => {
 					const { id } = ctx.body;
@@ -235,7 +237,7 @@ function passkeyRules(
 					handler: createAuthMiddleware(async (ctx) => {
 						// Not the middleware itself: a hook that returns anything answers the request with
 						// it then and there, and the endpoint never runs.
-						await requireFreshOrConfirmed(db, ctx);
+						await requireFreshOrConfirmed(ctx);
 					}),
 				},
 				{

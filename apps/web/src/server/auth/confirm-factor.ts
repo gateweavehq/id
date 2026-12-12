@@ -41,18 +41,11 @@ const COULD_NOT_CONFIRM = {
 
 const CONFIRMED = { code: "CONFIRMED", message: "Confirmed." };
 
-/** The session column these endpoints alone may write. `input: false`, as `signInMethod` is. */
-export const FACTOR_CONFIRMED_FIELD = {
-	factorConfirmedAt: { type: "date", required: false, input: false },
-} as const;
-
 /** The identifier a session's passkey challenge is stored under. Only that session can spend it. */
 function challengeIdentifier(sessionId: string): string {
 	return `confirm-passkey:${sessionId}`;
 }
 
-/**
- * The session's confirmation, read from the database row rather than what the request carries:
 /**
  * The confirmation this session holds, or nothing when its ten minutes have ended. Read straight
  * from the session object: nothing here stores sessions in cookies (`cookieCache` is never set),
@@ -63,7 +56,7 @@ export function confirmationOf(
 	session: { session: Record<string, unknown> },
 	at = Date.now(),
 ): Date | null {
-	const confirmed = session.session["factorConfirmedAt"];
+	const confirmed = session.session.factorConfirmedAt;
 	if (confirmed == null) return null;
 	const when = new Date(confirmed as string | number | Date).getTime();
 	return Number.isFinite(when) && at - when < CONFIRMATION_WINDOW_MS && when <= at
