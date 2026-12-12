@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { FakeAuthenticator } from "./fake-authenticator";
 import { startId } from "./id-worker";
@@ -132,11 +133,21 @@ async function addPasskeyOnTrust(person: Person): Promise<FakeAuthenticator> {
 	return authenticator;
 }
 
+/**
+ * A real registration's user handle: the passkey plugin makes up a random one, and a discoverable
+ * authenticator returns it in every assertion. Tests pass none of their own, because the server
+ * could never know it — ownership of the credential's row is what binds the assertion.
+ */
+function registrationHandle() {
+	return randomBytes(32).toString("base64url");
+}
+
 async function confirmWithPasskey(
 	cookie: string,
 	authenticator: FakeAuthenticator,
 	ceremony: Parameters<FakeAuthenticator["signIn"]>[1] = {},
 ) {
+	ceremony = { userHandle: registrationHandle(), ...ceremony };
 	const asked = await api("/account/confirm-factor/passkey-options", { cookie, body: {} });
 	return {
 		asked,
@@ -223,9 +234,7 @@ describe("the confirmation ceremonies", () => {
 		const authenticator = await addPasskeyOnTrust(person);
 		const before = await latestSession(person.userId);
 
-		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
-		});
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator);
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
 		expect(confirmed.headers.getSetCookie()).toEqual([]);
@@ -243,24 +252,24 @@ describe("the confirmation ceremonies", () => {
 		const stranger = await newPerson();
 		await addPasskeyOnTrust(stranger);
 
-		const { answer } = await confirmWithPasskey(stranger.oneFactor, theirs, {
-			userHandle: owner.userId,
-		});
+		const { answer } = await confirmWithPasskey(stranger.oneFactor, theirs);
 		const refused = await answer();
 		expect(refused.status).toBe(401);
 		expect(((await refused.clone().json()) as { code: string }).code).toBe("CONFIRMATION_FAILED");
 	});
 
-	it("refuses a passkey assertion whose user handle is another person's", async () => {
+	it("confirms whatever handle the authenticator returns: it is random and never stored", async () => {
+		// Registration makes up the user handle (a random string in the passkey plugin) and no
+		// column holds it, so the server cannot compare it against anything — ownership of the
+		// credential's row, pinned by the refusal above, is the binding. A check on the handle
+		// itself could never pass for a real credential, which the browser regression in
+		// e2e/confirm-factor-passkey.spec.ts is there to catch.
 		const person = await newPerson();
 		const authenticator = await addPasskeyOnTrust(person);
-		const other = await newPerson();
 
-		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: other.userId,
-		});
-		const refused = await answer();
-		expect(refused.status).toBe(401);
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator);
+		const confirmed = await answer();
+		expect(confirmed.status).toBe(200);
 	});
 
 	it("claims a code once: the same code does not confirm twice", async () => {
@@ -355,9 +364,7 @@ describe("what a confirmation opens, and for how long", () => {
 		});
 		expect(refused.status).toBe(403);
 
-		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
-		});
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator);
 		expect((await answer()).status).toBe(200);
 		const allowed = await api("/two-factor/enable", {
 			cookie: person.oneFactor,
@@ -392,9 +399,7 @@ describe("what a confirmation opens, and for how long", () => {
 		// Old enough that even freshness fails, so only a confirmation can open either path.
 		await ageSession(person.userId);
 
-		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
-		});
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator);
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
 
@@ -432,9 +437,7 @@ describe("what a confirmation opens, and for how long", () => {
 		const authenticator = await addPasskeyOnTrust(person);
 		await ageSession(person.userId);
 
-		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator, {
-			userHandle: person.userId,
-		});
+		const { answer } = await confirmWithPasskey(person.oneFactor, authenticator);
 		const confirmed = await answer();
 		expect(confirmed.status).toBe(200);
 

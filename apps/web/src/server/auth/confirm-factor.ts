@@ -195,28 +195,22 @@ export function confirmFactor({
 					} catch {
 						failed(ctx, user.id, "passkey");
 					}
-					const resp = ctx.body.response as {
-						id?: string;
-						response?: { userHandle?: string | null };
-					};
+					const resp = ctx.body.response as { id?: string };
 					if (typeof resp?.id !== "string") failed(ctx, user.id, "passkey");
 					const passkey = await ctx.context.adapter.findOne({
 						model: "passkey",
 						where: [{ field: "credentialID", value: resp.id }],
 					});
 					// The credential must be this person's own: another account's passkey, however well it
-					// signs, is not their factor. The user handle the authenticator returns is who it was
-					// registered to, so that has to be them as well.
+					// signs, is not their factor. Ownership of the row the credential id resolves to,
+					// together with the signature checked against that row's public key below, is the
+					// whole binding — the same binding sign-in relies on. The user handle cannot add to
+					// it: registration makes up a random one (`generateRandomString` in the passkey
+					// plugin) that is never stored, so nothing here could compare it against, and a
+					// non-discoverable credential returns none at all.
 					if (!passkey || (passkey as { userId?: string }).userId !== user.id) {
 						failed(ctx, user.id, "passkey");
 					}
-					const handle = resp.response?.userHandle;
-					const handleMatches =
-						typeof handle === "string" &&
-						(handle === user.id ||
-							handle === base64UrlOf(user.id) ||
-							base64UrlDecode(handle) === user.id);
-					if (!handleMatches) failed(ctx, user.id, "passkey");
 					try {
 						const verification = await verifyAuthenticationResponse({
 							response: resp as never,
@@ -378,22 +372,6 @@ export async function totpMatches(
 		if (String(value % 1_000_000).padStart(6, "0") === code) return true;
 	}
 	return false;
-}
-
-function base64UrlOf(text: string): string {
-	const bytes = new TextEncoder().encode(text);
-	let binary = "";
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function base64UrlDecode(text: string): string {
-	try {
-		const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
-		return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
-	} catch {
-		return "";
-	}
 }
 
 function base64UrlBytes(text: string): Uint8Array {
