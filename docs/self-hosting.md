@@ -190,6 +190,7 @@ Turnstile was off.
 | ----------------------------- | ------------------------------------------------------------------------------------------------ |
 | `BETTER_AUTH_SECRET`          | Signs sessions. Required.                                                                        |
 | `BETTER_AUTH_URL`             | The address people use, such as `https://id.example.com`. See below.                             |
+| `PASSKEY_HANDLE_SECRET`       | Keys the user handle for passkey registration and in-place confirmation.                         |
 | `OIDC_PAIRWISE_SECRET`        | With `BETTER_AUTH_URL`, turns on the OpenID Connect provider. See below.                         |
 | `EMAIL_FROM`                  | Turns on email, such as `Gateweave ID <id@example.com>`.                                         |
 | `GITHUB_CLIENT_ID`            | Turns on "Continue with GitHub", with `GITHUB_CLIENT_SECRET`.                                    |
@@ -232,6 +233,11 @@ because each passkey is bound to the address for good.
    ```
 
 `https://id.example.com/.well-known/openid-configuration` then answers, with your address as the issuer.
+
+For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
+encoded as base64url. Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
+If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
+re-enrolled for in-place confirmation.
 
 ### Connecting apps
 

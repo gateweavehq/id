@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { passkeyStateQuery, removePasskeysStatements } from "../scripts/passkey-rows";
 import { appRow, insertStatement } from "../src/server/auth/app-row";
+import { passkeyUserHandle } from "../src/server/auth/user-handle";
 import { type Ceremony, FakeAuthenticator } from "./fake-authenticator";
-import { type GitHubPerson, gitHubCode, startId } from "./id-worker";
+import { type GitHubPerson, gitHubCode, PASSKEY_HANDLE_SECRET, startId } from "./id-worker";
 
 // What the server accepts and refuses from an authenticator, through the public routes of the built
 // Worker. e2e/passkeys.spec.ts has the browser's side.
@@ -107,7 +108,7 @@ async function newPersonWithAPassword(): Promise<Person> {
 interface RegistrationOptions {
 	challenge: string;
 	rp: { id: string; name: string };
-	user: { name: string };
+	user: { id: string; name: string };
 	attestation: string;
 	excludeCredentials: { id: string }[];
 	authenticatorSelection: { residentKey: string; userVerification: string };
@@ -272,6 +273,63 @@ describe("adding a passkey", () => {
 		expect(options.excludeCredentials.map((credential) => credential.id)).toEqual([
 			authenticator.credentialId,
 		]);
+	});
+
+	it("offers the account's opaque handle as the user handle, so a later assertion can be verified", async () => {
+		// WebAuthn Level 3 §7.2 step 6: an assertion's userHandle, when the authenticator returns
+		// one, must be verified against the account. That can only ever work if registration hands
+		// the authenticator a handle the server knows — the plugin makes up a random one and stores
+		// nothing, so the answer is rewritten on its way out. Everything else about the options,
+		// the challenge cookie and the verification pipeline is the library's own.
+		//
+		// The account id pinned here comes verbatim from the one-time-code sign-in response —
+		// `newPersonWithOnlyACode` reads it out of the `/sign-in/email-otp` answer and no
+		// password, set or entered, is anywhere in its dataflow. Which factors the person has
+		// is immaterial to what the handle is, so the pin uses that channel directly.
+		const person = await newPersonWithOnlyACode();
+		const { options } = await askToRegister(person);
+		expect(options.user.id).toBe(passkeyUserHandle(person.userId, PASSKEY_HANDLE_SECRET));
+	});
+
+	it("refuses registration options without the handle secret", async () => {
+		const worker = await startId(origin, { withoutPasskeyHandleSecretIn: 0 });
+		try {
+			const person = await newPersonWithOnlyACode(worker);
+			const response = await api("/passkey/generate-register-options", person, worker);
+			expect(response.status).toBe(500);
+			const body = await response.json();
+			expect(body).toMatchObject({ code: "PASSKEY_HANDLE_UNCONFIGURED" });
+			expect(body).not.toHaveProperty("user");
+		} finally {
+			await worker.dispose();
+		}
+	});
+
+	it("keeps the handle within the spec's 64 bytes for an over-limit account id", async () => {
+		// The spec caps a user handle at 64 bytes; a stored account id has no such cap. Whoever
+		// such an account belongs to still registers: the digest is fixed-size. The multibyte
+		// case is wider still in UTF-8, so both go in.
+		const person = await newPersonWithOnlyACode();
+		const longId = `long-${"x".repeat(120)}-üser-\u{1f600}`;
+		// A new row, then the session pointed at it: updating the id in place breaks the
+		// session's foreign key before either statement can finish.
+		await id.db
+			.prepare(
+				"INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES (?, 'Long', ?, 1, ?, ?)",
+			)
+			.bind(longId, `long-${Date.now()}@example.com`, Date.now(), Date.now())
+			.run();
+		await id.db
+			.prepare("UPDATE session SET user_id = ? WHERE user_id = ?")
+			.bind(longId, person.userId)
+			.run();
+		person.userId = longId;
+
+		const { options } = await askToRegister(person);
+		expect(options.user.id.length).toBeLessThanOrEqual(64);
+		expect(options.user.id).toBe(passkeyUserHandle(longId, PASSKEY_HANDLE_SECRET));
+		const added = await tryToRegister(person);
+		expect(added.status).toBe(200);
 	});
 
 	it("needs someone signed in, and recently", async () => {

@@ -11,6 +11,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import { type RecordEvent, whereFrom } from "./audit";
 import { sessionOf } from "./session-of";
+import { hasPasskeyHandleSecret, passkeyUserHandle } from "./user-handle";
 
 // "Confirming a second factor in place" in docs/architecture.md. Someone signed in with one factor
 // can reach the account page but used to have to sign in again to manage their passkey or
@@ -94,6 +95,7 @@ export interface ConfirmFactorSettings {
 	firstUseOfCode: ((key: string) => Promise<boolean>) | undefined;
 	/** Where ID is served: the passkey's relying party is its host, as registration binds it. */
 	baseURL: string;
+	passkeyHandleSecret: string | undefined;
 }
 
 /**
@@ -110,6 +112,7 @@ export function confirmFactor({
 	allowTry,
 	firstUseOfCode,
 	baseURL,
+	passkeyHandleSecret,
 }: ConfirmFactorSettings) {
 	const { hostname, origin } = new URL(baseURL);
 
@@ -210,13 +213,17 @@ export function confirmFactor({
 					if (!passkey || (passkey as { userId?: string }).userId !== user.id) {
 						failed(ctx, user.id, "passkey");
 					}
+					// Level 3 §7.2 step 6: the handle the authenticator returns is who the credential
+					// was registered to, and it must verify against this account. Registration hands
+					// out the fixed-size digest of the account id (`user-handle.ts`), so exactly one
+					// string is right, whatever the stored id's length or alphabet.
 					const handle = resp.response?.userHandle;
-					const handleMatches =
-						typeof handle === "string" &&
-						(handle === user.id ||
-							handle === base64UrlOf(user.id) ||
-							base64UrlDecode(handle) === user.id);
-					if (!handleMatches) failed(ctx, user.id, "passkey");
+					if (
+						!hasPasskeyHandleSecret(passkeyHandleSecret) ||
+						handle !== passkeyUserHandle(user.id, passkeyHandleSecret)
+					) {
+						failed(ctx, user.id, "passkey");
+					}
 					try {
 						const verification = await verifyAuthenticationResponse({
 							response: resp as never,
@@ -378,22 +385,6 @@ export async function totpMatches(
 		if (String(value % 1_000_000).padStart(6, "0") === code) return true;
 	}
 	return false;
-}
-
-function base64UrlOf(text: string): string {
-	const bytes = new TextEncoder().encode(text);
-	let binary = "";
-	for (const byte of bytes) binary += String.fromCharCode(byte);
-	return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function base64UrlDecode(text: string): string {
-	try {
-		const binary = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
-		return new TextDecoder().decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
-	} catch {
-		return "";
-	}
 }
 
 function base64UrlBytes(text: string): Uint8Array {

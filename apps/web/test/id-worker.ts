@@ -47,6 +47,7 @@ export interface SentEmail {
 export const EMAIL_FROM = { name: "Gateweave ID", email: "id@id.test" };
 
 /** The deployment's pairwise secret in tests. */
+export const PASSKEY_HANDLE_SECRET = "passkey-handle-secret-for-worker-tests";
 export const PAIRWISE_SECRET = "pairwise-secret-for-tests-pairwise-secret";
 
 /** Cloudflare's published test site key, which is public. */
@@ -227,6 +228,7 @@ export async function startId(
 		newDeployment = false,
 		withoutDatabase = false,
 		withoutSecret = false,
+		withoutPasskeyHandleSecretIn,
 	}: {
 		isolates?: number;
 		email?: boolean;
@@ -242,6 +244,8 @@ export async function startId(
 		/** What a branch's Preview lacks. */
 		withoutDatabase?: boolean;
 		withoutSecret?: boolean;
+		/** Index of an isolate to run without the passkey handle secret. */
+		withoutPasskeyHandleSecretIn?: number;
 	} = {},
 ) {
 	const config = JSON.parse(readFileSync(join(serverDir, "wrangler.json"), "utf8")) as BuiltConfig;
@@ -286,6 +290,7 @@ export async function startId(
 								}
 							: {}),
 						...(breachedPasswords ? { CHECK_BREACHED_PASSWORDS: "1" } : {}),
+						...(index === withoutPasskeyHandleSecretIn ? {} : { PASSKEY_HANDLE_SECRET }),
 						...(oidc ? { OIDC_PAIRWISE_SECRET: PAIRWISE_SECRET } : {}),
 						LOGOUT_RETRY_SECONDS: "1",
 						// A second more for every sign-up in every test. test/deployment.test.ts turns it on.

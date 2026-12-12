@@ -372,6 +372,11 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
 
    </details>
 
+   For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
+   encoded as base64url. Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
+   If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
+   re-enrolled for in-place confirmation.
+
 9. Check that the provider answers. Replace the example address with the origin you set in step 6,
    or the origin of the existing `BETTER_AUTH_URL` if you kept it. That can be a custom domain.
    If you are resuming and do not know the configured origin, try the Worker's address from

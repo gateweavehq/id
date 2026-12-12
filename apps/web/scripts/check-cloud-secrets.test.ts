@@ -5,7 +5,12 @@ import { unstable_readConfig } from "wrangler";
 import { checkCloudSecrets } from "./check-cloud-secrets.mjs";
 
 const manifest = JSON.parse(readFileSync(new URL("cloud-secrets.json", import.meta.url), "utf8"));
-const names = ["BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "OIDC_PAIRWISE_SECRET"];
+const names = [
+	"BETTER_AUTH_SECRET",
+	"BETTER_AUTH_URL",
+	"OIDC_PAIRWISE_SECRET",
+	"PASSKEY_HANDLE_SECRET",
+];
 const records = (present: string[]) =>
 	JSON.stringify(present.map((name) => ({ name, type: "secret_text" })));
 const check = (stdout: string) =>

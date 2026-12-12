@@ -74,6 +74,7 @@ export interface AuthConfig {
 	turnstileTestMode?: boolean | undefined;
 	/** Refuses passwords known from breaches, by asking a service outside this deployment. */
 	checkBreachedPasswords?: boolean | undefined;
+	passkeyHandleSecret?: string | undefined;
 	/** Makes this deployment an OIDC provider. Apps cannot sign anyone in without it. */
 	oidc?: OidcConfig | undefined;
 }
@@ -276,6 +277,7 @@ export function createAuth(config: AuthConfig) {
 			...(config.baseURL
 				? passkeyPlugins(config.db, {
 						baseURL: config.baseURL,
+						passkeyHandleSecret: config.passkeyHandleSecret,
 						githubSignIn: Boolean(config.github),
 					})
 				: []),
@@ -287,6 +289,7 @@ export function createAuth(config: AuthConfig) {
 						confirmFactor({
 							db: config.db,
 							record,
+							passkeyHandleSecret: config.passkeyHandleSecret,
 							allowTry: config.allowConfirmationTry,
 							firstUseOfCode: config.firstUseOfCode,
 							baseURL: config.baseURL,

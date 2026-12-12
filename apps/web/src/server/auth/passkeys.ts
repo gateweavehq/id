@@ -1,6 +1,12 @@
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
+import {
+	APIError,
+	createAuthEndpoint,
+	createAuthMiddleware,
+	getSessionFromCtx,
+	isAPIError,
+} from "better-auth/api";
 import { and, eq, exists, inArray, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { describeDevice } from "../../lib/device";
@@ -13,6 +19,7 @@ import { schema } from "../db";
 import { factorsBehindOneFactorOrConfirmed } from "./another-factor";
 import { confirmationOf } from "./confirm-factor";
 import { sessionOf } from "./session-of";
+import { hasPasskeyHandleSecret, passkeyUserHandle } from "./user-handle";
 
 const AUTHENTICATE_OPTIONS = "/passkey/generate-authenticate-options";
 const VERIFY_AUTHENTICATION = "/passkey/verify-authentication";
@@ -54,6 +61,7 @@ export async function hasPasskey(db: Database, userId: string): Promise<boolean>
 export interface PasskeySettings {
 	/** Where ID is served. Each passkey is bound to its host for good. */
 	baseURL: string;
+	passkeyHandleSecret: string | undefined;
 	/** Whether someone can sign in with GitHub here, so that it counts as a way to sign in. */
 	githubSignIn: boolean;
 }
@@ -95,7 +103,10 @@ function freshOrConfirmed(db: Database) {
  * Better Auth's passkey plugin, held to what signing in to everything else a person uses demands.
  * See "Passkeys" in docs/architecture.md for why each of these differs from what it does by default.
  */
-export function passkeyPlugins(db: Database, { baseURL, githubSignIn }: PasskeySettings) {
+export function passkeyPlugins(
+	db: Database,
+	{ baseURL, githubSignIn, passkeyHandleSecret }: PasskeySettings,
+) {
 	const { hostname, origin } = new URL(baseURL);
 	const plugin = passkey({
 		rpID: hostname,
@@ -149,11 +160,15 @@ export function passkeyPlugins(db: Database, { baseURL, githubSignIn }: PasskeyS
 				},
 			},
 		},
-		passkeyRules(db, githubSignIn),
+		passkeyRules(db, githubSignIn, passkeyHandleSecret),
 	];
 }
 
-function passkeyRules(db: Database, githubSignIn: boolean) {
+function passkeyRules(
+	db: Database,
+	githubSignIn: boolean,
+	passkeyHandleSecret: string | undefined,
+) {
 	// A password is an account row too. A GitHub link only counts where GitHub sign-in is on.
 	const accountsThatSignIn = githubSignIn ? ["credential", "github"] : ["credential"];
 
@@ -268,6 +283,47 @@ function passkeyRules(db: Database, githubSignIn: boolean) {
 								message: "Adding a passkey does not sign anyone in.",
 							});
 						}
+					}),
+				},
+			],
+			after: [
+				{
+					// The plugin generates a random handle and never stores it. Give the authenticator
+					// the account's keyed handle so confirmation can verify what comes back.
+					matcher: (ctx) => ctx.path === REGISTER_OPTIONS,
+					handler: createAuthMiddleware(async (ctx) => {
+						const returned = ctx.context.returned;
+						if (
+							!returned ||
+							typeof returned !== "object" ||
+							isAPIError(returned) ||
+							typeof (returned as { user?: { id?: unknown } }).user?.id !== "string"
+						) {
+							return;
+						}
+						const session = await getSessionFromCtx(ctx);
+						if (!session) {
+							throw APIError.from("UNAUTHORIZED", {
+								code: "UNAUTHORIZED",
+								message: "Unauthorized",
+							});
+						}
+						if (!hasPasskeyHandleSecret(passkeyHandleSecret)) {
+							throw APIError.from("INTERNAL_SERVER_ERROR", {
+								code: "PASSKEY_HANDLE_UNCONFIGURED",
+								message: "Passkey registration requires a configured handle secret.",
+							});
+						}
+						const options = returned as { user: { id: string } & Record<string, unknown> };
+						// The middleware wrapper puts a plain return into `{ headers, response }`
+						// itself: returning the shape runAfterHooks expects directly would nest it.
+						return {
+							...options,
+							user: {
+								...options.user,
+								id: passkeyUserHandle(session.user.id, passkeyHandleSecret),
+							},
+						};
 					}),
 				},
 			],
