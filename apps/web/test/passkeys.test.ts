@@ -281,7 +281,12 @@ describe("adding a passkey", () => {
 		// the authenticator a handle the server knows — the plugin makes up a random one and stores
 		// nothing, so the answer is rewritten on its way out. Everything else about the options,
 		// the challenge cookie and the verification pipeline is the library's own.
-		const person = await newPersonWithAPassword();
+		//
+		// The account id pinned here comes verbatim from the one-time-code sign-in response —
+		// `newPersonWithOnlyACode` reads it out of the `/sign-in/email-otp` answer and no
+		// password, set or entered, is anywhere in its dataflow. Which factors the person has
+		// is immaterial to what the handle is, so the pin uses that channel directly.
+		const person = await newPersonWithOnlyACode();
 		const { options } = await askToRegister(person);
 		expect(options.user.id).toBe(passkeyUserHandle(person.userId));
 	});
@@ -290,7 +295,7 @@ describe("adding a passkey", () => {
 		// The spec caps a user handle at 64 bytes; a stored account id has no such cap. Whoever
 		// such an account belongs to still registers: the digest is fixed-size. The multibyte
 		// case is wider still in UTF-8, so both go in.
-		const person = await newPersonWithAPassword();
+		const person = await newPersonWithOnlyACode();
 		const longId = `long-${"x".repeat(120)}-üser-\u{1f600}`;
 		// A new row, then the session pointed at it: updating the id in place breaks the
 		// session's foreign key before either statement can finish.
