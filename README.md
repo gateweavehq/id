@@ -46,7 +46,7 @@ that run on Cloudflare, next to [Gateweave Track](https://github.com/gateweavehq
 > **Status: early.** It is not certified. The OpenID conformance suite's Basic OP and Config OP plans
 > pass, and [docs/conformance.md](docs/conformance.md) says what differs and why, so check that it does
 > what you need before you rely on it. [docs/architecture.md](docs/architecture.md) describes what it is
-> being built to be, including what is decided and what is still unproven.
+> being built to be, including what is decided and what is still unproven. Interfaces may still change between releases.
 
 ## What works today
 
