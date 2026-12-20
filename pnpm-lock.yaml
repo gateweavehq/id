@@ -211,8 +211,8 @@ importers:
         specifier: 1.7.29
         version: 1.7.29(@better-auth/core@1.7.29(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-call@1.4.6(zod@4.6.7))(jose@6.2.15)(kysely@0.29.8)(nanostores@1.5.5))(@better-auth/utils@0.5.1)(@better-fetch/fetch@1.3.3)(better-auth@1.7.29(@tanstack/react-start@1.170.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.16)(supports-color@10.2.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15)))(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(kysely@0.29.8))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(solid-js@1.9.18)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
       '@fontsource-variable/inter':
-        specifier: 5.3.0
-        version: 5.3.0
+        specifier: 5.3.1
+        version: 5.3.1
       '@simplewebauthn/browser':
         specifier: 13.3.0
         version: 13.3.0
@@ -266,8 +266,8 @@ importers:
         specifier: 1.72.1
         version: 1.72.1(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261201.1)(wrangler@4.171.0(@types/node@26.6.11)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))))
       '@inlang/paraglide-js':
-        specifier: 3.2.2
-        version: 3.2.2(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))
+        specifier: 3.5.0
+        version: 3.5.0(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))
       '@inlang/plugin-message-format':
         specifier: 4.6.3
         version: 4.6.3
@@ -1086,8 +1086,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/inter@5.3.0':
-    resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -1254,8 +1254,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@inlang/paraglide-js@3.2.2':
-    resolution: {integrity: sha512-YoQ2aHmzSgC+yfUgKwcJew3F0lFfwLJsriGCbwQHiJfjKGNjhQnbRr0OXoxsy2ulY2/gK8vYpiphuTv2J0wf5Q==}
+  '@inlang/paraglide-js@3.5.0':
+    resolution: {integrity: sha512-/Fu9qVrlUWBnN8l0IRqXJ+rlay8/KsL5sDkLTiM0rMhKW+HgFPaumDZUNwiC3UrHN6KoGoALFa3wlRYr99Wt1g==}
     hasBin: true
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
@@ -3277,6 +3277,10 @@ packages:
     resolution: {integrity: sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==}
     engines: {node: '>=12'}
 
+  dotenv@16.6.1:
+    resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
+    engines: {node: '>=12'}
+
   drizzle-kit@0.31.11:
     resolution: {integrity: sha512-YCYqxTLIB2OCqf6w9/Vef13baBVbwQIPcbT4Y56AfO6B9ajZhDhD8Jkveg/hJvT/iuMloKD/IYYkyMMNhr7Kqg==}
     hasBin: true
@@ -4818,7 +4822,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/inter@5.3.0': {}
+  '@fontsource-variable/inter@5.3.1': {}
 
   '@hexagon/base64@1.1.28': {}
 
@@ -4928,15 +4932,17 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@inlang/paraglide-js@3.2.2(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))':
+  '@inlang/paraglide-js@3.5.0(typescript@7.0.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@inlang/recommend-sherlock': 0.2.2
       '@inlang/sdk': 4.3.1
       commander: 11.1.0
       consola: 3.4.0
+      dotenv: 16.6.1
       jiti: 2.7.0
       json5: 2.2.3
       magic-string: 0.30.21
+      semver: 7.8.6
       unplugin: 2.3.11
       urlpattern-polyfill: 10.1.0
       valibot: 1.6.0(typescript@7.0.2)
@@ -6811,6 +6817,8 @@ snapshots:
   diff@9.0.0: {}
 
   dotenv@16.3.1: {}
+
+  dotenv@16.6.1: {}
 
   drizzle-kit@0.31.11:
     dependencies:
