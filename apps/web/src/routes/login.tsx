@@ -12,6 +12,7 @@ import { SignInProgress } from "#/components/sign-in-progress";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, owesACode } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { getAccessRequestUrl, getAuthOptions, getSession } from "#/lib/session";
@@ -41,14 +42,19 @@ export const Route = createFileRoute("/login")({
 		if (await getSession()) throw redirect({ href: safeRedirect(search.redirect) ?? "/account" });
 	},
 	loader: async () => {
-		const [options, accessUrl] = await Promise.all([getAuthOptions(), getAccessRequestUrl()]);
-		return { ...options, accessUrl };
+		const [options, accessUrl, copy] = await Promise.all([
+			getAuthOptions(),
+			getAccessRequestUrl(),
+			getLoginCopy(),
+		]);
+		return { ...options, accessUrl, copy };
 	},
 	component: SignInForm,
 });
 
 function SignInForm() {
 	const options = Route.useLoaderData();
+	const { copy } = options;
 	const search = Route.useSearch();
 	const next = safeRedirect(search.redirect) ?? "/account";
 	const router = useRouter();
@@ -126,7 +132,9 @@ function SignInForm() {
 		<main className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-sm space-y-6">
 				<div className="space-y-1.5 text-center">
-					<h1 className="text-xl font-semibold tracking-tight">Sign in to Gateweave ID</h1>
+					<h1 lang={copy.locale} className="text-xl font-semibold tracking-tight">
+						{copy.heading}
+					</h1>
 				</div>
 
 				{refusal && (
@@ -147,7 +155,9 @@ function SignInForm() {
 
 				<form onSubmit={onSubmit} className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="email">Email</Label>
+						<Label htmlFor="email" lang={copy.locale}>
+							{copy.email}
+						</Label>
 						<Input
 							id="email"
 							name="email"
@@ -162,14 +172,17 @@ function SignInForm() {
 					</div>
 					<div className="space-y-2">
 						<div className="flex items-baseline justify-between">
-							<Label htmlFor="password">Password</Label>
+							<Label htmlFor="password" lang={copy.locale}>
+								{copy.password}
+							</Label>
 							{options.email && (
 								<Link
 									to="/forgot-password"
 									search={{ email: search.email }}
+									lang={copy.locale}
 									className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 								>
-									Forgot password?
+									{copy.forgotPassword}
 								</Link>
 							)}
 						</div>
@@ -187,8 +200,13 @@ function SignInForm() {
 							{error}
 						</p>
 					)}
-					<LiveButton type="submit" className="w-full" disabled={busy || waiting}>
-						Sign in
+					<LiveButton
+						type="submit"
+						lang={copy.locale}
+						className="w-full"
+						disabled={busy || waiting}
+					>
+						{copy.submit}
 					</LiveButton>
 					<SignInProgress latch={latch} />
 				</form>
