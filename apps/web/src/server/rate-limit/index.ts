@@ -24,6 +24,16 @@ export const EMAILS_PER_RECIPIENT: Rule[] = [
 ];
 
 /**
+ * Reset links and sign-up codes one address can be sent, counted apart from `EMAILS_PER_RECIPIENT`.
+ * Anyone can have another email sent to an address (an attempt to sign up with it brings a notice
+ * that it has an account), and none of those can use up what is left here.
+ */
+export const WAYS_IN_PER_RECIPIENT: Rule[] = [
+	{ window: 60 * 60, max: 5 },
+	{ window: 24 * 60 * 60, max: 10 },
+];
+
+/**
  * Sign-up codes one address can be sent. With three attempts at each 6-digit code, that holds the
  * guesses against an address to about one chance in 33,000 a day.
  */
@@ -90,21 +100,23 @@ export const authRateLimits: NonNullable<BetterAuthRateLimitOptions["customStora
 
 /**
  * Caps how many emails any one address gets, however many clients ask for them. Over the cap,
- * an email is dropped without telling the requester, as a reset for an unknown address is.
+ * an email is dropped without telling the requester, as a reset for an unknown address is. Reset
+ * links and sign-up codes have a cap of their own, which other emails do not count against.
  */
 export function limitRecipients(mailer: Mailer | undefined): Mailer | undefined {
 	if (!mailer) return undefined;
 	return {
 		async send(email) {
-			const { allowed } = await consumeDurably(
-				`email:${email.to.trim().toLowerCase()}`,
-				EMAILS_PER_RECIPIENT,
-			);
+			const address = email.to.trim().toLowerCase();
+			const { allowed } = email.wayIn
+				? await consumeDurably(`email-way-in:${address}`, WAYS_IN_PER_RECIPIENT)
+				: await consumeDurably(`email:${address}`, EMAILS_PER_RECIPIENT);
 			if (!allowed) {
 				console.warn("email: not sent, this address got too many emails recently");
 				return;
 			}
-			await mailer.send(email);
+			const { wayIn: _wayIn, ...sent } = email;
+			await mailer.send(sent);
 		},
 	};
 }

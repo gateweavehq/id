@@ -9,6 +9,7 @@ const origin = "https://id.test";
 const CODE_EMAIL = "is your Gateweave ID code";
 const EXISTS_EMAIL = "You already have a Gateweave ID account";
 const RESET_EMAIL = "Reset your Gateweave ID password";
+const ACCOUNT_EXISTS_EMAIL = "You already have a Gateweave ID account";
 
 let id: Awaited<ReturnType<typeof startId>>;
 
@@ -500,6 +501,26 @@ describe("a password", () => {
 			body: { token, newPassword: "another-password" },
 		});
 		expect(again.status).toBe(400);
+	});
+
+	it("still reaches someone whose address strangers have filled with other emails", async () => {
+		const email = "busy-inbox@example.com";
+		await accountWithPassword(newClient(), "Busy Inbox", email, "a-long-password");
+
+		// Each attempt to sign up with the address mails its owner a notice, from a client of its own.
+		for (let attempt = 0; attempt < 5; attempt++) {
+			expect((await requestCode(newClient(), email)).status).toBe(200);
+		}
+		await emailTo(email, ACCOUNT_EXISTS_EMAIL, 4);
+		const before = (await id.emails()).filter((sent) => sent.to === email).length;
+
+		await authApi("/request-password-reset", {
+			client: newClient(),
+			body: { email, redirectTo: "/reset-password" },
+		});
+		const reset = await emailTo(email, RESET_EMAIL);
+		expect(resetTokenIn(reset)).not.toBe("");
+		expect((await id.emails()).filter((sent) => sent.to === email).length).toBe(before + 1);
 	});
 
 	it("comes from a reset for someone who left before choosing one", async () => {

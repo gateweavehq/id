@@ -189,6 +189,7 @@ export function createAuth(config: AuthConfig) {
 					await mailer.send({
 						to: user.email,
 						...passwordResetEmail({ url: passwordResetLink(url) }),
+						wayIn: true,
 					});
 				},
 			}),

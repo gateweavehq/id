@@ -6,6 +6,11 @@ export interface Email {
 	subject: string;
 	text: string;
 	html: string;
+	/**
+	 * A password reset link or a sign-up code: the way back in for someone who asked. Counted apart
+	 * from every other email to the address, so no other email can use up what is left for one.
+	 */
+	wayIn?: true;
 }
 
 export interface Mailer {
