@@ -32,7 +32,14 @@ export const Route = createFileRoute("/account")({
 			getAuthOptions(),
 			ownsThisServer(),
 		]);
-		return { ways, passkeys: options.passkeys, github: options.github, apps: options.apps, owner };
+		return {
+			ways,
+			passkeys: options.passkeys,
+			addPasskeys: options.addPasskeys,
+			github: options.github,
+			apps: options.apps,
+			owner,
+		};
 	},
 	component: AccountPage,
 });
@@ -164,7 +171,11 @@ function AccountPage() {
 				<AccountGroup id="sign-in" title="Sign-in">
 					<AccountSignIn
 						has={{ ...data.ways, authenticator: twoFactorOn }}
-						offered={{ passkeys: data.passkeys, github: data.github }}
+						offered={{
+							passkeys: data.passkeys,
+							addPasskeys: data.addPasskeys,
+							github: data.github,
+						}}
 					/>
 					<AccountPassword email={session.user.email} hasPassword={data.ways.password} />
 					{data.ways.password && (
@@ -178,6 +189,7 @@ function AccountPage() {
 					)}
 					{data.passkeys && (
 						<AccountPasskeys
+							canAdd={data.addPasskeys}
 							twoFactorOn={twoFactorOn}
 							signedInWithTwoFactors={signedInWithTwoFactors}
 							factorConfirmed={factorConfirmed}
