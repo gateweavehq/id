@@ -8,7 +8,8 @@ of truth for how the project is built; `CLAUDE.md` and other tool-specific files
 Gateweave ID is an OpenID Connect provider that runs entirely on Cloudflare, with no server to run:
 one Worker, one D1 database and a Durable Object for rate limits. It is part of
 [Gateweave](https://gateweave.com), next to [Gateweave Track](https://github.com/gateweavehq/track)
-and [Gateweave Agents](https://github.com/gateweavehq/agents), which will sign people in with it.
+and [Gateweave Agents](https://github.com/gateweavehq/agents), which sign people in with it
+on Gateweave Cloud.
 
 It is early. Today it has accounts (sign-up, email verification, sign-in, passkeys, two-factor,
 password reset and an account page), the OIDC provider, for first-party apps a deployment registers
@@ -56,7 +57,7 @@ root unless noted.
 | `pnpm test:e2e`         | Build, then run the browser tests (Playwright, Chromium) on port 4732        |
 | `pnpm test:conformance` | Build, then run the OpenID conformance suite against it (needs Docker)       |
 | `pnpm build`            | Production build                                                             |
-| `pnpm verify`           | Everything CI runs: check, typecheck, test, build                            |
+| `pnpm verify`           | Check, typecheck, test, build. CI also runs `audit:dependencies` and e2e     |
 | `pnpm run deploy`       | Build, apply D1 migrations, deploy                                           |
 | `pnpm wrangler`         | The pinned Wrangler, run from the repository root                            |
 
@@ -144,8 +145,8 @@ them, check whether the others have the same bug, especially in auth and rate li
   Moving later is its own change: Wrangler reads 1.0's folder per migration through
   `migrations_pattern`, but the names each D1 has recorded and the tests' migration loader would
   have to follow.
-  `patches/` holds one fix to `@better-auth/oauth-provider`, which an upgrade has to look at
-  again (see "A patched dependency" in the architecture notes).
+  `patches/` holds several changes to `@better-auth/oauth-provider`, and an upgrade has to look at
+  each of them again (see "A patched dependency" in the architecture notes).
 - UI code copied into the repository (components, blocks, hooks) must come from an MIT or
   Apache-2.0 source, such as shadcn/ui, Magic UI or SmoothUI. Note the source and keep its
   copyright notice in a comment at the top of the file, and in `THIRD_PARTY_NOTICES.md`. Paid or
