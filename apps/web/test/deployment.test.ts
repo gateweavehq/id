@@ -2505,6 +2505,7 @@ describe("the owner's list", () => {
 
 describe("asking for access", () => {
 	const ASK = "Ask for access";
+	const CREATE = "Create an account";
 	const servers = {
 		asked: {
 			at: "https://ask.test",
@@ -2530,11 +2531,12 @@ describe("asking for access", () => {
 
 	async function pagesOf(name: keyof typeof servers) {
 		const { at } = servers[name];
-		const [signUpPage, signInPage] = await Promise.all([
+		const [signUpPage, signInPage, homePage] = await Promise.all([
 			running[name].fetch(`${at}/signup`).then((response) => response.text()),
 			running[name].fetch(`${at}/login`).then((response) => response.text()),
+			running[name].fetch(`${at}/`).then((response) => response.text()),
 		]);
-		return { signUpPage, signInPage };
+		return { signUpPage, signInPage, homePage };
 	}
 
 	function setUp(name: keyof typeof servers, state: "closed" | "open" | "unclaimed") {
@@ -2551,10 +2553,13 @@ describe("asking for access", () => {
 		);
 	}
 
-	it("links to the owner's address on both pages while sign-up is closed", async () => {
+	it("links to the owner's address on every page while sign-up is closed", async () => {
 		await setUp("asked", "closed");
-		const { signUpPage, signInPage } = await pagesOf("asked");
-		for (const page of [signUpPage, signInPage]) {
+		const { signUpPage, signInPage, homePage } = await pagesOf("asked");
+		// The home page sends nobody to a sign-up page that would turn them away.
+		expect(homePage).toContain("by invitation");
+		expect(homePage).not.toContain(CREATE);
+		for (const page of [signUpPage, signInPage, homePage]) {
 			expect(page).toContain(ASK);
 			expect(page).toContain("https://gateweave.com/waitlist");
 		}
@@ -2565,18 +2570,25 @@ describe("asking for access", () => {
 		const open = await pagesOf("asked");
 		expect(open.signUpPage).not.toContain(ASK);
 		expect(open.signInPage).not.toContain(ASK);
+		expect(open.homePage).not.toContain(ASK);
+		expect(open.homePage).toContain(CREATE);
+		expect(open.homePage).not.toContain("by invitation");
 
 		await setUp("asked", "unclaimed");
 		const unclaimed = await pagesOf("asked");
 		expect(unclaimed.signUpPage).not.toContain(ASK);
 		expect(unclaimed.signInPage).not.toContain(ASK);
+		expect(unclaimed.homePage).toContain(CREATE);
 	});
 
 	it("shows nothing where no address is set, or one that is not https", async () => {
 		for (const name of ["plain", "unsafe"] as const) {
 			await setUp(name, "closed");
-			const { signUpPage, signInPage } = await pagesOf(name);
+			const { signUpPage, signInPage, homePage } = await pagesOf(name);
 			expect(signUpPage).toContain("by invitation");
+			expect(homePage).toContain("Ask whoever runs it for one.");
+			expect(homePage).not.toContain(CREATE);
+			expect(homePage).not.toContain(ASK);
 			expect(signUpPage).not.toContain(ASK);
 			expect(signInPage).not.toContain(ASK);
 			expect(signUpPage).not.toContain("gateweave.com/waitlist");
