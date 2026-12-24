@@ -87,6 +87,8 @@ function buildAuth() {
 		turnstileTestMode:
 			env.GATEWEAVE_ENVIRONMENT !== "cloud" &&
 			(import.meta.env.DEV || env.TURNSTILE_TEST_MODE === "1"),
+		// Only the browser tests' build defines it (vite.config.ts); in any other build it is undefined.
+		turnstileTestVerifyURL: import.meta.env.ID_E2E_TURNSTILE_VERIFY_URL,
 		checkBreachedPasswords: env.CHECK_BREACHED_PASSWORDS === "1",
 		oidc,
 	});
