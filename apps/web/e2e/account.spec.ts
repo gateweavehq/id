@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { clientAddressFor, codeSentSince, signIn, watch } from "./helpers";
 
 // The whole of a person's account, in one go, on real pages. The Worker tests cover the rules; this
