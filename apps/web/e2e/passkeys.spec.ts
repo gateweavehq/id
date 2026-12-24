@@ -1,4 +1,3 @@
-import { expect, type Page, test } from "@playwright/test";
 import { GIVE_BACK_AFTER, STILL_HERE_AFTER } from "../src/lib/sign-in-latch";
 import {
 	addAuthenticator,
@@ -13,6 +12,7 @@ import {
 	watchOffers,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
+import { expect, type Page, test } from "./base";
 import { clientAddressFor, watch } from "./helpers";
 
 // Passkeys with Chromium's own WebAuthn. `test/passkeys.test.ts` holds what the server accepts and

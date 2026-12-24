@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
 import { totp } from "../test/totp";
+import { expect, type Page, test } from "./base";
 import { APP } from "./fixtures";
 import { clientAddressFor, watch } from "./helpers";
 import { address, clientAddress, PASSWORD, signUp, signUpWithNoPassword } from "./people";

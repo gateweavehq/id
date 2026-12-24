@@ -1,24 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { TURNSTILE_TEST_TOKEN } from "./helpers";
 
 const captchaFailure = { code: "VERIFICATION_FAILED", message: "Captcha verification failed" };
-
-test.beforeEach(async ({ page }) => {
-	await page.route(
-		"https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-		(route) =>
-			route.fulfill({
-				contentType: "application/javascript",
-				body: `window.turnstile = {
-				render(_container, options) {
-					options.callback(${JSON.stringify(TURNSTILE_TEST_TOKEN)});
-					return "widget-for-browser-tests";
-				},
-				remove() {},
-			};`,
-			}),
-	);
-});
 
 test("password reset explains a refused bot check", async ({ page }) => {
 	const reset = "**/api/auth/request-password-reset";

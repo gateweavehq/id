@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { watch } from "./helpers";
 
 // The end-to-end build sets the addresses (vite.config.ts). What the server sends is in

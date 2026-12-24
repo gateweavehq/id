@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { linkExpired, restartHref, type Search } from "#/lib/oauth-flow";
+import { useSay } from "#/lib/say";
 import { turnstileError } from "#/lib/turnstile";
 
 /**
@@ -8,12 +9,17 @@ import { turnstileError } from "#/lib/turnstile";
  */
 export function failureMessage(error: { message?: string | undefined }, search: Search): ReactNode {
 	if (!linkExpired(error)) return turnstileError(error.message) ?? "Something went wrong";
+	return <ExpiredLink search={search} />;
+}
+
+function ExpiredLink({ search }: { search: Search }) {
+	const say = useSay();
 	return (
 		<>
-			This page has been open too long.{" "}
+			{say("This page has been open too long.")}{" "}
 			{/* Not a router link: the provider answers this, and not a page. */}
 			<a href={restartHref(search)} className="font-medium underline underline-offset-4">
-				Start again
+				{say("Start again")}
 			</a>
 		</>
 	);

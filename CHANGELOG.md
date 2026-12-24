@@ -7,6 +7,41 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.19.0] - 2026-12-24
+
+**Before you update a copy that Workers Builds deploys:** this release builds with Bun. If the build
+command under the Worker's Settings › Build starts with `pnpm`, change it to `npm run build` and the
+deploy command to `npm run deploy` first. Both also work with the release you run now. Otherwise the
+build stops and your copy keeps its old version. See
+[Updating](https://github.com/gateweavehq/id/blob/main/docs/self-hosting.md#updating).
+
+ID is now installed and run with Bun 1.5 instead of pnpm, and the package that signs people in to apps
+is updated. The sign-in page is now in Turkish as a whole.
+
+### Changed
+
+- **Built with Bun.** `bun install` and `bun run deploy` take the place of `pnpm install` and
+  `pnpm run deploy`, and `bun run wrangler` that of `pnpm wrangler`. Node.js stays: Wrangler, the build
+  and the tests run on it. A new version of a package still has to be 14 days old before an install
+  takes it. ([#210](https://github.com/gateweavehq/id/pull/210))
+- **The OAuth provider is 1.7.30**, from 1.7.25. ID still tries three times to tell an app that
+  someone signed out. An app that drops `offline_access` when it refreshes now gets a token that ends
+  with the person's session. Apps that keep the scope notice nothing.
+  ([#219](https://github.com/gateweavehq/id/pull/219))
+- **The whole sign-in page in Turkish** for browsers that ask for it: buttons, links and errors, where
+  0.18.0 had five labels. The sentence about the terms and the legal links stay in English, and so do
+  the other pages. ([#223](https://github.com/gateweavehq/id/pull/223))
+- **Dependencies:** Wrangler 4.173.0 and Miniflare 5.20261208.1, which build, deploy and test ID.
+  ([#218](https://github.com/gateweavehq/id/pull/218))
+
+### If you run your own
+
+- Install [Bun](https://bun.com/docs/installation) 1.5 if you deploy from the command line, then run
+  `bun install` and `bun run deploy`. The first `bun install` replaces what pnpm put in
+  `node_modules`.
+- There is no migration, and no new variable, secret or binding, so you can go back to 0.18.1 without
+  losing anything.
+
 ## [0.18.1] - 2026-12-24
 
 A security fix: password reset links are stored so that someone who can read the database, a backup or
