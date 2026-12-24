@@ -51,7 +51,7 @@
 		"@cloudflare/vite-plugin": "1.72.1",
 		"@inlang/paraglide-js": "3.5.1",
 		"@inlang/plugin-message-format": "4.6.4",
-		"@playwright/test": "1.65.2",
+		"@playwright/test": "1.66.0",
 		"@tailwindcss/vite": "4.3.5",
 		"@tanstack/devtools-vite": "0.8.7",
 		"@tanstack/react-devtools": "0.10.15",
