@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { createElement, Fragment, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import tr from "../../messages/tr.json";
-import { sayIn } from "./say";
+import { sayIn, sayWith } from "./say";
 
 /** What the server answers in a library's words, so no file of ours has them. */
 const FROM_LIBRARIES = new Set([
@@ -23,7 +25,29 @@ describe("sayIn", () => {
 	});
 });
 
-describe("the sign-in page's words", () => {
+describe("sayWith", () => {
+	const text = (node: unknown) =>
+		renderToStaticMarkup(createElement(Fragment, null, node as ReactNode));
+
+	it("puts the value where the translation has it", () => {
+		const say = sayIn({ [en.reset_sent]: tr.reset_sent });
+		const email = createElement("b", null, "ada@example.org");
+		const said = text(sayWith(say, en.reset_sent, { email }));
+		expect(said.startsWith("<b>ada@example.org</b> adresine ait bir hesap varsa")).toBe(true);
+		expect(said).not.toContain("{email}");
+	});
+
+	it("keeps the English order without a translation, and a name it has no value for", () => {
+		const said = text(
+			sayWith(sayIn({}), "We sent a code to {email}. Ask {someone}.", {
+				email: "ada@example.org",
+			}),
+		);
+		expect(said).toBe("We sent a code to ada@example.org. Ask {someone}.");
+	});
+});
+
+describe("the words of the pages around signing in", () => {
 	it("are all there in Turkish", () => {
 		expect(Object.keys(tr)).toEqual(Object.keys(en));
 	});

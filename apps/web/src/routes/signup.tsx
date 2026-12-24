@@ -9,12 +9,15 @@ import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { NewAccountForm } from "#/components/new-account-form";
 import { SignInDivider } from "#/components/sign-in-divider";
+import { Translated, useLocale } from "#/components/translated";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { TURNSTILE_FAILED, turnstileError, useTurnstile } from "#/lib/turnstile";
@@ -35,18 +38,29 @@ export const Route = createFileRoute("/signup")({
 		if (await getSession()) throw redirect({ href: safeRedirect(search.redirect) ?? "/account" });
 	},
 	loader: async () => {
-		const [options, signUp, accessUrl] = await Promise.all([
+		const [options, signUp, accessUrl, copy] = await Promise.all([
 			getAuthOptions(),
 			getSignUpState(),
 			getAccessRequestUrl(),
+			getLoginCopy(),
 		]);
-		return { ...options, signUp, accessUrl };
+		return { ...options, signUp, accessUrl, copy };
 	},
 	component: SignUpPage,
 });
 
 function SignUpPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<SignUp />
+		</Translated>
+	);
+}
+
+function SignUp() {
 	const options = Route.useLoaderData();
+	const say = useSay();
+	const locale = useLocale();
 	const search = Route.useSearch();
 	const next = safeRedirect(search.redirect) ?? "/account";
 	const router = useRouter();
@@ -57,7 +71,7 @@ function SignUpPage() {
 	const [pending, setPending] = useState(false);
 	const turnstile = useTurnstile(options.turnstileSiteKey);
 	const legal = useLegalLinks();
-	useDocumentTitle("Create your account");
+	useDocumentTitle(sayText(say, "Create your account"));
 
 	/** Sends a code, and returns what went wrong if it did. */
 	async function sendCode(email: string): Promise<ReactNode> {
@@ -186,26 +200,17 @@ function SignUpPage() {
 			<AuthPage
 				agreeing
 				title="Enter the code"
-				description={
-					options.signUp === "by-invitation" ? (
-						<>
-							If <span className="text-foreground">{person.email}</span> has an invitation, we sent
-							it a code that works for 10 minutes. If it already has an account, the email says so
-							instead, and you can sign in. If nothing comes, ask whoever runs this server to invite
-							you.
-						</>
-					) : (
-						<>
-							We sent a code to <span className="text-foreground">{person.email}</span>. It works
-							for 10 minutes. If that address already has an account, the email says so instead, and
-							you can sign in.
-						</>
-					)
-				}
+				description={sayWith(
+					say,
+					options.signUp === "by-invitation"
+						? "If {email} has an invitation, we sent it a code that works for 10 minutes. If it already has an account, the email says so instead, and you can sign in. If nothing comes, ask whoever runs this server to invite you."
+						: "We sent a code to {email}. It works for 10 minutes. If that address already has an account, the email says so instead, and you can sign in.",
+					{ email: <span className="text-foreground">{person.email}</span> },
+				)}
 			>
 				<form onSubmit={onEnterCode} className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="code">Code</Label>
+						<Label htmlFor="code">{say("Code")}</Label>
 						<Input
 							id="code"
 							name="code"
@@ -220,16 +225,16 @@ function SignUpPage() {
 					{turnstile.element}
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{error}
+							{say(error)}
 						</p>
 					)}
 					{notice && (
 						<p role="status" className="text-sm text-muted-foreground">
-							{notice}
+							{say(notice)}
 						</p>
 					)}
 					<LiveButton type="submit" className="w-full" disabled={pending}>
-						Create account
+						{say("Create account")}
 					</LiveButton>
 				</form>
 				<div className="flex justify-between text-sm text-muted-foreground">
@@ -238,7 +243,7 @@ function SignUpPage() {
 						className="underline-offset-4 hover:text-foreground hover:underline"
 						onClick={onSendAnother}
 					>
-						Send another code
+						{say("Send another code")}
 					</button>
 					<button
 						type="button"
@@ -249,7 +254,7 @@ function SignUpPage() {
 							setNotice(null);
 						}}
 					>
-						Use another address
+						{say("Use another address")}
 					</button>
 				</div>
 			</AuthPage>
@@ -257,18 +262,22 @@ function SignUpPage() {
 	}
 
 	return (
-		<main className="flex min-h-svh items-center justify-center p-6">
+		<main lang={locale} className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-sm space-y-6">
 				<div className="space-y-1.5 text-center">
-					<h1 className="text-xl font-semibold tracking-tight">Create your account</h1>
+					<h1 className="text-xl font-semibold tracking-tight">{say("Create your account")}</h1>
 					{options.signUp === "by-invitation" && (
 						<p className="text-sm text-muted-foreground">
-							This server takes new accounts by invitation. Use the address your invitation went to.
+							{say(
+								"This server takes new accounts by invitation. Use the address your invitation went to.",
+							)}
 						</p>
 					)}
 					{options.signUp === "unclaimed" && (
 						<p className="text-sm text-muted-foreground">
-							This server has no accounts yet. The first one owns it, and decides who else can join.
+							{say(
+								"This server has no accounts yet. The first one owns it, and decides who else can join.",
+							)}
 						</p>
 					)}
 				</div>
@@ -282,11 +291,11 @@ function SignUpPage() {
 
 				<form onSubmit={onAskForCode} className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="name">Name</Label>
+						<Label htmlFor="name">{say("Name")}</Label>
 						<Input id="name" name="name" autoComplete="name" maxLength={100} required />
 					</div>
 					<div className="space-y-2">
-						<Label htmlFor="email">Email</Label>
+						<Label htmlFor="email">{say("Email")}</Label>
 						<Input
 							id="email"
 							name="email"
@@ -299,11 +308,11 @@ function SignUpPage() {
 					{turnstile.element}
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{error}
+							{say(error)}
 						</p>
 					)}
 					<LiveButton type="submit" className="w-full" disabled={pending}>
-						Send me a code
+						{say("Send me a code")}
 					</LiveButton>
 				</form>
 
@@ -318,15 +327,16 @@ function SignUpPage() {
 }
 
 function BackToSignIn({ search }: { search: Search & { redirect?: string | undefined } }) {
+	const say = useSay();
 	return (
 		<p className="text-center text-sm text-muted-foreground">
-			Already have an account?{" "}
+			{say("Already have an account?")}{" "}
 			<Link
 				to="/login"
 				search={{ redirect: search.redirect, ...flowSearch(search) }}
 				className="font-medium text-foreground underline-offset-4 hover:underline"
 			>
-				Sign in
+				{say("Sign in")}
 			</Link>
 		</p>
 	);
