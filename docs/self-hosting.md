@@ -234,7 +234,8 @@ because each passkey is bound to the address for good.
 
 `https://id.example.com/.well-known/openid-configuration` then answers, with your address as the issuer.
 
-For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
+Without `PASSKEY_HANDLE_SECRET`, the account page offers no way to add a passkey, and a passkey cannot confirm a
+change in place. Passkeys made earlier still sign their owners in. For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
 encoded as base64url. Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
 If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
 re-enrolled for in-place confirmation.

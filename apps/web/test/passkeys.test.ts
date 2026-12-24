@@ -305,6 +305,30 @@ describe("adding a passkey", () => {
 		}
 	});
 
+	it("offers to add one only where the handle secret is set, and still signs people in without it", async () => {
+		const accountPage = async (worker: typeof id) => {
+			const person = await newPersonWithOnlyACode(worker);
+			const response = await worker.fetch(`${origin}/account`, {
+				headers: { cookie: person.cookie, "cf-connecting-ip": person.client },
+			});
+			expect(response.status).toBe(200);
+			return response.text();
+		};
+		expect(await accountPage(id)).toContain("Add a passkey");
+
+		const worker = await startId(origin, { withoutPasskeyHandleSecretIn: 0 });
+		try {
+			const html = await accountPage(worker);
+			expect(html).not.toContain("Add a passkey");
+			expect(html).not.toContain("Add a password or a passkey");
+			// A passkey made before the secret existed still signs its owner in.
+			const login = await (await worker.fetch(`${origin}/login`)).text();
+			expect(login).toContain("Use a passkey");
+		} finally {
+			await worker.dispose();
+		}
+	});
+
 	it("keeps the handle within the spec's 64 bytes for an over-limit account id", async () => {
 		// The spec caps a user handle at 64 bytes; a stored account id has no such cap. Whoever
 		// such an account belongs to still registers: the digest is fixed-size. The multibyte

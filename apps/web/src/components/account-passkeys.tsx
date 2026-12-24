@@ -46,10 +46,13 @@ const listPasskeys = () => authClient.passkey.listUserPasskeys();
  * the buttons, where one that only failed would not.
  */
 export function AccountPasskeys({
+	canAdd,
 	twoFactorOn,
 	signedInWithTwoFactors,
 	factorConfirmed,
 }: {
+	/** Whether this deployment can add a passkey: without its handle secret it only signs in. */
+	canAdd: boolean;
 	/** Whether a password here is followed by a code from an authenticator. */
 	twoFactorOn: boolean;
 	/** Whether this session was made with a passkey, or a password and a code. */
@@ -102,6 +105,7 @@ export function AccountPasskeys({
 			title="Passkeys"
 			headingRef={heading}
 			aside={
+				canAdd &&
 				canUsePasskeys &&
 				!signInFirst && (
 					<LiveButton variant="outline" size="sm" disabled={adding} onClick={add}>

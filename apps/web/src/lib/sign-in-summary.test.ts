@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { signInSummary, type WaysToSignIn } from "./sign-in-summary";
 
-const EVERYTHING = { passkeys: true, github: true };
+const EVERYTHING = { passkeys: true, addPasskeys: true, github: true };
 const NOTHING: WaysToSignIn = { password: false, authenticator: false, passkeys: 0, github: false };
 
 function statesOf(has: Partial<WaysToSignIn>, offered = EVERYTHING) {
@@ -68,7 +68,10 @@ describe("signInSummary", () => {
 		expect(leadOf({})).toBe(
 			"This account has nothing to sign in with again yet. Add a password or a passkey before you sign out.",
 		);
-		expect(leadOf({}, { passkeys: false, github: false })).toBe(
+		expect(leadOf({}, { passkeys: false, addPasskeys: false, github: false })).toBe(
+			"This account has nothing to sign in with again yet. Add a password before you sign out.",
+		); // Without the handle secret, passkeys still sign in but cannot be added: not advice to give.
+		expect(leadOf({}, { passkeys: true, addPasskeys: false, github: false })).toBe(
 			"This account has nothing to sign in with again yet. Add a password before you sign out.",
 		);
 	});
@@ -80,16 +83,18 @@ describe("signInSummary", () => {
 	});
 
 	it("has no line for what this server does not offer", () => {
-		const names = signInSummary(NOTHING, { passkeys: false, github: false }).ways.map(
-			({ name }) => name,
-		);
+		const names = signInSummary(NOTHING, {
+			passkeys: false,
+			addPasskeys: false,
+			github: false,
+		}).ways.map(({ name }) => name);
 		expect(names).toEqual(["Password", "Authenticator app"]);
 	});
 
 	// Passkeys are only on with a pinned address. One made before that was taken away signs nobody in,
 	// and saying it did would send someone to sign out with no way back.
 	it("does not count a passkey on a server that no longer offers them", () => {
-		const offered = { passkeys: false, github: true };
+		const offered = { passkeys: false, addPasskeys: false, github: true };
 		expect(leadOf({ passkeys: 2 }, offered)).toBe(
 			"This account has nothing to sign in with again yet. Add a password before you sign out.",
 		);
