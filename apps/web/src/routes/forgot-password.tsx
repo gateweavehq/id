@@ -3,10 +3,13 @@ import { type FormEvent, useState } from "react";
 import { z } from "zod";
 import { AuthPage } from "#/components/auth-page";
 import { LiveButton } from "#/components/live-button";
+import { Translated } from "#/components/translated";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { turnstileError, useTurnstile } from "#/lib/turnstile";
@@ -18,18 +21,30 @@ export const Route = createFileRoute("/forgot-password")({
 			throw redirect({ to: "/forgot-password", search: { email: search.email } });
 		}
 	},
-	loader: () => getAuthOptions(),
+	loader: async () => {
+		const [options, copy] = await Promise.all([getAuthOptions(), getLoginCopy()]);
+		return { ...options, copy };
+	},
 	component: ForgotPasswordPage,
 });
 
 function ForgotPasswordPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<ForgotPassword />
+		</Translated>
+	);
+}
+
+function ForgotPassword() {
 	const options = Route.useLoaderData();
+	const say = useSay();
 	const search = Route.useSearch();
 	const [sentTo, setSentTo] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const turnstile = useTurnstile(options.turnstileSiteKey);
-	useDocumentTitle("Reset your password");
+	useDocumentTitle(sayText(say, "Reset your password"));
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -69,12 +84,11 @@ function ForgotPasswordPage() {
 		return (
 			<AuthPage
 				title="Check your email"
-				description={
-					<>
-						If <span className="text-foreground">{sentTo}</span> has an account, we sent it a link
-						to choose a new password. The link works for one hour.
-					</>
-				}
+				description={sayWith(
+					say,
+					"If {email} has an account, we sent it a link to choose a new password. The link works for one hour.",
+					{ email: <span className="text-foreground">{sentTo}</span> },
+				)}
 			>
 				<BackToSignIn />
 			</AuthPage>
@@ -88,7 +102,7 @@ function ForgotPasswordPage() {
 		>
 			<form onSubmit={onSubmit} className="space-y-4">
 				<div className="space-y-2">
-					<Label htmlFor="email">Email</Label>
+					<Label htmlFor="email">{say("Email")}</Label>
 					<Input
 						id="email"
 						name="email"
@@ -102,11 +116,11 @@ function ForgotPasswordPage() {
 				{turnstile.element}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{say(error)}
 					</p>
 				)}
 				<LiveButton type="submit" className="w-full" disabled={pending}>
-					Send reset link
+					{say("Send reset link")}
 				</LiveButton>
 			</form>
 			<BackToSignIn />
@@ -115,10 +129,11 @@ function ForgotPasswordPage() {
 }
 
 function BackToSignIn() {
+	const say = useSay();
 	return (
 		<p className="text-center text-sm text-muted-foreground">
 			<Link to="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-				Back to sign in
+				{say("Back to sign in")}
 			</Link>
 		</p>
 	);

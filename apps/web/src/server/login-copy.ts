@@ -45,13 +45,19 @@ function preferredLocale(header: string | null): Locale {
 	return best.weight > 0 ? locale : baseLocale;
 }
 
+// A sentence with an address in it keeps `{email}` where the address goes, in each language, so
+// that the page can put it where the translation has it. See `sayWith` in `lib/say`.
+const PLACES = { email: "{email}" };
+
+type Message = (input: typeof PLACES, options: { locale: Locale }) => string;
+
 /** The page's language, and its words in it by their English. See `lib/say`. */
 export function loginCopy(acceptLanguage: string | null) {
 	const locale = preferredLocale(acceptLanguage);
 	const words: Record<string, string> = {};
 	if (locale !== baseLocale) {
-		for (const message of Object.values(m)) {
-			words[message({}, { locale: baseLocale })] = message({}, { locale });
+		for (const message of Object.values(m) as Message[]) {
+			words[message(PLACES, { locale: baseLocale })] = message(PLACES, { locale });
 		}
 	}
 	return { locale, words };

@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import en from "../messages/en.json";
+import tr from "../messages/tr.json";
 import { startId } from "./id-worker";
 
 const origin = "https://id.test";
@@ -51,6 +53,37 @@ it("renders each login request in its own language on the same Worker", async ()
 	expect(id.outbound).toEqual([]);
 });
 
+it("shows the pages a Turkish sign-in page links to in Turkish too", async () => {
+	const english = new Map(Object.entries(en).map(([key, words]) => [words, key]));
+	let ip = 100;
+	const page = async (path: string, language: string) => {
+		const response = await id.fetch(`${origin}${path}`, {
+			headers: { "cf-connecting-ip": `203.0.113.${++ip}`, "accept-language": language },
+		});
+		expect(response.status, `${path} in ${language}`).toBe(200);
+		return response.text();
+	};
+	const heading = (html: string) => html.match(/<h1\b[^>]*>([^<]*)<\/h1>/)?.[1] ?? "";
+
+	for (const path of ["/signup", "/forgot-password"]) {
+		const inEnglish = await page(path, "en-US");
+		const inTurkish = await page(path, "tr-TR");
+		const key = english.get(heading(inEnglish)) as keyof typeof tr | undefined;
+		expect(key, `${path}'s heading is a message`).toBeDefined();
+		expect(inEnglish).toMatch(/<main lang="en"/);
+		expect(inTurkish).toMatch(/<main lang="tr"/);
+		expect(heading(inTurkish)).toBe(key && tr[key]);
+	}
+	const home = await page("/", "tr");
+	expect(home).toMatch(/<main lang="tr"/);
+	expect(home).toContain(tr.home_about);
+	expect(home).toContain(`>${tr.login_submit}<`);
+	expect(await page("/", "en")).toContain(en.home_about);
+	// Legal sentences stay in English, also on a page that is not.
+	expect(home).not.toContain('<footer lang="tr"');
+	expect(id.outbound).toEqual([]);
+});
+
 it("keeps the language-specific login server function out of caches", async () => {
 	const assets = resolve(import.meta.dirname, "../dist/server/assets");
 	const resolver = readdirSync(assets).find((file) =>
@@ -72,5 +105,9 @@ it("keeps the language-specific login server function out of caches", async () =
 	});
 	expect(response.status).toBe(200);
 	expect(response.headers.get("cache-control")).toBe("private, no-store");
-	expect(await response.text()).toContain("Gateweave ID’ye giriş yapın");
+	const words = await response.text();
+	expect(words).toContain("Gateweave ID’ye giriş yapın");
+	// A sentence with an address keeps its place for it, in the order of each language.
+	expect(words).toContain(tr.reset_sent);
+	expect(words).toContain(en.reset_sent);
 });

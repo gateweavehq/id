@@ -35,11 +35,52 @@ test("the Turkish credential form signs in after hydration", async ({ page, cont
 	expect(problems).toEqual([]);
 });
 
-test("a refusal is in Turkish, and the next page is in English as before", async ({ page }) => {
+test("a refusal is in Turkish, and stays behind on the sign-up page", async ({ page }) => {
 	await page.goto("/login?error=access_denied", { waitUntil: "networkidle" });
 	await expect(page.getByRole("alert")).toHaveText("GitHub ile giriş yapmamayı seçtiniz.");
 	await page.getByRole("link", { name: "Hesap oluşturun" }).click();
-	await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-	await expect(page.getByRole("main")).not.toHaveAttribute("lang", "tr");
-	await expect(page.getByText("GitHub ile")).toHaveCount(0);
+	await expect(page.getByRole("heading", { name: "Hesabınızı oluşturun" })).toBeVisible();
+	await expect(page.getByRole("main")).toHaveAttribute("lang", "tr");
+	await expect(page.getByText("GitHub ile giriş yapmamayı")).toHaveCount(0);
+});
+
+test("signing up asks for a code in Turkish, with the address where Turkish puts it", async ({
+	page,
+	context,
+}) => {
+	await clientAddressFor(context, "203.0.113.43");
+	const problems = await watch(page);
+	const email = `turkce-${Date.now()}@example.com`;
+	await page.goto("/", { waitUntil: "networkidle" });
+	await expect(page.locator("main")).toHaveAttribute("lang", "tr");
+	await page.getByRole("link", { name: "Hesap oluşturun" }).click();
+
+	await expect(page.getByRole("heading", { name: "Hesabınızı oluşturun" })).toBeVisible();
+	await expect(page).toHaveTitle("Hesabınızı oluşturun · Gateweave ID");
+	await expect(page.locator("footer")).toHaveAttribute("lang", "en");
+	await page.getByLabel("Ad", { exact: true }).fill("Ada Lovelace");
+	await page.getByLabel("E-posta").fill(email);
+	await page.getByRole("button", { name: "Bana bir kod gönder" }).click();
+
+	await expect(page.getByRole("heading", { name: "Kodu girin" })).toBeVisible();
+	await expect(page.locator("main p").first()).toHaveText(
+		`${email} adresine bir kod gönderdik. Kod 10 dakika geçerlidir. Bu adresin zaten bir hesabı varsa, e-postada bunun yerine bu yazar ve giriş yapabilirsiniz.`,
+	);
+	await page.getByLabel("Kod", { exact: true }).fill("000000");
+	await page.getByRole("button", { name: "Hesap oluştur" }).click();
+	await expect(page.getByRole("alert")).toHaveText(
+		"Kod yanlış ya da süresi dolmuş. Kontrol edin ya da yeni bir kod isteyin.",
+	);
+	expect(problems).toEqual([]);
+});
+
+test("the reset page is in Turkish", async ({ page }) => {
+	const problems = await watch(page);
+	await page.goto("/forgot-password", { waitUntil: "networkidle" });
+	await expect(page.locator("main")).toHaveAttribute("lang", "tr");
+	await expect(page.getByRole("heading", { name: "Parolanızı sıfırlayın" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Sıfırlama bağlantısı gönder" })).toBeVisible();
+	await page.getByRole("link", { name: "Girişe dön" }).click();
+	await expect(page.getByRole("heading", { name: "Gateweave ID’ye giriş yapın" })).toBeVisible();
+	expect(problems).toEqual([]);
 });
