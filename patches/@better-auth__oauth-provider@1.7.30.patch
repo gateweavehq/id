@@ -1,8 +1,8 @@
-diff --git a/dist/authorize-BJStuGWz.mjs b/dist/authorize-BJStuGWz.mjs
-index 485ef4afdaa7dc511d1f35dbe6bfc0cd66c35011..ad538f5d691844ea584266eceec96e951156f4ce 100644
---- a/dist/authorize-BJStuGWz.mjs
-+++ b/dist/authorize-BJStuGWz.mjs
-@@ -2098,7 +2098,8 @@ async function createUserTokens(ctx, opts, params) {
+diff --git a/dist/authorize-Bke2Pai_.mjs b/dist/authorize-Bke2Pai_.mjs
+index 8bfe09d..ee63a9f 100644
+--- a/dist/authorize-Bke2Pai_.mjs
++++ b/dist/authorize-Bke2Pai_.mjs
+@@ -2160,7 +2160,8 @@ async function createUserTokens(ctx, opts, params) {
  		user,
  		scopes: effectiveScopes,
  		metadata,
@@ -12,7 +12,7 @@ index 485ef4afdaa7dc511d1f35dbe6bfc0cd66c35011..ad538f5d691844ea584266eceec96e95
  	}) : void 0;
  	const refreshResources = grantIssuance.refreshResources;
  	const confirmation = params.confirmation ?? await resolveDpopTokenBinding(ctx, opts, {
-@@ -2856,6 +2857,8 @@ const BACKCHANNEL_LOGOUT_EVENT_URI = "http://schemas.openid.net/event/backchanne
+@@ -2903,6 +2904,8 @@ const BACKCHANNEL_LOGOUT_EVENT_URI = "http://schemas.openid.net/event/backchanne
  const LOGOUT_TOKEN_JWT_TYP = "logout+jwt";
  const LOGOUT_TOKEN_LIFETIME_SECONDS = 120;
  const BACKCHANNEL_DISPATCH_TIMEOUT_MS = 5e3;
@@ -21,7 +21,7 @@ index 485ef4afdaa7dc511d1f35dbe6bfc0cd66c35011..ad538f5d691844ea584266eceec96e95
  /**
  * Signs a Back-Channel Logout Token per OIDC Back-Channel Logout 1.0 §2.4.
  *
-@@ -2937,6 +2940,7 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
+@@ -2985,6 +2988,7 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
  			accessTokenIds: accessToRevokeIds,
  			refreshTokenIds: refreshToRevokeIds,
  			sessionId,
@@ -29,7 +29,7 @@ index 485ef4afdaa7dc511d1f35dbe6bfc0cd66c35011..ad538f5d691844ea584266eceec96e95
  			targets: (await Promise.all(eligibleClients.map(async (client) => {
  				try {
  					return {
-@@ -3013,17 +3017,31 @@ async function deliverBackchannelLogoutTokens(ctx, plan) {
+@@ -3061,17 +3065,31 @@ async function deliverBackchannelLogoutTokens(ctx, plan) {
  				exp,
  				jti
  			});
@@ -41,7 +41,7 @@ index 485ef4afdaa7dc511d1f35dbe6bfc0cd66c35011..ad538f5d691844ea584266eceec96e95
 -				},
 -				body: new URLSearchParams({ logout_token: token }),
 -				signal: AbortSignal.timeout(BACKCHANNEL_DISPATCH_TIMEOUT_MS),
--				redirect: "error"
+-				redirect: "manual"
 +			for (let attempt = 1; attempt <= BACKCHANNEL_DISPATCH_ATTEMPTS; attempt++) {
 +				if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, BACKCHANNEL_DISPATCH_RETRY_DELAY_MS));
 +				try {
