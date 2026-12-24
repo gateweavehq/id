@@ -13,6 +13,7 @@ import {
 	firstUseOfCode,
 } from "../rate-limit";
 import { createAuth } from "./config";
+import { hasPasskeyHandleSecret } from "./user-handle";
 
 export const db = createDb(env.DB);
 
@@ -96,6 +97,13 @@ export const oidcEnabled = Boolean(oidc);
 export const machineClientsEnabled = Boolean(oidc?.machineClients);
 
 export const passkeysEnabled = Boolean(baseURL);
+
+/**
+ * Adding a passkey, or confirming with one, needs the handle secret too. Signing in with a passkey
+ * made before the secret existed does not, so a deployment without it still signs those people in.
+ */
+export const passkeyRegistrationEnabled =
+	passkeysEnabled && hasPasskeyHandleSecret(env.PASSKEY_HANDLE_SECRET);
 
 export const githubEnabled = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
 
