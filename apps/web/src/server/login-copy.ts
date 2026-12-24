@@ -1,10 +1,4 @@
-import {
-	login_email,
-	login_forgot_password,
-	login_heading,
-	login_password,
-	login_submit,
-} from "#/paraglide/messages.js";
+import { m } from "#/paraglide/messages.js";
 import { baseLocale, type Locale, locales, toLocale } from "#/paraglide/runtime.js";
 
 type LanguagePreference = { weight: number; order: number };
@@ -51,15 +45,14 @@ function preferredLocale(header: string | null): Locale {
 	return best.weight > 0 ? locale : baseLocale;
 }
 
+/** The page's language, and its words in it by their English. See `lib/say`. */
 export function loginCopy(acceptLanguage: string | null) {
 	const locale = preferredLocale(acceptLanguage);
-	const options = { locale };
-	return {
-		locale,
-		heading: login_heading({}, options),
-		email: login_email({}, options),
-		password: login_password({}, options),
-		forgotPassword: login_forgot_password({}, options),
-		submit: login_submit({}, options),
-	};
+	const words: Record<string, string> = {};
+	if (locale !== baseLocale) {
+		for (const message of Object.values(m)) {
+			words[message({}, { locale: baseLocale })] = message({}, { locale });
+		}
+	}
+	return { locale, words };
 }

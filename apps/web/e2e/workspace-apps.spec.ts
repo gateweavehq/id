@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
+import { expect, type Page, test } from "./base";
 import { APP } from "./fixtures";
 import { clientAddressFor, linkSentSince, watch } from "./helpers";
 import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
