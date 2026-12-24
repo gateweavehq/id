@@ -7,6 +7,68 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.18.0] - 2026-12-24
+
+A session that signed in with one factor can confirm a second factor it already has without signing in
+again, and new passkeys carry a handle ID can check. The sign-in page speaks Turkish to browsers that
+ask for it. Reset links and sign-up codes keep a quota of their own, so other email to an address can't
+crowd them out, and the home page no longer offers a sign-up that takes accounts by invitation. One
+migration, which a deploy applies: a nullable column on `session`.
+
+### Added
+
+- **Confirm a second factor in place.** On the account page, a session that showed one factor can
+  confirm a passkey or an authenticator code the account already has. For ten minutes, that stands in
+  for a fresh sign-in when adding or removing a passkey. It never signs anybody in, never creates or
+  replaces a session, and never satisfies a workspace's two-factor rule or an app's sign-in.
+  ([#180](https://github.com/gateweavehq/id/pull/180))
+- **The sign-in page in Turkish.** `/login` picks English or Turkish from the browser's language
+  preferences, for its first view and after it loads. This is a pilot of five labels, waiting for a
+  native speaker's review. ([#174](https://github.com/gateweavehq/id/pull/174))
+
+### Changed
+
+- **New passkeys use a verifiable handle.** Registration gives the authenticator a handle derived from
+  `PASSKEY_HANDLE_SECRET`, which in-place confirmation checks. Passkeys made before keep signing in;
+  confirming in place with one is refused, so their owners sign in again or use their authenticator
+  code. ([#182](https://github.com/gateweavehq/id/pull/182))
+- **"Add a passkey" needs `PASSKEY_HANDLE_SECRET`.** Without it, the account page offers no way to add
+  a passkey and the sign-in summary does not mention one. Signing in with an existing passkey still
+  works. ([#200](https://github.com/gateweavehq/id/pull/200))
+- **Dependencies are updated:**
+  - `@simplewebauthn/server` 14.2.0;
+  - Better Auth and its passkey plugin 1.7.30;
+  - radix-ui 1.8.4, Paraglide 3.5.0, Vite 8.4.2, Wrangler 4.172.1 and Miniflare;
+  - pnpm 12.28.0.
+
+  A frozen install refuses any dependency version less than 14 days old.
+  ([#187](https://github.com/gateweavehq/id/pull/187), [#199](https://github.com/gateweavehq/id/pull/199),
+  [#198](https://github.com/gateweavehq/id/pull/198), [#197](https://github.com/gateweavehq/id/pull/197),
+  [#192](https://github.com/gateweavehq/id/pull/192), [#193](https://github.com/gateweavehq/id/pull/193))
+
+### Fixed
+
+- **A reset link or sign-up code arrives however much other email an address got.** All email to one
+  address shared a cap of 5 an hour and 10 a day. Anyone who tried to sign up with an address that has
+  an account sent its owner a notice, used up that cap, and the owner's next reset link was dropped.
+  Reset links and sign-up codes now count against a cap of their own.
+  ([#201](https://github.com/gateweavehq/id/pull/201))
+- **The home page follows the sign-up setting.** On a server that takes accounts by invitation, it says
+  so and offers "Ask for access" when `SIGN_UP_REQUEST_URL` is set, in place of "Create an account".
+  ([#202](https://github.com/gateweavehq/id/pull/202))
+- **A freshness age of zero means freshness is off everywhere.** Setting a password and the workspace
+  gates read zero the other way round, and refused every session.
+  ([#184](https://github.com/gateweavehq/id/pull/184))
+
+### If you run your own
+
+- **Migration 0023** adds `session.factor_confirmed_at`, a nullable column. `pnpm run deploy` applies it.
+- **Set `PASSKEY_HANDLE_SECRET`** (at least 32 random bytes, base64url, kept in your password manager)
+  with `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`. Without it, nobody can add a passkey. Changing
+  it later leaves passkeys signing in, but they must be added again to confirm in place. See
+  [docs/self-hosting.md](https://github.com/gateweavehq/id/blob/main/docs/self-hosting.md).
+- Run `pnpm install` first, for the new dependency versions.
+
 ## [0.17.1] - 2026-12-09
 
 Returning visitors reuse ID's files from their browser cache instead of checking for them again on
