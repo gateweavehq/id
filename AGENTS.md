@@ -44,7 +44,7 @@ from the repository root, where the build leaves its pointer next to `wrangler.j
 
 Requirements: Node.js 24 (see `.node-version`; 22+ works) and Bun 1.5.0 (`packageManager` in
 `package.json`). Bun installs and runs the scripts; Wrangler, Vite and the Worker tests still run
-on Node. Run from the repository root unless noted.
+on Node. Wrangler does not support Bun's runtime. Run from the repository root unless noted.
 
 | Command                    | Purpose                                                                                  |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
@@ -143,8 +143,11 @@ them, check whether the others have the same bug, especially in auth and rate li
   `apps/web/src/server/db/auth-schema.ts` (`bun run --cwd apps/web auth:schema`), and
   everything under `apps/web/migrations/`.
 - Dependencies are pinned to exact versions. Shared ones go in the `catalog:` under
-  `workspaces` in the root `package.json`. `bunfig.toml` refuses a version younger than 14 days,
-  and only `esbuild`, `sharp` and `workerd` may run install scripts (`trustedDependencies`). `drizzle-orm` stays on 0.45 while 1.0 is a release candidate.
+  `workspaces` in the root `package.json`. `bunfig.toml` refuses a version younger than 14 days
+  when Bun resolves a new one. A frozen install, in CI too, takes what `bun.lock` already holds, so
+  look at the newly locked versions when you review a pull request. Only `esbuild`,
+  `sharp` and `workerd` may run install scripts (`trustedDependencies`).
+  `drizzle-orm` stays on 0.45 while 1.0 is a release candidate.
   Moving later is its own change: Wrangler reads 1.0's folder per migration through
   `migrations_pattern`, but the names each D1 has recorded and the tests' migration loader would
   have to follow.
