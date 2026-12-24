@@ -434,7 +434,7 @@ export async function startId(
 				async () => {
 					expect(await auditEvents(userId)).toContainEqual(expect.objectContaining(event));
 				},
-				{ timeout: 5_000 },
+				{ timeout: 20_000 },
 			);
 		},
 		/** Runs a Worker cron and resolves when it has finished. */

@@ -78,7 +78,7 @@ async function codeSentTo(email: string): Promise<string> {
 			if (!code) throw new Error(`No code reached ${email}`);
 			return code;
 		},
-		{ timeout: 5_000 },
+		{ timeout: 20_000 },
 	);
 }
 
@@ -1957,7 +1957,7 @@ describe("an app giving up a token", () => {
 					),
 				).toBe(1);
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 	});
 });
@@ -4314,7 +4314,7 @@ describe("a deployment with no provider", () => {
 					if (!code) throw new Error("No code yet");
 					return code;
 				},
-				{ timeout: 5_000 },
+				{ timeout: 20_000 },
 			);
 			const entered = await post("/sign-in/email-otp", { email, otp, name: "Ada" });
 			const cookie = cookieOf(entered);

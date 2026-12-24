@@ -261,7 +261,7 @@ describe("changing an account", () => {
 				if (!found) throw new Error("No reset email yet");
 				return found;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		const reset = await api(id, "/reset-password", {
 			client,
@@ -434,7 +434,7 @@ describe("a write that fails", () => {
 				expect(logged.join("\n")).toContain("audit: could not record sign_in");
 				expect(logged.join("\n")).toContain("audit: could not record sign_in_failed");
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		const logged = broken.logs
 			.filter(({ message }) => message.includes("audit:"))

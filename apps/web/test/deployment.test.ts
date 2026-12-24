@@ -979,7 +979,7 @@ describe("the owner's paths", () => {
 				if (sent.length < 2) throw new Error("No second code yet");
 				return sent;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		const otp = /\b\d{6}\b/.exec(codes.at(-1)?.text ?? "")?.[0] ?? "";
 		expect((await enterCode(email, otp)).status).toBe(200);

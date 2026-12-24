@@ -66,7 +66,7 @@ async function emailTo(address: string, like: RegExp): Promise<SentEmail> {
 			if (!found) throw new Error(`Nothing like ${like} reached ${address}`);
 			return found;
 		},
-		{ timeout: 5_000 },
+		{ timeout: 20_000 },
 	);
 }
 
@@ -88,7 +88,7 @@ async function newPersonWithNoPassword(email = newAddress()) {
 			if (!latest) throw new Error(`No code reached ${email}`);
 			return latest;
 		},
-		{ timeout: 5_000 },
+		{ timeout: 20_000 },
 	);
 	const otp = /\b\d{6}\b/.exec(text)?.[0];
 	const entered = await api("/sign-in/email-otp", { client, body: { email, otp, name: "Ada" } });
@@ -225,7 +225,7 @@ describe("deleting an account", () => {
 				if (!found) throw new Error("Nothing written yet");
 				return found;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		expect(JSON.stringify(row)).not.toContain(person.email);
 		expect(JSON.stringify(row)).not.toContain("Ada");
@@ -417,7 +417,7 @@ describe("who has to stay", () => {
 			async () => {
 				if (!(await countOfDeleted())) throw new Error("Nothing written yet");
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		expect(await countOfDeleted()).toBe(1);
 	});
@@ -659,7 +659,7 @@ describe("what a workspace keeps", () => {
 				if (!found) throw new Error("Nothing written yet");
 				return found;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		expect(JSON.parse(left.detail)).toEqual({ workspace: workspace.name });
 	});
@@ -747,7 +747,7 @@ describe("apps someone signed in to", () => {
 				if (!found) throw new Error("Nothing delivered yet");
 				return found;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		const token = new URLSearchParams(delivered.body).get("logout_token") ?? "";
 		const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());

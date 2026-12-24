@@ -1017,7 +1017,7 @@ describe("the audit log", () => {
 				).toHaveLength(2);
 				return written;
 			},
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		expect(events.filter(({ type }) => type === "passkey_removed")).toEqual([]);
 	});

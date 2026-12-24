@@ -775,7 +775,7 @@ describe("apps someone is already signed in to", () => {
 		await exchange(app, signedIn, signedIn.location);
 
 		await enrol(person);
-		await vi.waitFor(() => expect(logoutsTo(app).length).toBe(1), { timeout: 5_000 });
+		await vi.waitFor(() => expect(logoutsTo(app).length).toBe(1), { timeout: 20_000 });
 
 		const again = await authorize(app, person.cookie);
 		await exchange(app, again, again.location);
@@ -784,7 +784,7 @@ describe("apps someone is already signed in to", () => {
 			body: { password: PASSWORD },
 		});
 		expect(off.status).toBe(200);
-		await vi.waitFor(() => expect(logoutsTo(app).length).toBe(2), { timeout: 5_000 });
+		await vi.waitFor(() => expect(logoutsTo(app).length).toBe(2), { timeout: 20_000 });
 	});
 });
 

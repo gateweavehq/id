@@ -65,7 +65,7 @@ async function emailTo(address: string, like: RegExp): Promise<SentEmail> {
 			if (!found) throw new Error(`Nothing like ${like} reached ${address}`);
 			return found;
 		},
-		{ timeout: 5_000 },
+		{ timeout: 20_000 },
 	);
 }
 

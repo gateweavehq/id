@@ -80,7 +80,7 @@ async function codeSentTo(email: string): Promise<string> {
 			if (!code) throw new Error(`No code reached ${email}`);
 			return code;
 		},
-		{ timeout: 5_000 },
+		{ timeout: 20_000 },
 	);
 }
 

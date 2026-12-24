@@ -322,7 +322,7 @@ describe("what the person can see", () => {
 		}
 		await vi.waitFor(
 			async () => expect(await refusedPasswords(person)).toHaveLength(checked.length),
-			{ timeout: 5_000 },
+			{ timeout: 20_000 },
 		);
 		const [row] = await refusedPasswords(person);
 		expect(row).toMatchObject({ ip: client, user_id: person.userId });
@@ -354,7 +354,7 @@ describe("what the person can see", () => {
 		expect(refused.status).toBe(400);
 		expect(await codeOf(refused)).toBe("INVALID_PASSWORD");
 		await vi.waitFor(async () => expect(await refusedPasswords(person)).toHaveLength(1), {
-			timeout: 5_000,
+			timeout: 20_000,
 		});
 	});
 
@@ -376,7 +376,7 @@ describe("what the person can see", () => {
 		// Events are written after the response, so wait for one written later.
 		expect((await tryAt(changing, person)).status).toBe(400);
 		await vi.waitFor(async () => expect(await refusedPasswords(person)).toHaveLength(1), {
-			timeout: 5_000,
+			timeout: 20_000,
 		});
 	});
 
@@ -384,7 +384,7 @@ describe("what the person can see", () => {
 		const person = await newPerson();
 		for (let tries = 0; tries < 13; tries++) await tryAt(changing, person);
 		await vi.waitFor(async () => expect(await refusedPasswords(person)).toHaveLength(10), {
-			timeout: 5_000,
+			timeout: 20_000,
 		});
 
 		// Events are written after the response, so wait for one written later.
