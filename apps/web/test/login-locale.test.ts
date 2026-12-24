@@ -43,9 +43,8 @@ it("renders each login request in its own language on the same Worker", async ()
 			expect(response.status, header ?? "missing Accept-Language").toBe(200);
 			const html = await response.text();
 			const heading = locale === "tr" ? "Gateweave ID’ye giriş yapın" : "Sign in to Gateweave ID";
-			const title = html.match(/<h1\b([^>]*)>([^<]*)<\/h1>/);
-			expect(title?.[1]).toContain(`lang="${locale}"`);
-			expect(title?.[2]).toBe(heading);
+			expect(html).toMatch(new RegExp(`<main lang="${locale}"`));
+			expect(html.match(/<h1\b[^>]*>([^<]*)<\/h1>/)?.[1]).toBe(heading);
 			expect(html).toContain('<html lang="en"');
 		}),
 	);

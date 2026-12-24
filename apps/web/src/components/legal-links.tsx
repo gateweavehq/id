@@ -19,7 +19,8 @@ export function LegalLinks({ links, agreeing }: { links: Links | undefined; agre
 	const entries = legalEntries(links);
 	if (entries.length === 0) return null;
 	return (
-		<footer className="space-y-1 text-center text-xs text-muted-foreground">
+		// In English everywhere, also on a page that is not.
+		<footer lang="en" className="space-y-1 text-center text-xs text-muted-foreground">
 			{agreeing && links?.terms && (
 				<p>
 					By continuing, you agree to the{" "}
