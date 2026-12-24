@@ -27,7 +27,7 @@
 		"auth:schema": "bunx auth@1.7.16 generate --config src/server/auth/cli.ts --output src/server/db/auth-schema.ts --yes"
 	},
 	"dependencies": {
-		"@better-auth/oauth-provider": "1.7.25",
+		"@better-auth/oauth-provider": "1.7.30",
 		"@better-auth/passkey": "1.7.30",
 		"@fontsource-variable/inter": "5.3.1",
 		"@simplewebauthn/browser": "13.3.0",
