@@ -17,6 +17,8 @@ it("adds only the optional settings that .dev.vars sets", () => {
 	]);
 });
 
+// Importing Wrangler takes most of this test: 1 to 3 seconds in a full run, and past Vitest's 5-second
+// default on a slow first run after an install (seen on Windows, AGT-341).
 it("keeps the committed .env.schema in step with every list a setting lives in", async () => {
 	const { fileURLToPath } = await import("node:url");
 	const { unstable_readConfig } = await import("wrangler");
@@ -77,4 +79,4 @@ it("keeps the committed .env.schema in step with every list a setting lives in",
 		(m) => m[1],
 	);
 	expect(testOnly).toEqual(["ANSWER_FLOOR_MS"]);
-});
+}, 20_000);
