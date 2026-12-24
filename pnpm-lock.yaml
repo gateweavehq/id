@@ -285,8 +285,8 @@ importers:
         specifier: 1.72.1
         version: 1.72.1(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))(workerd@1.20261207.1)(wrangler@4.172.1(@types/node@26.6.11)(vitest@5.1.2(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))))
       '@inlang/paraglide-js':
-        specifier: 3.5.0
-        version: 3.5.0(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))
+        specifier: 3.5.1
+        version: 3.5.1(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))
       '@inlang/plugin-message-format':
         specifier: 4.6.4
         version: 4.6.4
@@ -1267,8 +1267,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@inlang/paraglide-js@3.5.0':
-    resolution: {integrity: sha512-/Fu9qVrlUWBnN8l0IRqXJ+rlay8/KsL5sDkLTiM0rMhKW+HgFPaumDZUNwiC3UrHN6KoGoALFa3wlRYr99Wt1g==}
+  '@inlang/paraglide-js@3.5.1':
+    resolution: {integrity: sha512-zm5ybmb7LFY1K/6LwP4ePJ0BX0zrNH7+xqT4pv+Qsw1KE/IrMKoqLXl8K9YN3qQunD+wRXM+08nAWDjHfQ7ozw==}
     hasBin: true
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
@@ -1284,10 +1284,6 @@ packages:
 
   '@inlang/recommend-sherlock@0.2.2':
     resolution: {integrity: sha512-HKhzE++z+G9ZhiQGChxIB7XJMdVhS93iyNSHWQeMdKrKxqfkLXXQXIV15xB11IvH7qeB00Cca+wtPmFIRwlsrA==}
-
-  '@inlang/sdk@4.3.1':
-    resolution: {integrity: sha512-l44ZFnTrPXUbrjBKwuFdXtjhm15LarlvDtWG7sHaCkgiAT7Mx3IPbwgPtD+ULFg05nRTbRrfMPyg9UuKbPW11Q==}
-    engines: {node: '>=20.0.0'}
 
   '@inlang/sdk@4.3.2':
     resolution: {integrity: sha512-ejqbb5u6ELbkVeWvPZVgpsfNfr+O+zfCGAUE2HRKNg/k7Hmc0FV1KCLWYQliyYoRZ63eafmQvOPqw6Z2izdr8g==}
@@ -4839,10 +4835,10 @@ snapshots:
   '@img/sharp-win32-x64@0.35.5':
     optional: true
 
-  '@inlang/paraglide-js@3.5.0(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))':
+  '@inlang/paraglide-js@3.5.1(typescript@7.0.2)(vite@8.4.2(@types/node@26.6.11)(jiti@2.7.0)(tsx@4.23.15))':
     dependencies:
       '@inlang/recommend-sherlock': 0.2.2
-      '@inlang/sdk': 4.3.1
+      '@inlang/sdk': 4.3.2
       commander: 11.1.0
       consola: 3.4.0
       dotenv: 16.6.1
@@ -4866,13 +4862,6 @@ snapshots:
   '@inlang/recommend-sherlock@0.2.2':
     dependencies:
       comment-json: 4.6.2
-
-  '@inlang/sdk@4.3.1':
-    dependencies:
-      '@lix-js/sdk': 0.20.1
-      '@sinclair/typebox': 0.31.30
-      kysely: 0.28.20
-      uuid: 14.0.3
 
   '@inlang/sdk@4.3.2':
     dependencies:
