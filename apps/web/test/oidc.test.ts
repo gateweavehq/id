@@ -16,7 +16,7 @@ const SCOPE = "openid profile email offline_access";
 function storedResetIdentifier(token: string) {
 	const identifier = `reset-password:${token}`;
 	const hash = createHash("sha256").update(identifier).digest("base64url");
-	return `reset-password:${hash}`;
+	return `reset-password-sha256:${hash}`;
 }
 
 let id: Awaited<ReturnType<typeof startId>>;

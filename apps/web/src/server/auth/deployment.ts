@@ -64,6 +64,12 @@ const PASSWORD_LINK_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 /** Where Better Auth's `/reset-password` looks for what it was given. */
 export const RESET_IDENTIFIER = "reset-password:";
+/**
+ * Where a reset row is kept. Better Auth also looks a token up under its plain identifier,
+ * `reset-password:<token>`, so a row kept under that prefix could be reached by sending what follows
+ * it as the token. Nothing a caller sends is looked up under this one.
+ */
+export const RESET_STORED_PREFIX = "reset-password-sha256:";
 
 /** What the page that makes accounts has to tell someone. */
 export type SignUpState = "open" | "by-invitation" | "unclaimed";
@@ -184,11 +190,12 @@ function hashOf(token: string) {
 }
 
 /**
- * Reset rows keep their non-secret prefix, so asking again can take the person's earlier link
- * away. What a reader cannot reverse is the identifier of the token itself.
+ * Reset rows keep a non-secret prefix, so asking again can take the person's earlier link away.
+ * What a reader cannot reverse is the identifier of the token itself, and what they read is no
+ * token: it is kept under a prefix no token is looked up under (`RESET_STORED_PREFIX`).
  */
 export async function resetIdentifierForStorage(identifier: string): Promise<string> {
-	return `${RESET_IDENTIFIER}${hashOf(identifier)}`;
+	return `${RESET_STORED_PREFIX}${hashOf(identifier)}`;
 }
 
 async function invitationFor(db: Database, token: string) {
@@ -555,7 +562,7 @@ export function deploymentPlugin({
 							.delete(verification)
 							.where(
 								and(
-									like(verification.identifier, `${RESET_IDENTIFIER}%`),
+									like(verification.identifier, `${RESET_STORED_PREFIX}%`),
 									eq(verification.value, person.user.id),
 								),
 							),
