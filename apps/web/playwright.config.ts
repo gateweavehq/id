@@ -13,7 +13,9 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
-	workers: process.env.CI ? 2 : undefined,
+	// GitHub's runners for a public repository have four cores, and Playwright would use half of them.
+	// Each test makes its own people, so four at once share nothing but the server.
+	workers: process.env.CI ? 4 : undefined,
 	reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
 	use: {
 		baseURL: `http://localhost:${PORT}`,

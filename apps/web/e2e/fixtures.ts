@@ -21,8 +21,9 @@ export const APP = {
 export const SLOW_STATE = "take-your-time-";
 
 /**
- * And with this, twenty seconds: longer than a sign-in page waits before it asks whether anything came
- * of the attempt that left it (`GIVE_BACK_AFTER` in `lib/sign-in-latch`).
+ * And with this, six seconds: longer than a test takes to move a sign-in page's clock past the time it
+ * waits before it asks whether anything came of the attempt that left it (`GIVE_BACK_AFTER` in
+ * `lib/sign-in-latch`), and for the page to ask.
  */
 export const VERY_SLOW_STATE = "take-all-day-";
 
