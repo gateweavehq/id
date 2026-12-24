@@ -73,7 +73,7 @@ describe("production secret preflight", () => {
 		const [staging, production] = workflow.split("  production:\n");
 		expect(staging).not.toContain("check-cloud-secrets.mjs");
 		expect(production).toMatch(
-			/- run: pnpm install --frozen-lockfile\n\s+- name: Check production secrets\n\s+run: node apps\/web\/scripts\/check-cloud-secrets\.mjs[\s\S]*?- name: Deploy/,
+			/- run: bun install --frozen-lockfile\n\s+- name: Check production secrets\n\s+run: node apps\/web\/scripts\/check-cloud-secrets\.mjs[\s\S]*?- name: Deploy/,
 		);
 	});
 });

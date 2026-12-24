@@ -1,4 +1,4 @@
-# The OpenID Foundation's conformance suite, which `pnpm test:conformance` runs against a local build
+# The OpenID Foundation's conformance suite, which `bun run test:conformance` runs against a local build
 # of ID. The images are theirs and only run here, for the length of a run. Nothing is kept: Mongo holds
 # the suite's throwaway tokens in memory. See docs/conformance.md.
 name: gateweave-id-conformance

@@ -3,7 +3,7 @@
 // passkey cannot replace it with their password or GitHub alone: that is what keeps whoever holds
 // only one of those from doing the same. Whoever runs this has to be sure who is asking first.
 //
-//   pnpm --filter @gateweave/id-web passkeys:remove --email someone@example.com --env cloud
+//   bun run --cwd apps/web passkeys:remove --email someone@example.com --env cloud
 //
 // Without --env it uses the top-level environment. With --local it uses the local dev database.
 import { execFileSync } from "node:child_process";

@@ -12,8 +12,8 @@ on:
       - "apps/web/e2e/server.mjs"
       - "apps/web/src/**"
       - "patches/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
+      - "bun.lock"
+      - "bunfig.toml"
   push:
     branches: [main]
     paths:
@@ -22,8 +22,8 @@ on:
       - "apps/web/e2e/server.mjs"
       - "apps/web/src/**"
       - "patches/**"
-      - "pnpm-lock.yaml"
-      - "pnpm-workspace.yaml"
+      - "bun.lock"
+      - "bunfig.toml"
   schedule:
     - cron: "41 4 * * 1"
   workflow_dispatch:
@@ -41,16 +41,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.5.0"
+      - run: bun install --frozen-lockfile
       - name: Install Chromium
-        run: pnpm --filter @gateweave/id-web exec playwright install --with-deps chromium
+        run: bun run --cwd apps/web playwright install --with-deps chromium
       - name: Run the suite
-        run: pnpm test:conformance
+        run: bun run test:conformance
       - name: Upload what it saw
         if: failure()
         uses: actions/upload-artifact@v7

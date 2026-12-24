@@ -20,7 +20,7 @@ export default defineConfig(({ command }) => ({
 			// At the repository root, for the "Deploy to Cloudflare" button (see wrangler.jsonc).
 			configPath: "../../wrangler.jsonc",
 			viteEnvironment: { name: "ssr" },
-			// The browser tests keep their data apart from `pnpm dev` (see e2e/server.mjs).
+			// The browser tests keep their data apart from `bun run dev` (see e2e/server.mjs).
 			persistState: process.env.ID_STATE_DIR ? { path: process.env.ID_STATE_DIR } : true,
 			config: (config) => {
 				// The browser tests' build has email on, because signing up takes a code (see
