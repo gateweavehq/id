@@ -3,6 +3,7 @@ import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { REQUEST_NOT_SENT } from "#/lib/request-failure";
+import { useSay } from "#/lib/say";
 
 export interface NewAccount {
 	name: string;
@@ -25,6 +26,7 @@ export function NewAccountForm({
 }) {
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
+	const say = useSay();
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -55,17 +57,17 @@ export function NewAccountForm({
 	return (
 		<form onSubmit={onSubmit} className="space-y-4">
 			<div className="space-y-2">
-				<Label htmlFor="name">Name</Label>
+				<Label htmlFor="name">{say("Name")}</Label>
 				<Input id="name" name="name" autoComplete="name" maxLength={100} required />
 			</div>
 			{askAddress && (
 				<div className="space-y-2">
-					<Label htmlFor="email">Email</Label>
+					<Label htmlFor="email">{say("Email")}</Label>
 					<Input id="email" name="email" type="email" autoComplete="email" required />
 				</div>
 			)}
 			<div className="space-y-2">
-				<Label htmlFor="password">Password</Label>
+				<Label htmlFor="password">{say("Password")}</Label>
 				<Input
 					id="password"
 					name="password"
@@ -76,7 +78,7 @@ export function NewAccountForm({
 				/>
 			</div>
 			<div className="space-y-2">
-				<Label htmlFor="confirm">Repeat it</Label>
+				<Label htmlFor="confirm">{say("Repeat it")}</Label>
 				<Input
 					id="confirm"
 					name="confirm"
@@ -88,11 +90,11 @@ export function NewAccountForm({
 			</div>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 			<LiveButton type="submit" className="w-full" disabled={pending}>
-				{action}
+				{say(action)}
 			</LiveButton>
 		</form>
 	);

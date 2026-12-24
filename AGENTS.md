@@ -185,7 +185,9 @@ them, check whether the others have the same bug, especially in auth and rate li
   seeds what tests cannot make themselves (`e2e/fixtures.ts`), and answers for the app they play on
   the next port, because `page.route` does not see where a redirect leads. It also answers for
   Turnstile's Siteverify, which the build asks in place of Cloudflare, so a sign-in never waits on a
-  service outside the machine: it passes only Cloudflare's published always-pass secret. That app takes a few
+  service outside the machine: it passes only Cloudflare's published always-pass secret. The widget's
+  script is answered in the browser by the `test` of `e2e/base.ts`, so import `test` from there and not
+  from Playwright; only `policy.spec.ts` loads the real one. The app takes a few
   seconds over a request whose `state` begins with `SLOW_STATE`, for tests of what a page does
   while the browser is leaving it; Chromium answers no `page.evaluate` or locator for that long,
   so such a test looks at requests instead. Sign-up codes land in local files that name the address

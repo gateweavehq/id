@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { AskForAccess } from "#/components/ask-for-access";
 import { failureMessage } from "#/components/expired-link";
@@ -15,6 +15,7 @@ import { authClient } from "#/lib/auth-client";
 import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, owesACode } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { SayProvider, sayIn, useSay } from "#/lib/say";
 import { getAccessRequestUrl, getAuthOptions, getSession } from "#/lib/session";
 import { takeWhenReady, useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { requestRefusal, signInRefusal } from "#/lib/sign-in-refusal";
@@ -49,12 +50,23 @@ export const Route = createFileRoute("/login")({
 		]);
 		return { ...options, accessUrl, copy };
 	},
-	component: SignInForm,
+	component: SignInPage,
 });
+
+function SignInPage() {
+	const { words } = Route.useLoaderData().copy;
+	const say = useMemo(() => sayIn(words), [words]);
+	return (
+		<SayProvider value={say}>
+			<SignInForm />
+		</SayProvider>
+	);
+}
 
 function SignInForm() {
 	const options = Route.useLoaderData();
 	const { copy } = options;
+	const say = useSay();
 	const search = Route.useSearch();
 	const next = safeRedirect(search.redirect) ?? "/account";
 	const router = useRouter();
@@ -129,17 +141,15 @@ function SignInForm() {
 	}
 
 	return (
-		<main className="flex min-h-svh items-center justify-center p-6">
+		<main lang={copy.locale} className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-sm space-y-6">
 				<div className="space-y-1.5 text-center">
-					<h1 lang={copy.locale} className="text-xl font-semibold tracking-tight">
-						{copy.heading}
-					</h1>
+					<h1 className="text-xl font-semibold tracking-tight">{say("Sign in to Gateweave ID")}</h1>
 				</div>
 
 				{refusal && (
 					<p role="alert" className="text-sm text-destructive">
-						{refusal}
+						{say(refusal)}
 					</p>
 				)}
 
@@ -155,9 +165,7 @@ function SignInForm() {
 
 				<form onSubmit={onSubmit} className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="email" lang={copy.locale}>
-							{copy.email}
-						</Label>
+						<Label htmlFor="email">{say("Email")}</Label>
 						<Input
 							id="email"
 							name="email"
@@ -172,17 +180,14 @@ function SignInForm() {
 					</div>
 					<div className="space-y-2">
 						<div className="flex items-baseline justify-between">
-							<Label htmlFor="password" lang={copy.locale}>
-								{copy.password}
-							</Label>
+							<Label htmlFor="password">{say("Password")}</Label>
 							{options.email && (
 								<Link
 									to="/forgot-password"
 									search={{ email: search.email }}
-									lang={copy.locale}
 									className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 								>
-									{copy.forgotPassword}
+									{say("Forgot password?")}
 								</Link>
 							)}
 						</div>
@@ -197,22 +202,17 @@ function SignInForm() {
 					{turnstile.element}
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{error}
+							{say(error)}
 						</p>
 					)}
-					<LiveButton
-						type="submit"
-						lang={copy.locale}
-						className="w-full"
-						disabled={busy || waiting}
-					>
-						{copy.submit}
+					<LiveButton type="submit" className="w-full" disabled={busy || waiting}>
+						{say("Sign in")}
 					</LiveButton>
 					<SignInProgress latch={latch} />
 				</form>
 
 				<p className="text-center text-sm text-muted-foreground">
-					New to Gateweave ID?{" "}
+					{say("New to Gateweave ID?")}{" "}
 					<Link
 						to="/signup"
 						search={{
@@ -223,7 +223,7 @@ function SignInForm() {
 						}}
 						className="font-medium text-foreground underline-offset-4 hover:underline"
 					>
-						Create an account
+						{say("Create an account")}
 					</Link>
 				</p>
 
