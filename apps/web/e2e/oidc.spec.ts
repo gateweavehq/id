@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
+import { GIVE_BACK_AFTER, STILL_HERE_AFTER } from "../src/lib/sign-in-latch";
 import {
 	addAuthenticator,
 	addPasskey,
@@ -182,6 +183,8 @@ test("someone who stopped the browser on its way to the app is told, and can loa
 	page,
 }) => {
 	const problems = await watch(page);
+	// The page's own timers run on a clock the test moves on, so its waits pass at once.
+	await page.clock.install();
 	// An answer with no page in it leaves the browser where it was, as pressing Stop does.
 	await page.route(`${APP.redirectUri}*`, (route) => route.fulfill({ status: 204 }));
 	await goToSignIn(page);
@@ -192,11 +195,14 @@ test("someone who stopped the browser on its way to the app is told, and can loa
 	);
 
 	await expect(progress).toHaveText("Taking you there…");
+	await page.clock.fastForward(STILL_HERE_AFTER);
 	await expect(progress).toContainText("Still here? Reload the page to try again.");
 	// They are signed in and the app may have its code, so another sign-in from this page would be
 	// the second for one request. It stays taken for as long as it shows, well past the time a page
-	// that nothing came of is given back.
-	await page.waitForTimeout(12_000);
+	// that nothing came of is given back. Giving back asks the server first, so the page is given
+	// real time to have done so as well.
+	await page.clock.fastForward(GIVE_BACK_AFTER);
+	await page.waitForTimeout(2_000);
 	for (const button of buttons) await expect(button).toBeDisabled();
 
 	await page.getByRole("button", { name: "Reload" }).click();
@@ -542,6 +548,8 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		page,
 	}) => {
 		const problems = await watch(page);
+		// The page's own timers run on a clock the test moves on, so its wait passes at once.
+		await page.clock.install();
 		const authenticator = await addAuthenticator(page);
 		const email = await signUpWithoutAPassword(page);
 		await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -578,6 +586,8 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		await expect.poll(() => returns.length).toBe(1);
 		// Any offer the page makes from here on is answered at once.
 		await authenticator.setAnswering(true);
+		// The page asks itself what came of the attempt while the app still has the code.
+		await page.clock.fastForward(GIVE_BACK_AFTER);
 
 		await expect(page.getByRole("heading", { name: "Back at the app" })).toBeVisible({
 			timeout: 30_000,
@@ -592,18 +602,27 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		page,
 	}) => {
 		const problems = await watch(page);
+		// The page's own timers run on a clock the test moves on, so its wait passes at once.
+		await page.clock.install();
 		const { email, authenticator } = await personWithAPasskey(page);
 		await authenticator.setAnswering(false);
 		await signOut(page);
 		// Whether GitHub had answered, each time the browser set off for the app.
 		const returns: boolean[] = [];
 		let gitHubHasAnswered = false;
+		let returned = () => {};
+		const browserReturned = new Promise<void>((resolve) => {
+			returned = resolve;
+		});
 		page.on("request", (request) => {
-			if (request.url().startsWith(APP.redirectUri)) returns.push(gitHubHasAnswered);
+			if (!request.url().startsWith(APP.redirectUri)) return;
+			returns.push(gitHubHasAnswered);
+			returned();
 		});
 		const sent = passkeyAnswersSent(page);
-		// GitHub takes twenty seconds, which is longer than the page waits. Its answer then is the
-		// app's request again, which would end in a second code if the browser were still to follow it.
+		// GitHub answers only once the browser has given up on it, which is after the page waited, and
+		// has since set off for the app another way. Its answer then is the app's request again, which
+		// would end in a second code if the browser were still to follow it.
 		let comeBackTo = "";
 		let answered = () => {};
 		const gitHubAnswered = new Promise<void>((resolve) => {
@@ -611,11 +630,21 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		});
 		// Whether the browser gave up on GitHub, which is what leaves its answer with nowhere to go.
 		let gaveUpOnGitHub = false;
+		let givenUp = () => {};
+		const browserGaveUp = new Promise<void>((resolve) => {
+			givenUp = resolve;
+		});
 		page.on("requestfailed", (request) => {
-			if (request.url().startsWith("https://github.com/")) gaveUpOnGitHub = true;
+			if (!request.url().startsWith("https://github.com/")) return;
+			gaveUpOnGitHub = true;
+			givenUp();
 		});
 		await page.route("https://github.com/**", async (route) => {
-			await new Promise((resolve) => setTimeout(resolve, 20_000));
+			// Twenty seconds at most, as before: a page that never gives up still gets an answer.
+			await Promise.race([
+				Promise.all([browserGaveUp, browserReturned]),
+				new Promise((resolve) => setTimeout(resolve, 20_000)),
+			]);
 			gitHubHasAnswered = true;
 			// The page stopped the browser on its way here, so there is nobody to answer.
 			await route.fulfill({ status: 302, headers: { location: comeBackTo } }).catch(() => {
@@ -630,6 +659,7 @@ test.describe("signing in with a passkey on the way to an app", () => {
 		await page.getByRole("button", { name: "Continue with GitHub" }).click();
 		// The offer the page makes once it has given itself back is answered at once.
 		await authenticator.setAnswering(true);
+		await page.clock.fastForward(GIVE_BACK_AFTER);
 
 		await expect(page.getByRole("heading", { name: "Back at the app" })).toBeVisible({
 			timeout: 30_000,

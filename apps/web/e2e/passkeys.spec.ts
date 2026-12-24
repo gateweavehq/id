@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { GIVE_BACK_AFTER, STILL_HERE_AFTER } from "../src/lib/sign-in-latch";
 import {
 	addAuthenticator,
 	addPasskey,
@@ -314,6 +315,8 @@ test("someone who stopped the browser on its way to GitHub is told, and gets the
 }) => {
 	const problems = await watch(page);
 	const offers = await watchOffers(page);
+	// The page's own timers run on a clock the test moves on, so its waits pass at once.
+	await page.clock.install();
 	// It has no passkey to answer with, so each offer keeps waiting.
 	await addAuthenticator(page);
 	// An answer with no page in it leaves the browser where it was, as pressing Stop does.
@@ -331,12 +334,14 @@ test("someone who stopped the browser on its way to GitHub is told, and gets the
 	for (const button of buttons) await expect(button).toBeDisabled();
 
 	// Longer than leaving takes: the page says what to do, with its buttons still off.
+	await page.clock.fastForward(STILL_HERE_AFTER);
 	await expect(progress).toContainText("Still here? Reload the page to try again.");
 	await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 	for (const button of buttons) await expect(button).toBeDisabled();
 
 	// Nobody was signed in, so nothing came of it, and the page is given back by itself.
-	for (const button of buttons) await expect(button).toBeEnabled({ timeout: 15_000 });
+	await page.clock.fastForward(GIVE_BACK_AFTER - STILL_HERE_AFTER);
+	for (const button of buttons) await expect(button).toBeEnabled();
 	await expect(progress).toHaveCount(0);
 	await expect.poll(offers.made).toBeGreaterThan(made);
 	await expect.poll(offers.waiting).toBe(true);

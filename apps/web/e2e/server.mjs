@@ -102,7 +102,7 @@ createServer((request, response) => {
 		);
 	};
 	const state = new URL(request.url ?? "/", "http://localhost").searchParams.get("state");
-	if (state?.startsWith(VERY_SLOW_STATE)) setTimeout(answer, 20_000);
+	if (state?.startsWith(VERY_SLOW_STATE)) setTimeout(answer, 6000);
 	else if (state?.startsWith(SLOW_STATE)) setTimeout(answer, 4000);
 	else answer();
 }).listen(APP.port);
