@@ -373,7 +373,13 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    </details>
 
    For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
-   encoded as base64url. Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
+   encoded as base64url, for example with:
+
+   ```sh
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+
+   Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
    If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
    re-enrolled for in-place confirmation.
 
