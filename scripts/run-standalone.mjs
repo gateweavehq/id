@@ -17,6 +17,7 @@ for (const required of [
 	"./scripts/dependabot-policy.test.mjs",
 	"./scripts/dev-vars.test.mjs",
 	"./scripts/install-policy.test.mjs",
+	"./scripts/repair-lock.test.mjs",
 	"./scripts/test-files.test.mjs",
 	"./scripts/update-copy.test.mjs",
 ]) {

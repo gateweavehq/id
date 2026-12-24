@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { watch } from "./helpers";
 
 // The Worker tests cover what ID does with GitHub's answer. This covers the trip itself: leaving for

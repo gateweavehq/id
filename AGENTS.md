@@ -150,6 +150,11 @@ them, check whether the others have the same bug, especially in auth and rate li
   have to follow.
   `patches/` holds several changes to `@better-auth/oauth-provider`, and an upgrade has to look at
   each of them again (see "A patched dependency" in the architecture notes).
+- Dependabot's updates drop the fields of `bun.lock` that choose the right Linux binary, and
+  `scripts/install-policy.test.mjs` fails on them. Start a branch from the latest `main` and run
+  `bun run repair:lock <number>` with the pull request's number. It makes the lock again from
+  `main`'s and stops at a version or hash that neither the pull request nor `main` has. Open the
+  result as a pull request of its own.
 - UI code copied into the repository (components, blocks, hooks) must come from an MIT or
   Apache-2.0 source, such as shadcn/ui, Magic UI or SmoothUI. Note the source and keep its
   copyright notice in a comment at the top of the file, and in `THIRD_PARTY_NOTICES.md`. Paid or
@@ -177,7 +182,9 @@ them, check whether the others have the same bug, especially in auth and rate li
   seeds what tests cannot make themselves (`e2e/fixtures.ts`), and answers for the app they play on
   the next port, because `page.route` does not see where a redirect leads. It also answers for
   Turnstile's Siteverify, which the build asks in place of Cloudflare, so a sign-in never waits on a
-  service outside the machine: it passes only Cloudflare's published always-pass secret. That app takes a few
+  service outside the machine: it passes only Cloudflare's published always-pass secret. The widget's
+  script is answered in the browser by the `test` of `e2e/base.ts`, so import `test` from there and not
+  from Playwright; only `policy.spec.ts` loads the real one. The app takes a few
   seconds over a request whose `state` begins with `SLOW_STATE`, for tests of what a page does
   while the browser is leaving it; Chromium answers no `page.evaluate` or locator for that long,
   so such a test looks at requests instead. Sign-up codes land in local files that name the address

@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
 import { totp } from "../test/totp";
+import { expect, type Page, test } from "./base";
 import { clientAddressFor, signIn, watch } from "./helpers";
 import { address, clientAddress, newDevice, PASSWORD, signUp } from "./people";
 
