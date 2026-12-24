@@ -1673,7 +1673,7 @@ describe("a server that sends no email", () => {
 		function storedResetIdentifier(token: string) {
 			const identifier = `reset-password:${token}`;
 			const hash = createHash("sha256").update(identifier).digest("base64url");
-			return `reset-password:${hash}`;
+			return `reset-password-sha256:${hash}`;
 		}
 
 		function signIn(email: string, password: string) {
@@ -1702,7 +1702,7 @@ describe("a server that sends no email", () => {
 			expect(await bare.emails()).toEqual([]);
 			const stored = await bare.db
 				.prepare(
-					"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+					"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password-sha256:%'",
 				)
 				.bind(person.id)
 				.first<{ identifier: string }>();
@@ -1766,7 +1766,7 @@ describe("a server that sends no email", () => {
 			);
 			const links = await bare.db
 				.prepare(
-					"SELECT COUNT(*) AS links FROM verification WHERE identifier LIKE 'reset-password:%'",
+					"SELECT COUNT(*) AS links FROM verification WHERE identifier LIKE 'reset-password-sha256:%'",
 				)
 				.first<{ links: number }>();
 			expect(links?.links).toBe(0);
@@ -1827,7 +1827,7 @@ describe("a server that sends no email", () => {
 			expect(asked.status).toBe(404);
 			const links = await id.db
 				.prepare(
-					"SELECT COUNT(*) AS links FROM verification WHERE identifier LIKE 'reset-password:%'",
+					"SELECT COUNT(*) AS links FROM verification WHERE identifier LIKE 'reset-password-sha256:%'",
 				)
 				.first<{ links: number }>();
 			expect(links?.links).toBe(0);
@@ -1917,6 +1917,52 @@ describe("a server that sends no email", () => {
 			const token = await tokenFrom(await makeLink(owner, person.email));
 			expect((await choose(token)).status).toBe(200);
 			expect((await signIn(person.email, NEW_PASSWORD)).status).toBe(200);
+		});
+
+		/** What someone who read a stored reset row could try as its token. */
+		function rowReadAsTokens(identifier: string): string[] {
+			return [identifier.slice(identifier.indexOf(":") + 1), identifier];
+		}
+
+		async function storedRowOf(userId: string) {
+			const stored = await bare.db
+				.prepare(
+					"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password%'",
+				)
+				.bind(userId)
+				.first<{ identifier: string }>();
+			if (!stored) throw new Error("The reset link was not stored");
+			return stored.identifier;
+		}
+
+		it("does not take what the database stores for the owner's link as its token", async () => {
+			const { owner, person } = await ownerAndPerson();
+			const token = await tokenFrom(await makeLink(owner, person.email));
+			for (const candidate of rowReadAsTokens(await storedRowOf(person.id))) {
+				await refused(await choose(candidate), "INVALID_TOKEN", 400);
+			}
+			expect((await signIn(person.email, NEW_PASSWORD)).status).toBe(401);
+			expect((await choose(token)).status).toBe(200);
+		});
+
+		it("does not take what the guide's statement stores as its token", async () => {
+			const { ownerEmail, ownerId } = await ownerAndPerson();
+			const guide = readFileSync(
+				join(import.meta.dirname, "..", "..", "..", "docs", "self-hosting.md"),
+				"utf8",
+			);
+			const statement = /"(INSERT INTO verification [^"]+)"/.exec(guide)?.[1];
+			if (!statement) throw new Error("The guide has no such statement");
+			const token = "a-token-as-openssl-would-make-it";
+			const hash = createHash("sha256").update(`reset-password:${token}`).digest("base64url");
+			await bare.db
+				.prepare(statement.replaceAll("$ROW_ID", "a-row-id").replaceAll("$HASH", hash))
+				.run();
+			for (const candidate of rowReadAsTokens(await storedRowOf(ownerId))) {
+				await refused(await choose(candidate), "INVALID_TOKEN", 400);
+			}
+			expect((await signIn(ownerEmail, NEW_PASSWORD)).status).toBe(401);
+			expect((await choose(token)).status).toBe(200);
 		});
 
 		it("lets an owner who is locked out back in with the statement in the guide", async () => {
@@ -2683,6 +2729,39 @@ describe("the migration", () => {
 			.all()
 			.map((row) => ({ ...row }));
 		expect(left).toEqual([{ identifier: "sign-up:other-token" }]);
+		db.close();
+	});
+
+	it("ends reset links stored where a token could reach them, and only those", () => {
+		const db = new DatabaseSync(":memory:");
+		for (const file of readdirSync(migrations)
+			.filter((name) => name.endsWith(".sql"))
+			.sort()) {
+			if (file === "0024_expire_readable_reset_links.sql") {
+				for (const [id, identifier] of [
+					["readable", "reset-password:a-hash-a-token-could-name"],
+					["kept", "reset-password-sha256:a-hash-no-token-names"],
+					["other", "sign-up:other-token"],
+				]) {
+					db.prepare(
+						"INSERT INTO verification (id, identifier, value, expires_at) VALUES (?, ?, 'someone', 1)",
+					).run(id ?? "", identifier ?? "");
+				}
+			}
+			for (const statement of readFileSync(join(migrations, file), "utf8").split(
+				"--> statement-breakpoint",
+			)) {
+				if (statement.trim()) db.exec(statement);
+			}
+		}
+		const left = db
+			.prepare("SELECT identifier FROM verification ORDER BY identifier")
+			.all()
+			.map((row) => ({ ...row }));
+		expect(left).toEqual([
+			{ identifier: "reset-password-sha256:a-hash-no-token-names" },
+			{ identifier: "sign-up:other-token" },
+		]);
 		db.close();
 	});
 

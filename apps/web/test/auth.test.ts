@@ -74,7 +74,12 @@ function resetTokenIn(email: SentEmail): string {
 function storedResetIdentifier(token: string) {
 	const identifier = `reset-password:${token}`;
 	const hash = createHash("sha256").update(identifier).digest("base64url");
-	return `reset-password:${hash}`;
+	return `reset-password-sha256:${hash}`;
+}
+
+/** What someone who read a stored reset row could try as its token. */
+function rowReadAsTokens(identifier: string): string[] {
+	return [identifier.slice(identifier.indexOf(":") + 1), identifier];
 }
 
 function codeIn(email: SentEmail): string {
@@ -458,7 +463,7 @@ describe("a password", () => {
 			.first<{ id: string }>();
 		const stored = await id.db
 			.prepare(
-				"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password:%'",
+				"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password-sha256:%'",
 			)
 			.bind(user?.id ?? "?")
 			.first<{ identifier: string }>();
@@ -502,6 +507,50 @@ describe("a password", () => {
 			body: { token, newPassword: "another-password" },
 		});
 		expect(again.status).toBe(400);
+	});
+
+	it("does not take what the database stores for a reset link as its token", async () => {
+		const client = newClient();
+		const email = "row-reader@example.com";
+		await accountWithPassword(client, "Row Reader", email, "the-old-password");
+		const requested = await authApi("/request-password-reset", {
+			client,
+			body: { email, redirectTo: "/reset-password" },
+		});
+		expect(requested.status).toBe(200);
+		const token = resetTokenIn(await emailTo(email, RESET_EMAIL));
+		const user = await id.db
+			.prepare("SELECT id FROM user WHERE email = ?")
+			.bind(email)
+			.first<{ id: string }>();
+		const stored = await id.db
+			.prepare(
+				"SELECT identifier FROM verification WHERE value = ? AND identifier LIKE 'reset-password%'",
+			)
+			.bind(user?.id ?? "?")
+			.first<{ identifier: string }>();
+		if (!stored) throw new Error("The reset link was not stored");
+
+		// Whoever reads the row, in the database, a backup or an export, must not be able to use it.
+		for (const candidate of rowReadAsTokens(stored.identifier)) {
+			const reset = await authApi("/reset-password", {
+				client,
+				body: { token: candidate, newPassword: "the-readers-password" },
+			});
+			expect(reset.status).toBe(400);
+		}
+		const withReaders = await authApi("/sign-in/email", {
+			client,
+			body: { email, password: "the-readers-password" },
+		});
+		expect(withReaders.status).toBe(401);
+
+		// The link itself still works.
+		const reset = await authApi("/reset-password", {
+			client,
+			body: { token, newPassword: "the-new-password" },
+		});
+		expect(reset.status).toBe(200);
 	});
 
 	it("still reaches someone whose address strangers have filled with other emails", async () => {

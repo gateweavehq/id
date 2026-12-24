@@ -169,6 +169,13 @@
       "when": 1797026839333,
       "tag": "0023_factor_confirmed_at",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1798094681072,
+      "tag": "0024_expire_readable_reset_links",
+      "breakpoints": true
     }
   ]
 }
