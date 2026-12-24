@@ -8,12 +8,22 @@ import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { E2E_PORT } from "./e2e/ports.ts";
+import { APP_PORT, E2E_PORT, TURNSTILE_STAND_IN_PATH } from "./e2e/ports.ts";
 import { devSecrets } from "./scripts/dev-secrets";
 import { TURNSTILE_TEST_KEYS } from "./src/lib/turnstile-test-keys.ts";
 
 export default defineConfig(({ command }) => ({
 	resolve: { tsconfigPaths: true },
+	// The browser tests' Turnstile stand-in (e2e/server.mjs). Defined in no other build, so no
+	// deployment has the setting, and it applies only to the always-pass test pair.
+	define:
+		process.env.ID_E2E && process.env.ID_E2E_TURNSTILE === "1"
+			? {
+					"import.meta.env.ID_E2E_TURNSTILE_VERIFY_URL": JSON.stringify(
+						`http://localhost:${APP_PORT}${TURNSTILE_STAND_IN_PATH}`,
+					),
+				}
+			: {},
 	plugins: [
 		devtools(),
 		cloudflare({

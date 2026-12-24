@@ -59,8 +59,10 @@ test("the owner invites someone, who makes their account from the link", async (
 		person.getByRole("heading", { name: "This invitation does not work" }),
 	).toBeVisible();
 
+	// Other tests invite on this server at the same time, so only this address has to be gone.
 	await page.reload({ waitUntil: "networkidle" });
-	await expect(page.getByRole("list", { name: "Open invitations" })).toHaveCount(0);
+	await expect(page.getByLabel("Their email")).toBeVisible();
+	await expect(page.getByText(email)).toHaveCount(0);
 	expect(problems).toEqual([]);
 	expect(theirProblems).toEqual([]);
 });
@@ -79,6 +81,10 @@ test("the owner can withdraw an invitation, and the link stops working", async (
 	const link = await linkSentSince(since, email);
 
 	await page.getByRole("button", { name: `Withdraw the invitation to ${email}` }).click();
+	await expect(page.getByText(email)).toHaveCount(0);
+	// Gone on the server too, not only from the page.
+	await page.reload({ waitUntil: "networkidle" });
+	await expect(page.getByLabel("Their email")).toBeVisible();
 	await expect(page.getByText(email)).toHaveCount(0);
 
 	const person = await newDevice(page, baseURL);

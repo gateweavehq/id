@@ -72,6 +72,11 @@ export interface AuthConfig {
 	turnstileSecretKey?: string | undefined;
 	/** Explicitly allows Cloudflare's always-pass test secret to skip test-token metadata. */
 	turnstileTestMode?: boolean | undefined;
+	/**
+	 * Where that test secret is checked in place of Cloudflare: the browser tests' stand-in, so a
+	 * sign-in there does not wait on a service outside the machine. Used with no other secret.
+	 */
+	turnstileTestVerifyURL?: string | undefined;
 	/** Refuses passwords known from breaches, by asking a service outside this deployment. */
 	checkBreachedPasswords?: boolean | undefined;
 	passkeyHandleSecret?: string | undefined;
@@ -257,6 +262,9 @@ export function createAuth(config: AuthConfig) {
 							endpoints: TURNSTILE_PATHS,
 							// Cloudflare's always-pass test token carries no action. Only an explicit test environment skips those checks; real widgets keep them.
 							...(alwaysPassTestKey ? {} : { expectedAction: TURNSTILE_ACTION }),
+							...(alwaysPassTestKey && config.turnstileTestVerifyURL
+								? { siteVerifyURLOverride: config.turnstileTestVerifyURL }
+								: {}),
 							...(alwaysPassTestKey || !config.baseURL
 								? {}
 								: { allowedHostnames: [new URL(config.baseURL).hostname] }),
