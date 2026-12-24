@@ -1,5 +1,5 @@
 // Runs the OpenID Foundation's conformance suite against a local build of ID, plays the person in a
-// browser, and compares every test's result with `expected.ts`. `pnpm test:conformance`; it needs Docker.
+// browser, and compares every test's result with `expected.ts`. `bun run test:conformance`; it needs Docker.
 //
 //   node conformance/run.mjs [first-party] [workspace]   which apps to test with (default both)
 //   CONFORMANCE_TESTS=a,b   only these tests of the Basic OP plan, and Config OP is left out

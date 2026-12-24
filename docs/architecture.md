@@ -352,7 +352,7 @@ in to ID and no more than that: its session showed one factor, and does not turn
 with no recovery code and no passkey needs whoever runs the deployment, on purpose:
 
 ```sh
-pnpm --filter @gateweave/id-web two-factor:remove --env cloud --email someone@example.com
+bun run --cwd apps/web two-factor:remove --env cloud --email someone@example.com
 ```
 
 Whoever runs it has to be sure who is asking, which ID cannot help with, and the person's activity says it
@@ -369,7 +369,7 @@ is not this script's work: whoever runs the server checks which ways of signing 
 removing the passkeys, and leaves the passkeys alone if there is none.
 
 ```sh
-pnpm --filter @gateweave/id-web passkeys:remove --env cloud --email someone@example.com
+bun run --cwd apps/web passkeys:remove --env cloud --email someone@example.com
 ```
 
 **Apps cannot be told how someone signed in.** The provider strips `amr` from custom claims and always sends
@@ -822,7 +822,7 @@ people get no client endpoint (`clientPrivileges` is always false), and Better A
 only run inside the Worker, which no route offers:
 
 ```sh
-pnpm --filter @gateweave/id-web apps:add --env staging --app track --name "Gateweave Track" \
+bun run --cwd apps/web apps:add --env staging --app track --name "Gateweave Track" \
   --redirect-uri https://track-staging.gateweave.com/api/auth/callback/oidc \
   --backchannel-logout-uri https://track-staging.gateweave.com/api/auth/backchannel-logout/oidc
 ```
@@ -1022,8 +1022,9 @@ both sides of a crossing.
 ## A patched dependency
 
 `patches/` changes two things in how `@better-auth/oauth-provider` sends back-channel logouts, and one in
-what it tells the token hook. pnpm stops an install when a patch no longer has its version, so an upgrade
-has to look at each again: drop what upstream has fixed, and move the rest.
+what it tells the token hook. Bun only warns when a patch no longer has its version and installs the package
+unpatched, so `scripts/install-policy.test.mjs` fails until the patch names the locked version: an upgrade
+has to look at each again, drop what upstream has fixed, and move the rest.
 
 - **`redirect: "error"`, which Workers refuse outright,** so every logout failed with only a warning in the
   log. It is `"manual"` now. The provider treats anything but 200 or 204 as a failure, so a redirect still
@@ -1327,7 +1328,7 @@ in the background already avoids. A write that fails stops nothing, and logs
 ## What has been proven
 
 **A new server, deployed, on 2026-11-05.** A clean clone under names of its own went through
-[self-hosting.md](self-hosting.md) with no email and no GitHub: `pnpm run deploy` made the database, the queue and
+[self-hosting.md](self-hosting.md) with no email and no GitHub: `bun run deploy` made the database, the queue and
 the secret, then a person claimed it, invited someone who joined from the link in a phone-sized browser, and moved
 the ownership with the guide's statement. With the provider turned on, an app registered with `apps:add` signed
 someone in through a real authorization code flow, with its ID token checked against the published keys. Signing out

@@ -16,7 +16,7 @@
 	"pages": [
 		{
 			"title": "Overview",
-			"purpose": "What Gateweave ID is, what runs where (one Worker, D1, a Durable Object for rate limits, a Queue and a cron), its status, how to run it locally (pnpm dev on port 4730) and how to deploy your own (docs/self-hosting.md)."
+			"purpose": "What Gateweave ID is, what runs where (one Worker, D1, a Durable Object for rate limits, a Queue and a cron), its status, how to run it locally (bun run dev on port 4730) and how to deploy your own (docs/self-hosting.md)."
 		},
 		{
 			"title": "Repository Layout",

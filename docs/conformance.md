@@ -1,6 +1,6 @@
 # The OpenID conformance suite
 
-`pnpm test:conformance` runs the [OpenID Foundation's conformance suite](https://gitlab.com/openid/conformance-suite)
+`bun run test:conformance` runs the [OpenID Foundation's conformance suite](https://gitlab.com/openid/conformance-suite)
 against a local build of ID, plays the person in a browser, and compares what the suite says of every test
 with [`apps/web/conformance/expected.ts`](../apps/web/conformance/expected.ts). Any difference fails the run,
 a better result included, so that file and this page stay true.
@@ -54,13 +54,13 @@ that keeps the defaults. The Worker tests and browser tests cover those.
 ## Run it
 
 It needs Docker, and the browser the browser tests use
-(`pnpm --filter @gateweave/id-web exec playwright install chromium`). The ports are 8443 and 8444 for the
+(`bun run --cwd apps/web playwright install chromium`). The ports are 8443 and 8444 for the
 suite, 4734 for ID over https, 4735 for the script to reach the suite, and 4732 and 4733 as for the browser
 tests. `ID_E2E_PORT` does not move a conformance run, because its https proxy is fixed at
 the default port, so do not run both at the same time.
 
 ```sh
-pnpm test:conformance
+bun run test:conformance
 ```
 
 The first run pulls about two gigabytes of images. After that it takes a few minutes. It prints what differs,

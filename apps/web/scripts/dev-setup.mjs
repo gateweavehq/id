@@ -43,7 +43,7 @@ if (existsSync(DEV_VARS)) {
 	);
 }
 
-// The `db:migrate:local` script, without a second pnpm in between. Wrangler is on the PATH
+// The `db:migrate:local` script, without a second bun in between. Wrangler is on the PATH
 // because this runs as a package script.
 execSync("wrangler d1 migrations apply DB --local --persist-to .wrangler/state", {
 	stdio: "inherit",

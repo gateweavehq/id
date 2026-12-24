@@ -12,6 +12,14 @@ test("Dependabot updates at least one ecosystem", () => {
 	assert.ok(entries.length > 0, ".github/dependabot.yml must list an ecosystem");
 });
 
+test("Dependabot updates the packages through bun.lock", () => {
+	// With npm it would look for package-lock.json, find none, and propose nothing.
+	const packages = entries
+		.map((entry) => entry.split("\n")[0]?.trim())
+		.filter((e) => e !== "github-actions");
+	assert.deepEqual(packages, ["bun"]);
+});
+
 for (const entry of entries) {
 	const ecosystem = entry.split("\n")[0]?.trim();
 

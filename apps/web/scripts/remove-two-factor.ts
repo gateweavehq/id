@@ -2,7 +2,7 @@
 // and has no passkey or GitHub to get in with. Nothing else can: email is not a way around it, or a
 // mailbox alone would be enough. Whoever runs this has to be sure who is asking first.
 //
-//   pnpm --filter @gateweave/id-web two-factor:remove --email someone@example.com --env cloud
+//   bun run --cwd apps/web two-factor:remove --email someone@example.com --env cloud
 //
 // Without --env it uses the top-level environment. With --local it uses the local dev database.
 import { execFileSync } from "node:child_process";

@@ -6,7 +6,7 @@
 
 <!-- Commands you ran and what you checked by hand. Screenshots help for UI changes. -->
 
-- [ ] `pnpm verify` passes
+- [ ] `bun run verify` passes
 - [ ] Tests cover the change (every bug fix has a test that fails without it)
 
 ## Agents
@@ -17,5 +17,5 @@
 
 <!-- Delete what does not apply. -->
 
-- [ ] Adds a D1 migration (`pnpm run deploy` applies it before the new code goes live)
+- [ ] Adds a D1 migration (`bun run deploy` applies it before the new code goes live)
 - [ ] Adds an environment variable or secret (in `.dev.vars.example` and `apps/web/src/server/env.d.ts`)

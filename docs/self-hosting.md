@@ -30,7 +30,8 @@ so every push to its main branch deploys. On the form:
 - **BETTER_AUTH_SECRET** signs sessions. Use a long random string, for example from
   `openssl rand -base64 32`, and keep it secret. Changing it later signs everyone out.
 - Leave the build and deploy commands as they are. The deploy command applies the database migrations before
-  the new code goes live.
+  the new code goes live. Workers Builds installs with Bun, because the repository holds `bun.lock`, in the
+  version `packageManager` in `package.json` names.
 
 Escape closes the whole form rather than one list, and what you filled in goes with it.
 
@@ -39,7 +40,7 @@ Preview gets none of the Worker's bindings or secrets, so its address only says 
 cannot reach your data. To make Previews work, create another D1 database and apply the migrations to it, name
 it, a queue and the Durable Object under `previews` in `wrangler.jsonc` as [Cloudflare's
 guide](https://developers.cloudflare.com/workers/previews/resources/) shows, and give them a secret of their
-own with `pnpm wrangler preview base-config secret put BETTER_AUTH_SECRET`. If you don't need them, untick
+own with `bun run wrangler preview base-config secret put BETTER_AUTH_SECRET`. If you don't need them, untick
 **Enable Preview builds** on the form, or turn them off later under Settings › Build › Branch control.
 
 **Dependabot.** The copy brings this repository's `.github/dependabot.yml`, so Dependabot opens a pull request
@@ -49,22 +50,22 @@ close what it opened.
 
 ## Deploy from the command line
 
-Requirements: Node.js 24 (22+ works) and pnpm 12.
+Requirements: Node.js 24 (22+ works) and Bun 1.5.0.
 
 ```sh
 git clone https://github.com/gateweavehq/id.git
 cd id
-pnpm install
-pnpm wrangler login
-pnpm run deploy
+bun install
+bun run wrangler login
+bun run deploy
 ```
 
-`pnpm wrangler` runs the Wrangler version ID pins, from the repository root. The Worker, its database and its
+`bun run wrangler` runs the Wrangler version ID pins, from the repository root. The Worker, its database and its
 queue are named `gateweave-id`, `gateweave-id` and `gateweave-id-logouts`. To use other names, change `name`,
 `database_name` and both `queue` lines at the top of `wrangler.jsonc` before the first deploy.
 
 The first deploy creates the database and the queue, generates `BETTER_AUTH_SECRET` (it is never shown), then
-applies the migrations. Every later `pnpm run deploy` builds, applies new migrations, and only then deploys.
+applies the migrations. Every later `bun run deploy` builds, applies new migrations, and only then deploys.
 
 ## Where the database lives
 
@@ -78,7 +79,7 @@ To choose, make the database yourself before the first deploy, with a location h
 `apac` or `oc`):
 
 ```sh
-pnpm wrangler d1 create gateweave-id --location apac
+bun run wrangler d1 create gateweave-id --location apac
 ```
 
 Then pick it instead of **Create new** on the button's form, or put its id in `wrangler.jsonc` as `database_id`.
@@ -87,15 +88,15 @@ Then pick it instead of **Create new** on the button's form, or put its id in `w
 
 Cloudflare can keep data inside the EU, the US or FedRAMP data centers. Each part of ID is set on its own:
 
-- **The database**: `pnpm wrangler d1 create gateweave-id --jurisdiction eu`, before the first deploy, then use it as
+- **The database**: `bun run wrangler d1 create gateweave-id --jurisdiction eu`, before the first deploy, then use it as
   above. A database's jurisdiction can't change once it exists.
-- **The logout queue**: `pnpm wrangler queues create gateweave-id-logouts --jurisdiction eu`, before the first deploy.
+- **The logout queue**: `bun run wrangler queues create gateweave-id-logouts --jurisdiction eu`, before the first deploy.
 - **Rate limits**: set `DURABLE_OBJECT_JURISDICTION` to `eu`. Their counts, kept under hashed addresses, start again
   there.
 
 If the people who sign in are far from the database, the Worker can run near it instead of near each of them, so the
 queries a sign-in makes one after another don't each cross an ocean. Find where the database answers with
-`pnpm wrangler d1 execute DB --remote --command "select 1" --json`, whose `served_by_colo` is an airport code, then set
+`bun run wrangler d1 execute DB --remote --command "select 1" --json`, whose `served_by_colo` is an airport code, then set
 `"placement": { "region": "…" }` in `wrangler.jsonc` to a cloud region near it. Gateweave Cloud's databases answer from
 Frankfurt, so it uses `aws:eu-central-1`. Static files are still served from near each visitor. See
 [Cloudflare's placement docs](https://developers.cloudflare.com/workers/configuration/placement/).
@@ -137,7 +138,7 @@ of it meanwhile, since that would let it invite. To become one, open sign-up fir
 To hand the server to someone else, who needs an account already, run this from the repository root:
 
 ```sh
-pnpm wrangler d1 execute DB --remote --command \
+bun run wrangler d1 execute DB --remote --command \
   "UPDATE deployment SET owner_id = (SELECT id FROM user WHERE email = 'someone@example.com') WHERE id = 1"
 ```
 
@@ -162,7 +163,7 @@ ID works without email, with less. Compared with a server that sends it:
   IDENTIFIER="reset-password:$TOKEN"
   HASH=$(printf %s "$IDENTIFIER" | openssl dgst -sha256 -binary | openssl base64 -A | tr '+/' '-_' | tr -d '=')
   ROW_ID=$(openssl rand -hex 16)
-  pnpm wrangler d1 execute DB --remote --command \
+  bun run wrangler d1 execute DB --remote --command \
     "INSERT INTO verification (id, identifier, value, expires_at) SELECT '$ROW_ID', 'reset-password-sha256:$HASH', owner_id, (unixepoch() + 3600) * 1000 FROM deployment"
   echo "https://your-server/reset-password#$TOKEN"
   ```
@@ -179,7 +180,7 @@ Everything except `BETTER_AUTH_SECRET` is optional. Set them in the Cloudflare d
 Worker › Settings › Variables and Secrets) or from the repository root:
 
 ```sh
-pnpm wrangler secret put BETTER_AUTH_URL
+bun run wrangler secret put BETTER_AUTH_URL
 ```
 
 Text variables and secrets both stay through a deploy, because `wrangler.jsonc` sets `keep_vars`. A copy older than
@@ -229,14 +230,14 @@ because each passkey is bound to the address for good.
 
    ```sh
    openssl rand -base64 48
-   pnpm wrangler secret put OIDC_PAIRWISE_SECRET
+   bun run wrangler secret put OIDC_PAIRWISE_SECRET
    ```
 
 `https://id.example.com/.well-known/openid-configuration` then answers, with your address as the issuer.
 
 Without `PASSKEY_HANDLE_SECRET`, the account page offers no way to add a passkey, and a passkey cannot confirm a
 change in place. Passkeys made earlier still sign their owners in. For passkey registration, generate a separate `PASSKEY_HANDLE_SECRET` from at least 32 random bytes
-encoded as base64url. Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
+encoded as base64url. Save it in your password manager and run `bun run wrangler secret put PASSKEY_HANDLE_SECRET`.
 If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
 re-enrolled for in-place confirmation.
 
@@ -249,7 +250,7 @@ An app for everyone on the server is registered from the repository root instead
 before they sign in. Its secret is printed once:
 
 ```sh
-pnpm --filter @gateweave/id-web apps:add --app wiki --name "Team wiki" \
+bun run --cwd apps/web apps:add --app wiki --name "Team wiki" \
   --redirect-uri https://wiki.example.com/oidc/callback
 ```
 
@@ -268,7 +269,7 @@ has what to do on its side.
 ### Email
 
 1. Onboard a domain to [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/):
-   `pnpm wrangler email sending enable example.com`.
+   `bun run wrangler email sending enable example.com`.
 2. Set `EMAIL_FROM` to a sender on that domain, such as `Gateweave ID <id@example.com>`.
 
 ID then sends sign-up codes, password resets and invitations. The form that claims a server without a code goes
@@ -297,9 +298,9 @@ first person to sign in with a verified address there owns it.
 For a local trial or CI, use Cloudflare's published always-pass pair instead:
 `1x00000000000000000000AA` as the site key and `1x0000000000000000000000000000000AA` as the secret.
 Set `TURNSTILE_TEST_MODE=1` on a CI Worker using that pair so ID accepts the always-pass test response,
-which omits widget metadata. `pnpm test:e2e` sets it in the browser-test build, and `pnpm dev:setup` writes
+which omits widget metadata. `bun run test:e2e` sets it in the browser-test build, and `bun run dev:setup` writes
 it and the pair to a new `.dev.vars`. Before making the server public, remove `TURNSTILE_TEST_MODE` and
-configure a real widget's keys. `pnpm doctor` warns while a test key is configured, and Gateweave's
+configure a real widget's keys. `bun run doctor` warns while a test key is configured, and Gateweave's
 production deployment refuses to run on one.
 
 ### Breached passwords
@@ -327,7 +328,7 @@ two-factor sign-in turned off. Be sure who is asking first, since this is what s
 and their account:
 
 ```sh
-pnpm --filter @gateweave/id-web two-factor:remove --email someone@example.com
+bun run --cwd apps/web two-factor:remove --email someone@example.com
 ```
 
 Someone who has lost their only passkey, and has no authenticator, can have their passkeys removed. Removing a
@@ -336,7 +337,7 @@ keeps anyone else who holds one of those from doing it. All of that person's pas
 it was done for them. Be as sure who is asking:
 
 ```sh
-pnpm --filter @gateweave/id-web passkeys:remove --email someone@example.com
+bun run --cwd apps/web passkeys:remove --email someone@example.com
 ```
 
 Both take `--env` for an environment in `wrangler.jsonc` and `--local` for the local database, refuse an address
@@ -352,15 +353,15 @@ D1 keeps [Time Travel](https://developers.cloudflare.com/d1/reference/time-trave
 on the Paid plan. To go back, which overwrites the database in place:
 
 ```sh
-pnpm wrangler d1 time-travel restore DB --timestamp=<unix time>
+bun run wrangler d1 time-travel restore DB --timestamp=<unix time>
 ```
 
-To keep a copy elsewhere, `pnpm wrangler d1 export DB --remote --output=id.sql`. It holds password hashes and everyone's
+To keep a copy elsewhere, `bun run wrangler d1 export DB --remote --output=id.sql`. It holds password hashes and everyone's
 addresses, so keep it as safe as the database.
 
 ## Updating
 
-**Command line:** `git pull`, `pnpm install`, `pnpm run deploy`.
+**Command line:** `git pull`, `bun install`, `bun run deploy`.
 
 **Button:** your copy does not follow this repository on its own, and shares no history with it, so `git pull`
 refuses. This takes the latest release into your copy instead, as one commit on top of it. A copy can skip releases,
