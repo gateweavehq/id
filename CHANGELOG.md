@@ -7,6 +7,34 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.18.1] - 2026-12-24
+
+A security fix: password reset links are stored so that someone who can read the database, a backup or
+an export can no longer use one. One migration, which a deploy applies. Reset links that are open when
+you upgrade stop working, and the person asks for a new one.
+
+### Fixed
+
+- **A stored reset link can't be used.** Since 0.17.0 ID stored a hash of each reset link's token, but
+  the row could still be turned back into a working link. Reset links are now stored under their own
+  prefix, which no link a person can send matches. Asking again still takes the earlier link away, and
+  this holds for emailed links and for an owner's "Help someone back in" link.
+  ([#207](https://github.com/gateweavehq/id/pull/207))
+
+### Changed
+
+- **Dependabot waits 14 days before proposing a version**, as the frozen install already did, and
+  Paraglide is 3.5.1. ([#204](https://github.com/gateweavehq/id/pull/204),
+  [#205](https://github.com/gateweavehq/id/pull/205))
+
+### If you run your own
+
+- **Migration 0024** deletes the reset links stored the old way: links that were open when you upgrade
+  stop working, so the person asks for a new one. `pnpm run deploy` applies it before the new code goes
+  live.
+- The statement in [docs/self-hosting.md](https://github.com/gateweavehq/id/blob/main/docs/self-hosting.md)
+  for letting a locked-out owner back in writes the new form; use the current one, not a copy you kept.
+
 ## [0.18.0] - 2026-12-24
 
 A session that signed in with one factor can confirm a second factor it already has without signing in
