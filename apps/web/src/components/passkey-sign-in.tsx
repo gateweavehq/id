@@ -6,6 +6,7 @@ import { LiveButton } from "#/components/live-button";
 import { authClient } from "#/lib/auth-client";
 import { onItsWay, type Search } from "#/lib/oauth-flow";
 import { nothingHappened, passkeyFailure } from "#/lib/passkey-errors";
+import { useSay } from "#/lib/say";
 import { type Attempt, type SignInLatch, useSignInBusy } from "#/lib/sign-in-latch";
 
 /**
@@ -28,6 +29,7 @@ export function PasskeySignIn({
 }) {
 	const router = useRouter();
 	const hydrated = useHydrated();
+	const say = useSay();
 	const [error, setError] = useState<ReactNode>(null);
 	const busy = useSignInBusy(latch);
 
@@ -120,11 +122,11 @@ export function PasskeySignIn({
 	return (
 		<>
 			<LiveButton variant="outline" className="w-full" disabled={busy} onClick={onClick}>
-				Use a passkey
+				{say("Use a passkey")}
 			</LiveButton>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 		</>

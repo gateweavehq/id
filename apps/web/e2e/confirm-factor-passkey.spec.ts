@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
 import {
 	addAuthenticator,
 	addPasskey,
 	signUpWithoutAPassword,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
+import { expect, test } from "./base";
 import { clientAddressFor, watch } from "./helpers";
 
 // The passkey half of confirming in place, in a real browser: the ceremony is one Chromium's

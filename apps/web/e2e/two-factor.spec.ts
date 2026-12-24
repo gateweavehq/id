@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
 import { totp, wrongCode } from "../test/totp";
 import {
@@ -11,6 +10,7 @@ import {
 	signUpWithoutAPassword,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
+import { expect, type Page, test } from "./base";
 import { APP, TWO_FACTOR_PERSON } from "./fixtures";
 import { clientAddressFor, signIn, watch } from "./helpers";
 import { E2E_PORT } from "./ports";

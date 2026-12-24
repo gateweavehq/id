@@ -3,6 +3,7 @@ import { LiveButton } from "#/components/live-button";
 import { SignInProgress } from "#/components/sign-in-progress";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
+import { useSay } from "#/lib/say";
 import { stringifySearch } from "#/lib/search";
 import { getSession } from "#/lib/session";
 import { type SignInLatch, useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
@@ -33,6 +34,7 @@ async function whoIsSignedIn(): Promise<string | null> {
 }
 
 function GitHubButton({ next, search, latch }: Props & { latch: SignInLatch }) {
+	const say = useSay();
 	const [error, setError] = useState<string | null>(null);
 	const busy = useSignInBusy(latch);
 
@@ -79,11 +81,11 @@ function GitHubButton({ next, search, latch }: Props & { latch: SignInLatch }) {
 	return (
 		<>
 			<LiveButton variant="outline" className="w-full" disabled={busy} onClick={onClick}>
-				Continue with GitHub
+				{say("Continue with GitHub")}
 			</LiveButton>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 		</>
