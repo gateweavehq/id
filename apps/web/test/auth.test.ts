@@ -10,6 +10,7 @@ const CODE_EMAIL = "is your Gateweave ID code";
 const EXISTS_EMAIL = "You already have a Gateweave ID account";
 const RESET_EMAIL = "Reset your Gateweave ID password";
 const ACCOUNT_EXISTS_EMAIL = "You already have a Gateweave ID account";
+const PASSWORD_CHANGED_EMAIL = "Your Gateweave ID password was changed";
 
 let id: Awaited<ReturnType<typeof startId>>;
 
@@ -505,13 +506,23 @@ describe("a password", () => {
 
 	it("still reaches someone whose address strangers have filled with other emails", async () => {
 		const email = "busy-inbox@example.com";
-		await accountWithPassword(newClient(), "Busy Inbox", email, "a-long-password");
+		const owner = newClient();
+		const cookie = await accountWithPassword(owner, "Busy Inbox", email, "a-long-password");
 
 		// Each attempt to sign up with the address mails its owner a notice, from a client of its own.
 		for (let attempt = 0; attempt < 5; attempt++) {
 			expect((await requestCode(newClient(), email)).status).toBe(200);
 		}
 		await emailTo(email, ACCOUNT_EXISTS_EMAIL, 4);
+		// The notice that the password changed takes the hour's last general email, so a reset that
+		// counted against the same quota would not go.
+		const changed = await authApi("/change-password", {
+			client: owner,
+			cookie,
+			body: { currentPassword: "a-long-password", newPassword: "another-long-password" },
+		});
+		expect(changed.status).toBe(200);
+		await emailTo(email, PASSWORD_CHANGED_EMAIL);
 		const before = (await id.emails()).filter((sent) => sent.to === email).length;
 
 		await authApi("/request-password-reset", {
