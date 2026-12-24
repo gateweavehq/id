@@ -1022,13 +1022,11 @@ both sides of a crossing.
 ## A patched dependency
 
 `patches/` changes two things in how `@better-auth/oauth-provider` sends back-channel logouts, and one in
-what it tells the token hook. Bun only warns when a patch no longer has its version and installs the package
+what it tells the token hook. A fourth change, for a `redirect` mode that Workers refuse, is in the provider
+itself since 1.7.27. Bun only warns when a patch no longer has its version and installs the package
 unpatched, so `scripts/install-policy.test.mjs` fails until the patch names the locked version: an upgrade
 has to look at each again, drop what upstream has fixed, and move the rest.
 
-- **`redirect: "error"`, which Workers refuse outright,** so every logout failed with only a warning in the
-  log. It is `"manual"` now. The provider treats anything but 200 or 204 as a failure, so a redirect still
-  is not followed. The same line is in 1.7.17.
 - **One try, of five seconds.** Track once took longer than that on production, for a reason its logs do not
   show, and whoever had signed out of ID stayed signed in to it. An app now gets three tries, two seconds
   apart, when the answer is a failure of the app's (5xx) or no answer at all, and all of them fit in the 30
