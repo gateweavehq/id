@@ -14,6 +14,7 @@
 		"typegen": "wrangler types && tsr generate",
 		"typecheck": "wrangler types && tsr generate && paraglide-js compile && tsc && tsc -p scripts && tsc -p test && tsc -p e2e",
 		"test": "vitest run",
+		"test:bun": "bun ./node_modules/vitest/vitest.mjs run --project unit",
 		"test:e2e": "node e2e/build.mjs && playwright test",
 		"test:conformance": "node conformance/run.mjs",
 		"apps:add": "node scripts/add-app.ts",
@@ -23,7 +24,7 @@
 		"db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to .wrangler/state",
 		"db:migrate:remote": "wrangler d1 migrations apply DB --remote",
 		"db:migrate:staging": "wrangler d1 migrations apply DB --remote --env staging",
-		"auth:schema": "pnpm dlx auth@1.7.16 generate --config src/server/auth/cli.ts --output src/server/db/auth-schema.ts --yes"
+		"auth:schema": "bunx auth@1.7.16 generate --config src/server/auth/cli.ts --output src/server/db/auth-schema.ts --yes"
 	},
 	"dependencies": {
 		"@better-auth/oauth-provider": "1.7.25",

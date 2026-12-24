@@ -14,7 +14,7 @@ nothing here needs a passkey. The rest is in [self-hosting.md](self-hosting.md).
 - A Cloudflare account on the Workers Paid plan. The Free plan gives a request 10 ms of CPU, and checking
   a password takes about 100 ms; [self-hosting.md](self-hosting.md) has the numbers.
 - [Git](https://git-scm.com/downloads).
-- [Node.js](https://nodejs.org) 24, the version in `.node-version`, and [pnpm](https://pnpm.io/installation) 12.
+- [Node.js](https://nodejs.org) 24, the version in `.node-version`, and [Bun](https://bun.sh/docs/installation) 1.5.0.
 - A browser, for signing in to Cloudflare and for claiming the server.
 - Somewhere safe to keep two values, such as a password manager. Steps 7 and 10 make them.
 
@@ -59,40 +59,30 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
 2. Install the dependencies.
 
    ```sh
-   pnpm install
+   bun install
    ```
 
    <details>
    <summary>Expected output</summary>
 
    ```text
-   Scope: all … workspace projects
-   ✓ Lockfile passes supply-chain policies ...
-   Lockfile is up to date, resolution step is skipped
-   Downloading @cloudflare/workerd-…: 0.00 B/… MB
-   ...
-   Progress: resolved …, reused 0, downloaded …, added …
-   ...
-   Packages: +…
-   ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-   Progress: resolved …, reused 0, downloaded …, added …, done
-   .../node_modules/workerd postinstall$ node install.js
-   .../node_modules/esbuild postinstall$ node install.js
-   ...
-   .../node_modules/workerd postinstall: Done
-   .../node_modules/esbuild postinstall: Done
+   bun install v1.5.0 (…)
+   Resolving dependencies
+   Resolved, downloaded and extracted […]
 
-   devDependencies:
-   + @biomejs/biome …
-   + typescript …
+   $ node scripts/secret-scan/install-hook.mjs
+   secret-scan: …
 
-   Done in …s using pnpm v…
+   + @biomejs/biome@…
+   + typescript@…
+
+   … packages installed […ms]
    ```
 
-   This is what a machine with an empty package cache prints. pnpm downloads each package, which is
-   the `Downloading` and `Progress` lines and the `downloaded` count, and runs the install scripts of
-   `workerd` and `esbuild`. If the cache already holds them, `reused` is high and there is less to
-   read. The counts, versions and times differ from release to release.
+   This is what a machine with an empty package cache prints. Bun downloads each package into its
+   cache, checks it against `bun.lock`, and runs the install scripts of `esbuild` and `workerd`,
+   the packages `trustedDependencies` in `package.json` allows. The `secret-scan` line is the
+   repository's own pre-commit hook. The counts, versions and times differ from release to release.
 
    </details>
 
@@ -100,7 +90,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    its request there.
 
    ```sh
-   pnpm wrangler login
+   bun run wrangler login
    ```
 
    <details>
@@ -114,7 +104,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
 
    </details>
 
-4. Deploy. If your Cloudflare login can reach more than one account, first run `pnpm wrangler whoami`
+4. Deploy. If your Cloudflare login can reach more than one account, first run `bun run wrangler whoami`
    to see them with their ids, then `export CLOUDFLARE_ACCOUNT_ID=<id>` (in PowerShell,
    `$env:CLOUDFLARE_ACCOUNT_ID = "<id>"`) for the one to deploy to. The deploy runs Wrangler where it
    cannot ask which.
@@ -138,7 +128,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    confirm that the resources under those names came from your earlier attempt.
 
    ```sh
-   pnpm run deploy
+   bun run deploy
    ```
 
    On a fresh installation, the deploy builds ID, creates the database and the queue, makes the
@@ -151,7 +141,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    <summary>Expected output</summary>
 
    ```text
-   $ pnpm --filter @gateweave/id-web run deploy
+   $ bun run --cwd apps/web deploy
    $ node scripts/deploy.mjs
    (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, ...
    (!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, ...
@@ -290,7 +280,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    `.dev`, when Wrangler asks `Enter a secret value:`.
 
    ```sh
-   pnpm wrangler secret put BETTER_AUTH_URL
+   bun run wrangler secret put BETTER_AUTH_URL
    ```
 
    **This address is permanent.** Once it is set, it is the issuer that apps compare and the address
@@ -303,7 +293,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    <summary>Expected output</summary>
 
    ```text
-   $ pnpm --filter @gateweave/id-web exec wrangler --cwd ../.. "secret" "put" "BETTER_AUTH_URL"
+   $ bun run --cwd apps/web wrangler --cwd ../.. "secret" "put" "BETTER_AUTH_URL"
 
     ⛅️ wrangler 4.… (update available 4.…)
    ───────────────────────────────────────────────
@@ -350,14 +340,14 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
 8. Set it. Paste the line from the last step when Wrangler asks `Enter a secret value:`.
 
    ```sh
-   pnpm wrangler secret put OIDC_PAIRWISE_SECRET
+   bun run wrangler secret put OIDC_PAIRWISE_SECRET
    ```
 
    <details>
    <summary>Expected output</summary>
 
    ```text
-   $ pnpm --filter @gateweave/id-web exec wrangler --cwd ../.. "secret" "put" "OIDC_PAIRWISE_SECRET"
+   $ bun run --cwd apps/web wrangler --cwd ../.. "secret" "put" "OIDC_PAIRWISE_SECRET"
 
     ⛅️ wrangler 4.… (update available 4.…)
    ───────────────────────────────────────────────
@@ -379,7 +369,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
    node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
    ```
 
-   Save it in your password manager and run `pnpm wrangler secret put PASSKEY_HANDLE_SECRET`.
+   Save it in your password manager and run `bun run wrangler secret put PASSKEY_HANDLE_SECRET`.
    If it is already set, keep the existing value. After rotation, earlier passkeys still sign in, but must be
    re-enrolled for in-place confirmation.
 
@@ -413,7 +403,7 @@ continue at step 5; the provider setup and first app registration in steps 6 to 
     its hash is stored, so nothing can show it again, and an app without it cannot sign anyone in.
 
     ```sh
-    pnpm --filter @gateweave/id-web apps:add --app my-app --name "My app" --redirect-uri https://app.example.com/callback
+    bun run --cwd apps/web apps:add --app my-app --name "My app" --redirect-uri https://app.example.com/callback
     ```
 
     <details>

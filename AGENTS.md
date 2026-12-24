@@ -38,40 +38,42 @@ missed" in [docs/architecture.md](docs/architecture.md)).
 
 Wrangler commands that use the build output (`deploy`, `versions upload`, `preview`) must run
 from the repository root, where the build leaves its pointer next to `wrangler.jsonc`. Use
-`pnpm wrangler …`, which does that.
+`bun run wrangler …`, which does that.
 
 ## Commands
 
-Requirements: Node.js 24 (see `.node-version`; 22+ works) and pnpm 12. Run from the repository
-root unless noted.
+Requirements: Node.js 24 (see `.node-version`; 22+ works) and Bun 1.5.0 (`packageManager` in
+`package.json`). Bun installs and runs the scripts; Wrangler, Vite and the Worker tests still run
+on Node. Run from the repository root unless noted.
 
-| Command                 | Purpose                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| `pnpm install`          | Install dependencies                                                         |
-| `pnpm doctor`           | Check the local toolchain and setup, with fixes for anything missing         |
-| `pnpm dev:setup`        | One-time: create `.dev.vars` and migrate the local D1 database               |
-| `pnpm dev`              | Run the app on http://localhost:4730 (Workers, D1 and Durable Objects local) |
-| `pnpm check`            | Biome lint and format check (`pnpm format` fixes most findings)              |
-| `pnpm typecheck`        | Type-check every package (regenerates Wrangler and route types first)        |
-| `pnpm test`             | Run every test suite                                                         |
-| `pnpm test:e2e`         | Build, then run the browser tests (Playwright, Chromium) on port 4732        |
-| `pnpm test:conformance` | Build, then run the OpenID conformance suite against it (needs Docker)       |
-| `pnpm build`            | Production build                                                             |
-| `pnpm verify`           | Check, typecheck, test, build. CI also runs `audit:dependencies` and e2e     |
-| `pnpm run deploy`       | Build, apply D1 migrations, deploy                                           |
-| `pnpm wrangler`         | The pinned Wrangler, run from the repository root                            |
+| Command                    | Purpose                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------- |
+| `bun install`              | Install dependencies                                                                     |
+| `bun run doctor`           | Check the local toolchain and setup, with fixes for anything missing                     |
+| `bun run dev:setup`        | One-time: create `.dev.vars` and migrate the local D1 database                           |
+| `bun run dev`              | Run the app on http://localhost:4730 (Workers, D1 and Durable Objects local)             |
+| `bun run check`            | Biome lint and format check (`bun run format` fixes most findings)                       |
+| `bun run typecheck`        | Type-check every package (regenerates Wrangler and route types first)                    |
+| `bun run test`             | Run every test suite                                                                     |
+| `bun run test:bun`         | The unit and root tests again under the Bun runtime (the Worker tests need Node)         |
+| `bun run test:e2e`         | Build, then run the browser tests (Playwright, Chromium) on port 4732                    |
+| `bun run test:conformance` | Build, then run the OpenID conformance suite against it (needs Docker)                   |
+| `bun run build`            | Production build                                                                         |
+| `bun run verify`           | Check, typecheck, test, test under Bun, build. CI also runs `audit:dependencies` and e2e |
+| `bun run deploy`           | Build, apply D1 migrations, deploy                                                       |
+| `bun run wrangler`         | The pinned Wrangler, run from the repository root                                        |
 
 Gateweave's own deployments are the `staging` and `cloud` environments in `wrangler.jsonc`:
-`pnpm --filter @gateweave/id-web deploy:staging` and `db:migrate:staging` for staging; production
+`bun run --cwd apps/web deploy:staging` and `db:migrate:staging` for staging; production
 deploys from a published release (`.github/workflows/deploy.yml`).
 
-A deployment registers its first-party apps with `pnpm --filter @gateweave/id-web apps:add`; see
+A deployment registers its first-party apps with `bun run --cwd apps/web apps:add`; see
 "Registering an app" in [docs/architecture.md](docs/architecture.md). `two-factor:remove` turns two-factor
 sign-in off for someone who has lost every other way in, and `passkeys:remove` removes the passkeys of
 someone who lost their only one; see "Two-factor sign-in" there.
 
-Scope a command to one package with `pnpm --filter <name> <script>`, for example
-`pnpm --filter @gateweave/id-web test`. Run `pnpm verify` before you consider a change done.
+Run a script of the app with `bun run --cwd apps/web <script>`, for example
+`bun run --cwd apps/web test`. Run `bun run verify` before you consider a change done.
 
 Gateweave's products use ports in the 47xx range locally: Track 4710, Agents 4720, ID 4730 (preview
 4731). Never use a port from another product's block, or one in the 3000s.
@@ -132,16 +134,17 @@ them, check whether the others have the same bug, especially in auth and rate li
 ## Code style
 
 - TypeScript is strict, with `noUncheckedIndexedAccess`. Avoid `any` and non-null assertions.
-- Biome formats: tabs, 100 columns, double quotes. Don't hand-format; run `pnpm format`.
+- Biome formats: tabs, 100 columns, double quotes. Don't hand-format; run `bun run format`.
 - Validate untrusted input at the boundary with zod. Inside, trust the types.
 - Prefer `#private` fields, named exports and small modules. Default exports only where a
   framework requires them.
 - Comments explain why, not what. Match the tone and density of the file you are editing.
 - Generated files are not edited by hand: `routeTree.gen.ts`, `worker-configuration.d.ts`,
-  `apps/web/src/server/db/auth-schema.ts` (`pnpm --filter @gateweave/id-web auth:schema`), and
+  `apps/web/src/server/db/auth-schema.ts` (`bun run --cwd apps/web auth:schema`), and
   everything under `apps/web/migrations/`.
-- Dependencies are pinned to exact versions. Shared ones go in the `catalog:` of
-  `pnpm-workspace.yaml`. `drizzle-orm` stays on 0.45 while 1.0 is a release candidate.
+- Dependencies are pinned to exact versions. Shared ones go in the `catalog:` under
+  `workspaces` in the root `package.json`. `bunfig.toml` refuses a version younger than 14 days,
+  and only `esbuild`, `sharp` and `workerd` may run install scripts (`trustedDependencies`). `drizzle-orm` stays on 0.45 while 1.0 is a release candidate.
   Moving later is its own change: Wrangler reads 1.0's folder per migration through
   `migrations_pattern`, but the names each D1 has recorded and the tests' migration loader would
   have to follow.
@@ -167,9 +170,9 @@ them, check whether the others have the same bug, especially in auth and rate li
   own empty local database and port 4732 (`ID_E2E_PORT` moves them, so two checkouts can run at
   once). They cover what the other suites cannot: a page's Content Security Policy, because a
   blocked script leaves the same HTML. Every page they visit fails on a
-  policy violation. `pnpm test:e2e` builds and runs them; the first time, run
-  `pnpm --filter @gateweave/id-web exec playwright install chromium`. They are not part of
-  `pnpm verify`; CI runs them as the `e2e` job. A preview reads only the required secrets from
+  policy violation. `bun run test:e2e` builds and runs them; the first time, run
+  `bun run --cwd apps/web playwright install chromium`. They are not part of
+  `bun run verify`; CI runs them as the `e2e` job. A preview reads only the required secrets from
   `.dev.vars`, so `e2e/build.mjs` turns email and the provider on for these tests. `e2e/server.mjs`
   seeds what tests cannot make themselves (`e2e/fixtures.ts`), and answers for the app they play on
   the next port, because `page.route` does not see where a redirect leads. That app takes a few
@@ -182,7 +185,7 @@ them, check whether the others have the same bug, especially in auth and rate li
   Say `withoutTheOfferInTheEmailField` first in any test that is about something else.
 - `apps/web/conformance` runs the OpenID Foundation's conformance suite against the same build, over
   https on port 4734, and fails on any difference from `expected.ts`. It needs Docker, and is not part of
-  `pnpm verify`: CI runs it as its own workflow when the app's code changes. See
+  `bun run verify`: CI runs it as its own workflow when the app's code changes. See
   [docs/conformance.md](docs/conformance.md).
 - Every bug fix gets a test that fails without the fix. Never weaken or skip a test to make a
   change pass.

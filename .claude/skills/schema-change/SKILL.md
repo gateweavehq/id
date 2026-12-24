@@ -20,8 +20,8 @@ regenerate yours after it rather than renaming it.
 2. Regenerate the Drizzle schema, then the migration. Never write either by hand:
 
    ```sh
-   pnpm --filter @gateweave/id-web auth:schema
-   pnpm --filter @gateweave/id-web db:generate
+   bun run --cwd apps/web auth:schema
+   bun run --cwd apps/web db:generate
    ```
 
    `auth:schema` runs the Better Auth CLI (pinned to the `better-auth` version) against
@@ -31,7 +31,7 @@ regenerate yours after it rather than renaming it.
 4. Apply it locally and run the app:
 
    ```sh
-   pnpm --filter @gateweave/id-web db:migrate:local
+   bun run --cwd apps/web db:migrate:local
    ```
 5. Deploys apply D1 migrations before the new code goes live (`apps/web/scripts/deploy.mjs`), for
    Gateweave Cloud and self-hosters alike. Old code still runs against the new schema until the
@@ -40,5 +40,5 @@ regenerate yours after it rather than renaming it.
 ## Verify
 
 ```sh
-pnpm verify
+bun run verify
 ```
