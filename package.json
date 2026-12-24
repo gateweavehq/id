@@ -28,6 +28,7 @@
 		"check": "biome check",
 		"format": "biome check --write",
 		"verify": "bun run check && bun run typecheck && bun run test && bun run test:bun && bun run build",
+		"repair:lock": "node scripts/repair-lock.mjs",
 		"audit:dependencies": "node scripts/check-dependency-audit.mjs"
 	},
 	"devDependencies": {
@@ -53,7 +54,7 @@
 			"drizzle-orm": "0.45.4",
 			"typescript": "7.0.2",
 			"vitest": "5.1.2",
-			"wrangler": "4.172.1",
+			"wrangler": "4.173.0",
 			"zod": "4.6.7"
 		}
 	},
@@ -63,6 +64,6 @@
 		"esbuild@<0.25.0": "0.25.12"
 	},
 	"patchedDependencies": {
-		"@better-auth/oauth-provider@1.7.25": "patches/@better-auth__oauth-provider@1.7.25.patch"
+		"@better-auth/oauth-provider@1.7.30": "patches/@better-auth__oauth-provider@1.7.30.patch"
 	}
 }
