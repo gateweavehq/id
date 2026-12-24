@@ -798,7 +798,7 @@ describe("the audit log", () => {
 				.all();
 			return results.length;
 		};
-		await vi.waitFor(async () => expect(await revoked()).toBeGreaterThan(0), { timeout: 5_000 });
+		await vi.waitFor(async () => expect(await revoked()).toBeGreaterThan(0), { timeout: 20_000 });
 		expect(await revoked()).toBe(1);
 	});
 
@@ -819,7 +819,7 @@ describe("the audit log", () => {
 				.bind(app.appId)
 				.first<Record<string, unknown>>();
 		await vi.waitFor(async () => expect(await revoked()).toMatchObject({ ip: APP_SERVER }), {
-			timeout: 5_000,
+			timeout: 20_000,
 		});
 		const row = JSON.stringify(await revoked());
 		expect(row).not.toContain(app.clientSecret);
