@@ -7,9 +7,10 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, request as upstreamRequest } from "node:http";
 import { resolve } from "node:path";
 import { hashPassword } from "better-auth/crypto";
+import TURNSTILE_TEST_KEYS from "../src/lib/turnstile-test-keys.json" with { type: "json" };
 import { appRow, insertStatement, workspaceAppRow } from "../src/server/auth/app-row.ts";
 import { APP, PERSON, SLOW_STATE, TWO_FACTOR_PERSON, VERY_SLOW_STATE } from "./fixtures.ts";
-import { E2E_PORT } from "./ports.ts";
+import { E2E_PORT, TURNSTILE_STAND_IN_PATH } from "./ports.ts";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
@@ -94,7 +95,41 @@ writeFileSync(
 	}),
 );
 
+// Stands in for Turnstile's Siteverify, which the build asks instead of Cloudflare (vite.config.ts),
+// so a sign-in does not fail when Cloudflare does not answer. It answers as Cloudflare does for its
+// published always-pass secret: any token passes. Any other secret is refused, so the stand-in can
+// only ever pass what Cloudflare itself would.
+function siteverify(request, response) {
+	let body = "";
+	request.setEncoding("utf8");
+	request.on("data", (chunk) => {
+		body += chunk;
+	});
+	request.on("end", () => {
+		let asked = {};
+		try {
+			asked = JSON.parse(body);
+		} catch {}
+		const passes =
+			asked.secret === TURNSTILE_TEST_KEYS.alwaysPass.secretKey &&
+			typeof asked.response === "string" &&
+			asked.response.length > 0;
+		response.setHeader("content-type", "application/json");
+		response.end(
+			JSON.stringify(
+				passes
+					? { success: true, hostname: "example.com", "error-codes": [] }
+					: { success: false, "error-codes": ["invalid-input-secret"] },
+			),
+		);
+	});
+}
+
 createServer((request, response) => {
+	if (request.method === "POST" && request.url === TURNSTILE_STAND_IN_PATH) {
+		siteverify(request, response);
+		return;
+	}
 	const answer = () => {
 		response.setHeader("content-type", "text/html");
 		response.end(
