@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
 import { totp } from "../test/totp";
 import { signUpWithoutAPassword } from "./authenticator";
+import { expect, type Page, test } from "./base";
 import { clientAddressFor, signIn, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
 

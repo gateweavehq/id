@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
 import * as oauth from "oauth4webapi";
 import { GIVE_BACK_AFTER, STILL_HERE_AFTER } from "../src/lib/sign-in-latch";
 import {
@@ -15,6 +14,7 @@ import {
 	watchOffers,
 	withoutTheOfferInTheEmailField,
 } from "./authenticator";
+import { expect, type Page, test } from "./base";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
 import { clientAddressFor, codeSentSince, TURNSTILE_TEST_TOKEN, watch } from "./helpers";
 import { E2E_PORT } from "./ports";
