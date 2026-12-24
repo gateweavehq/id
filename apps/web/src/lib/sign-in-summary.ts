@@ -11,6 +11,8 @@ export interface WaysToSignIn {
 /** What this server offers at all. A way it does not offer gets no line. */
 export interface WaysOffered {
 	passkeys: boolean;
+	/** Whether a passkey can be added, which also needs the deployment's handle secret. */
+	addPasskeys: boolean;
 	github: boolean;
 }
 
@@ -76,7 +78,7 @@ export function signInSummary(has: WaysToSignIn, offered: WaysOffered): SignInSu
 		};
 	}
 	return {
-		lead: offered.passkeys
+		lead: offered.addPasskeys
 			? "This account has nothing to sign in with again yet. Add a password or a passkey before you sign out."
 			: "This account has nothing to sign in with again yet. Add a password before you sign out.",
 		ways,

@@ -14,12 +14,20 @@ export const getSession = createServerFn({ method: "GET" }).handler(async () => 
 });
 
 export const getAuthOptions = createServerFn({ method: "GET" }).handler(async () => {
-	const { emailEnabled, githubEnabled, oidcEnabled, passkeysEnabled, turnstileSiteKey } =
-		await import("#/server/auth");
+	const {
+		emailEnabled,
+		githubEnabled,
+		oidcEnabled,
+		passkeyRegistrationEnabled,
+		passkeysEnabled,
+		turnstileSiteKey,
+	} = await import("#/server/auth");
 	return {
 		github: githubEnabled,
 		email: emailEnabled,
 		passkeys: passkeysEnabled,
+		/** Whether a passkey can be added here: it also needs `PASSKEY_HANDLE_SECRET`. */
+		addPasskeys: passkeyRegistrationEnabled,
 		apps: oidcEnabled,
 		turnstileSiteKey,
 	};
