@@ -7,6 +7,7 @@ import { Notice } from "#/components/notice";
 import { Button } from "#/components/ui/button";
 import { Toaster } from "#/components/ui/sonner";
 import { getLegalLinks } from "#/lib/session";
+import { PRODUCT_TITLE } from "#/lib/title";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -17,7 +18,7 @@ export const Route = createRootRoute({
 				? [{ name: "gateweave-build", content: import.meta.env.VITE_ID_BUILD_ID }]
 				: []),
 			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ title: "Gateweave ID" },
+			{ title: PRODUCT_TITLE },
 			{
 				name: "description",
 				content:
