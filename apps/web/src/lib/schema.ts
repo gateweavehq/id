@@ -102,6 +102,26 @@ export const email = (message?: string, limit?: number) =>
 			);
 
 /**
+ * A copy of `base` that runs `run` instead. Valibot 1.6.0 builds `~standard` once per schema, with a
+ * closure over that schema's own `~run`, so a copy must get its own: callers that go through
+ * Standard Schema (better-call, TanStack Start's validator) would otherwise reach the original.
+ */
+type Run = (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => unknown;
+
+function withRun<T extends v.GenericSchema>(base: T, run: Run): T {
+	const copy = Object.create(base) as T;
+	Object.defineProperty(copy, "~run", { value: run });
+	Object.defineProperty(copy, "~standard", {
+		value: {
+			version: 1,
+			vendor: "valibot",
+			validate: (value: unknown) => run({ value }, v.getGlobalConfig()),
+		},
+	});
+	return copy;
+}
+
+/**
  * `v.pipe`, with two things zod did that Valibot does not:
  * - it measured a length even when the value was of the wrong type, as long as it had one;
  * - it measured a list against its maximum before it read the items: a list that is too long gets
@@ -119,9 +139,9 @@ export const pipe = ((
 	if (lengths.length === 0) return piped;
 	const ceilings = lengths.filter((item) => item.type === "max_length");
 	const list = items[0].type === "array";
-	const schema = Object.create(piped) as v.GenericSchema;
-	Object.defineProperty(schema, "~run", {
-		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
+	const schema = withRun(
+		piped as v.GenericSchema,
+		(dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
 			const input = dataset.value as { length?: unknown } | null | undefined;
 			if (list && Array.isArray(input)) {
 				const over = ceilings.flatMap(
@@ -144,20 +164,20 @@ export const pipe = ((
 			}
 			return out;
 		},
-	});
+	);
 	return schema;
 }) as unknown as typeof v.pipe;
 
 /** zod refused an array where it wanted an object or a record; Valibot's take one. */
 function noArray<T extends v.GenericSchema>(schema: T, type = "object"): T {
 	const refuse = v.custom(() => false, expected(type));
-	const guarded = Object.create(schema) as T;
-	Object.defineProperty(guarded, "~run", {
-		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) =>
+	const guarded = withRun(
+		schema as T,
+		(dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) =>
 			Array.isArray(dataset.value)
 				? refuse["~run"](dataset, config)
 				: schema["~run"](dataset, config),
-	});
+	);
 	return guarded;
 }
 
@@ -181,9 +201,9 @@ function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
 		issue.path?.length ? INVALID_INPUT : expected("object")(issue);
 	const typed = kind === "strict" ? v.strictObject(entries, message) : v.object(entries, message);
 	const runner = kind === "strip" ? typed : v.looseObject(entries, message);
-	const schema = Object.create(typed) as typeof typed;
-	Object.defineProperty(schema, "~run", {
-		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
+	const schema = withRun(
+		typed as typeof typed,
+		(dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
 			const input = dataset.value;
 			const out = runner["~run"](dataset, config) as v.OutputDataset<unknown, v.BaseIssue<unknown>>;
 			if (!input || typeof input !== "object") return out;
@@ -191,7 +211,11 @@ function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
 			if (found.issues) {
 				found.issues = found.issues.flatMap((issue) => {
 					const place = issue.path?.length === 1 ? issue.path[0] : undefined;
-					const entry = place ? entries[String(place.key)] : undefined;
+					const entry = place
+						? Object.hasOwn(entries, String(place.key))
+							? entries[String(place.key)]
+							: undefined
+						: undefined;
 					const absent =
 						place && (input as Record<string, unknown>)[String(place.key)] === undefined;
 					if (
@@ -209,7 +233,7 @@ function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
 				});
 			}
 			if (kind !== "strict") return out;
-			const keys = Object.keys(input).filter((key) => !(key in entries));
+			const keys = Object.keys(input).filter((key) => !Object.hasOwn(entries, key));
 			if (keys.length === 0) return out;
 			found.issues = [
 				...(found.issues ?? []),
@@ -230,7 +254,7 @@ function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
 			];
 			return out;
 		},
-	});
+	);
 	return noArray(schema);
 }
 
