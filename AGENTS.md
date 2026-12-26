@@ -143,9 +143,11 @@ them, check whether the others have the same bug, especially in auth and rate li
   `apps/web/src/server/db/auth-schema.ts` (`bun run --cwd apps/web auth:schema`), and
   everything under `apps/web/migrations/`.
 - Dependencies are pinned to exact versions. Shared ones go in the `catalog:` under
-  `workspaces` in the root `package.json`. `bunfig.toml` refuses a version younger than 14 days
+  `workspaces` in the root `package.json`. `bunfig.toml` refuses a version younger than 3 days
   when Bun resolves a new one. A frozen install, in CI too, takes what `bun.lock` already holds, so
-  look at the newly locked versions when you review a pull request. Only `esbuild`,
+  look at the newly locked versions when you review a pull request. A fix for a known security
+  hole does not wait: its package goes into `minimumReleaseAgeExcludes` with the GHSA or CVE id
+  in a comment, until that version is 3 days old. Only `esbuild`,
   `sharp` and `workerd` may run install scripts (`trustedDependencies`).
   `drizzle-orm` stays on 0.45 while 1.0 is a release candidate.
   Moving later is its own change: Wrangler reads 1.0's folder per migration through
