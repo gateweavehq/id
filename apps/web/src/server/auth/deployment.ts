@@ -338,9 +338,9 @@ export function deploymentPlugin({
 						strictObject({ search: v.optional(pipe(string(), v.trim(), maxLength(254))) }),
 						{ search: ctx.query?.search },
 					);
-					const escaped = (search ?? "").toLowerCase().replace(/[!%_]/g, "!$&");
-					const pattern = `%${escaped}%`;
-					const matches = sql`(${escaped} = '' OR entry LIKE ${pattern} ESCAPE '!' OR lower(COALESCE(note, '')) LIKE ${pattern} ESCAPE '!')`;
+					// Not LIKE: D1 refuses a pattern of more than 50 bytes, and an address is often longer.
+					const text = (search ?? "").toLowerCase();
+					const matches = sql`(${text} = '' OR instr(lower(entry), ${text}) > 0 OR instr(lower(COALESCE(note, '')), ${text}) > 0)`;
 					const [total, shown, rows] = await Promise.all([
 						db.get<{ n: number }>(sql`SELECT count(*) AS n FROM sign_up_allow`),
 						db.get<{ n: number }>(sql`SELECT count(*) AS n FROM sign_up_allow WHERE ${matches}`),

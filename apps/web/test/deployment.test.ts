@@ -2532,6 +2532,14 @@ describe("the owner's list", () => {
 		expect((await theList(owner.cookie, "%")).matching).toBe(0);
 		expect((await theList(owner.cookie, "_")).matching).toBe(0);
 		expect((await theList(owner.cookie, "nothing like it")).entries).toEqual([]);
+
+		// D1 refuses a LIKE pattern of more than 50 bytes, and an address may be 254 characters long.
+		const long = `${"a".repeat(64)}@${"long-".repeat(10)}example.com`;
+		await addEntry(owner.cookie, long, `Note ${"ü".repeat(40)}`);
+		for (const search of [long.toUpperCase(), `note ${"Ü".repeat(40)}`]) {
+			expect((await theList(owner.cookie, search)).entries.map((row) => row.entry)).toEqual([long]);
+		}
+		expect((await theList(owner.cookie, `${long}x`)).matching).toBe(0);
 	});
 
 	it("stays out of caches", async () => {
