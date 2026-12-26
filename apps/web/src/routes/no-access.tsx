@@ -18,7 +18,7 @@ import { useDocumentTitle } from "#/lib/title";
  */
 export const Route = createFileRoute("/no-access")({
 	validateSearch: v.looseObject({
-		client_id: optionalOrDropped(v.pipe(v.string(), v.maxLength(200))),
+		client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
 		redirect_uri: optionalOrDropped(v.string()),
 	}),
 	beforeLoad: async ({ search }) => {

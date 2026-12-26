@@ -27,7 +27,7 @@ export function passwordRemoval(record: RecordEvent) {
 						const row = accounts.find(({ id }) => id === ctx.body?.accountId);
 						if (row?.providerId !== "credential" || !row.password) return;
 						const given = v.safeParse(
-							v.pipe(v.string(), v.maxLength(password.config.maxPasswordLength)),
+							v.pipe(v.string(), v.maxCodePoints(password.config.maxPasswordLength)),
 							ctx.body?.password,
 						);
 						const right =

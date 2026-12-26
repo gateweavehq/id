@@ -46,7 +46,7 @@ const LAST_WAY = {
 };
 const NOT_FOUND = { code: "PASSKEY_NOT_FOUND", message: "There is no such passkey." };
 
-const passkeyName = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100));
+const passkeyName = v.pipe(v.string(), v.trim(), v.minCodePoints(1), v.maxCodePoints(100));
 
 /** A way back in that leaves no row among someone's accounts. */
 export async function hasPasskey(db: Database, userId: string): Promise<boolean> {

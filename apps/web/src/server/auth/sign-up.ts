@@ -49,7 +49,7 @@ const WRONG_CODE = {
 };
 const REFUSALS_OF_A_CODE = new Set<string>(["INVALID_OTP", "OTP_EXPIRED", "TOO_MANY_ATTEMPTS"]);
 
-const name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100));
+const name = v.pipe(v.string(), v.trim(), v.minCodePoints(1), v.maxCodePoints(100));
 const address = emailSchema();
 
 function assertValidName(value: unknown) {

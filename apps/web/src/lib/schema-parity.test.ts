@@ -111,6 +111,17 @@ const REPLACEMENTS: readonly unknown[] = Object.freeze([
 	'has"quote',
 	"has space",
 	"zero\u200Bwidth",
+	// zod counted text in code points: an emoji is one character, though it is two UTF-16 units.
+	...[2, 40, 60, 100, 128, 200, 254, 2000].flatMap((limit) => [
+		"\u{1F600}".repeat(limit - 1),
+		"\u{1F600}".repeat(limit),
+		"\u{1F600}".repeat(limit + 1),
+		`a${"\u{1F600}".repeat(limit - 1)}`,
+	]),
+	"\u{1F600}",
+	"\uD83D",
+	"\uD83D".repeat(41),
+	"\uDE00\uD83D".repeat(30),
 	"line\nbreak",
 	"person@example.com",
 	"PERSON@Example.com",

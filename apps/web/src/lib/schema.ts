@@ -51,21 +51,51 @@ export const string = (message?: Message) => v.string(message ?? expected("strin
 export const boolean = () => v.boolean(expected("boolean"));
 export const unknown = () => v.unknown();
 
+type Lengthable = string | unknown[];
+type LengthDataset<T> = v.OutputDataset<T, v.BaseIssue<unknown>>;
+
+/**
+ * zod counted a text's length in code points, so an emoji is one character, and a list's in items;
+ * Valibot's `minLength` and `maxLength` count UTF-16 units, so one emoji is two. The action keeps
+ * Valibot's `type`, which `pipe` looks for, and measures text with `minCodePoints` or
+ * `maxCodePoints`, which count as zod did: a valid surrogate pair is one, a lone surrogate one.
+ */
+function measured<T extends Lengthable, A extends { "~run": (...args: never[]) => unknown }>(
+	items: A,
+	text: v.GenericValidation<string>,
+): A {
+	return {
+		...items,
+		"~run"(dataset: LengthDataset<T>, config: v.Config<v.BaseIssue<unknown>>) {
+			if (typeof dataset.value === "string") {
+				return text["~run"](dataset as unknown as LengthDataset<string>, config);
+			}
+			return (items as unknown as v.GenericValidation<T>)["~run"](dataset, config);
+		},
+	};
+}
+
 /** zod measured the length of whatever kind of value it had, and named that kind. */
-export const minLength = <T extends string | unknown[]>(n: number, message?: string) =>
-	v.minLength<T, number, Message>(
-		n,
+export const minLength = <T extends Lengthable>(n: number, message?: string) => {
+	const words: Message =
 		message ??
-			((issue) =>
-				`Too small: expected ${lengthOf(issue.input)} to have >=${n} ${units[lengthOf(issue.input)]}`),
+		((issue) =>
+			`Too small: expected ${lengthOf(issue.input)} to have >=${n} ${units[lengthOf(issue.input)]}`);
+	return measured<T, v.MinLengthAction<T, number, Message>>(
+		v.minLength<T, number, Message>(n, words),
+		v.minCodePoints<string, number, Message>(n, words),
 	);
-export const maxLength = <T extends string | unknown[]>(n: number, message?: string) =>
-	v.maxLength<T, number, Message>(
-		n,
+};
+export const maxLength = <T extends Lengthable>(n: number, message?: string) => {
+	const words: Message =
 		message ??
-			((issue) =>
-				`Too big: expected ${lengthOf(issue.input)} to have <=${n} ${units[lengthOf(issue.input)]}`),
+		((issue) =>
+			`Too big: expected ${lengthOf(issue.input)} to have <=${n} ${units[lengthOf(issue.input)]}`);
+	return measured<T, v.MaxLengthAction<T, number, Message>>(
+		v.maxLength<T, number, Message>(n, words),
+		v.maxCodePoints<string, number, Message>(n, words),
 	);
+};
 
 /** zod's `.regex` without a message. */
 export const matching = (regex: RegExp, message?: string) =>

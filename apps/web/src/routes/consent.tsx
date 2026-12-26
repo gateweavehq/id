@@ -14,7 +14,7 @@ import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
 const consentSearch = v.looseObject({
-	client_id: optionalOrDropped(v.pipe(v.string(), v.maxLength(200))),
+	client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
 	scope: optionalOrDropped(v.string()),
 });
 
