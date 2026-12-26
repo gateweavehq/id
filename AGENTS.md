@@ -42,7 +42,7 @@ from the repository root, where the build leaves its pointer next to `wrangler.j
 
 ## Commands
 
-Requirements: Node.js 24 (see `.node-version`; 22+ works) and Bun 1.5.0 (`packageManager` in
+Requirements: Node.js 26 (see `.node-version`; 22+ works) and Bun 1.5.0 (`packageManager` in
 `package.json`). Bun installs and runs the scripts; Wrangler, Vite and the Worker tests still run
 on Node. Wrangler does not support Bun's runtime. Run from the repository root unless noted.
 
