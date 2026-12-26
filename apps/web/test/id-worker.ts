@@ -368,21 +368,26 @@ export async function startId(
 		const request = new Request(input, init);
 		const url = new URL(request.url);
 		if (isolate > 0) url.host = `${name}.test`;
+		// As a page's own `fetch` in a browser says, and the provider answers that with JSON where a
+		// navigation gets a redirect. Miniflare 5.20261208.1 added it whatever it was told, and
+		// 5.20261217.1 does not, so it is said here. `navigate` below is the navigation.
+		const headers = new Headers(request.headers);
+		if (!headers.has("sec-fetch-mode")) headers.set("sec-fetch-mode", "cors");
 		const response = await mf.dispatchFetch(url, {
 			method: request.method,
-			headers: [...request.headers],
+			headers: [...headers],
 			body: request.body ? await request.arrayBuffer() : undefined,
 			redirect: "manual",
 		});
-		const headers = new Headers();
+		const answered = new Headers();
 		for (const [name, value] of response.headers) {
-			if (name !== "set-cookie") headers.append(name, value);
+			if (name !== "set-cookie") answered.append(name, value);
 		}
-		for (const cookie of response.headers.getSetCookie()) headers.append("set-cookie", cookie);
+		for (const cookie of response.headers.getSetCookie()) answered.append("set-cookie", cookie);
 		const empty = response.status === 204 || response.status === 304;
 		return new Response(empty ? null : await response.arrayBuffer(), {
 			status: response.status,
-			headers,
+			headers: answered,
 		});
 	}
 
@@ -392,7 +397,7 @@ export async function startId(
 		fetchIn,
 		/**
 		 * A browser's navigation, with what became of it. Not through `fetch`, which says
-		 * `sec-fetch-mode: cors` whatever it is told, and the provider answers that differently.
+		 * `sec-fetch-mode: cors` unless told otherwise, and the provider answers that differently.
 		 */
 		async navigate(url: string, headers: Record<string, string>) {
 			const { pathname, search } = new URL(url);

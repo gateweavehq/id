@@ -231,7 +231,7 @@ async function authorize(app: App, cookie?: string, params: Record<string, strin
 	const response = await id.fetch(url, {
 		headers: { "cf-connecting-ip": newClient(), ...(cookie && { cookie }) },
 	});
-	// Miniflare's fetch says `sec-fetch-mode: cors` whatever it is told, and the provider answers that
+	// The harness's fetch says `sec-fetch-mode: cors` unless told otherwise, and the provider answers that
 	// with where to go where a browser's navigation gets a redirect.
 	const { url: target } = (await response.clone().json()) as { url: string };
 	const location = new URL(target, origin);
