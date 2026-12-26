@@ -294,3 +294,50 @@ export const object = <T extends v.ObjectEntries>(entries: T) => objectOf("strip
 /** A part of the address that is dropped, not refused, when it is not what it should be. */
 export const optionalOrDropped = <T extends v.GenericSchema>(schema: T) =>
 	v.fallback(v.optional(schema), undefined);
+
+/** A Standard Schema of a text, from its spec: Valibot's own type names Valibot as its vendor. */
+interface StandardText {
+	readonly "~standard": {
+		readonly version: 1;
+		readonly vendor: string;
+		readonly validate: (
+			value: unknown,
+		) =>
+			| { readonly value: string; readonly issues?: undefined }
+			| { readonly issues: ReadonlyArray<{ readonly message: string; readonly path: [] }> };
+		readonly types?: { readonly input: string; readonly output: string } | undefined;
+	};
+}
+
+/**
+ * A server function's text, as zod's `z.string().max(limit)`. TanStack Start throws a refused
+ * input to the caller as the validator's issues in JSON (createServerFn.js, execValidator), so
+ * these are zod's issues key for key: Valibot's would also carry the caller's whole input back.
+ */
+export function serverFnText(limit: number): StandardText {
+	const schema = v.pipe(string(), maxLength<string>(limit));
+	return {
+		"~standard": {
+			version: 1,
+			vendor: "id",
+			validate(value) {
+				const read = v.safeParse(schema, value);
+				if (read.success) return { value: read.output };
+				return {
+					issues: read.issues.map((issue) =>
+						issue.kind === "schema"
+							? { expected: "string", code: "invalid_type", path: [], message: issue.message }
+							: {
+									origin: "string",
+									code: "too_big",
+									maximum: limit,
+									inclusive: true,
+									path: [],
+									message: issue.message,
+								},
+					),
+				};
+			},
+		},
+	};
+}

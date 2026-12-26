@@ -135,7 +135,7 @@ them, check whether the others have the same bug, especially in auth and rate li
 
 - TypeScript is strict, with `noUncheckedIndexedAccess`. Avoid `any` and non-null assertions.
 - Biome formats: tabs, 100 columns, double quotes. Don't hand-format; run `bun run format`.
-- Validate untrusted input at the boundary with zod. Inside, trust the types.
+- Validate untrusted input at the boundary with Valibot, through `apps/web/src/lib/schema.ts`, which keeps zod's words and behaviour where people or callers see them. Inside, trust the types.
 - Prefer `#private` fields, named exports and small modules. Default exports only where a
   framework requires them.
 - Comments explain why, not what. Match the tone and density of the file you are editing.
