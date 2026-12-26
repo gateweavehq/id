@@ -1,7 +1,7 @@
 import type { GenericEndpointContext } from "better-auth";
 import { APIError, type getSessionFromCtx, NO_STORE_HEADERS } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
-import type { z } from "zod";
+import * as v from "valibot";
 import type { Database } from "../db";
 import { schema } from "../db";
 
@@ -66,15 +66,15 @@ export function requireFreshSession(session: Session, ctx: GenericEndpointContex
 }
 
 /** Reads a body against a schema that is strict, and refuses in that schema's own words. */
-export function parseBody<Body>(body: z.ZodType<Body>, raw: unknown): Body {
-	const parsed = body.safeParse(raw);
+export function parseBody<Body>(body: v.GenericSchema<unknown, Body>, raw: unknown): Body {
+	const parsed = v.safeParse(body, raw);
 	if (!parsed.success) {
 		throw APIError.from("BAD_REQUEST", {
 			code: "INVALID_REQUEST",
-			message: parsed.error.issues[0]?.message ?? "That request is not valid.",
+			message: parsed.issues[0]?.message ?? "That request is not valid.",
 		});
 	}
-	return parsed.data;
+	return parsed.output;
 }
 
 export function noStore(ctx: { setHeader(name: string, value: string): void }) {

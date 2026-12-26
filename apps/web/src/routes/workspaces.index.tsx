@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import * as v from "valibot";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
@@ -149,9 +150,9 @@ function NewWorkspace() {
 		event.preventDefault();
 		const body = { name: name.trim(), slug };
 		const refused =
-			workspaceName.safeParse(body.name).error ?? workspaceSlug.safeParse(body.slug).error;
+			v.safeParse(workspaceName, body.name).issues ?? v.safeParse(workspaceSlug, body.slug).issues;
 		if (refused) {
-			setError(refused.issues[0]?.message ?? "Check the name and the address.");
+			setError(refused[0]?.message ?? "Check the name and the address.");
 			return;
 		}
 		setPending(true);

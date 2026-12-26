@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
@@ -8,15 +8,16 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { optionalOrDropped } from "#/lib/schema";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
 // Better Auth checks the emailed link and sends the browser here with the token, or with an
 // error when the link is used up or expired. A link from the owner of a server that sends no email
 // comes straight here with the token after the #, which a browser sends to nobody.
-const resetSearch = z.object({
-	token: z.string().optional().catch(undefined),
-	error: z.string().optional().catch(undefined),
+const resetSearch = v.object({
+	token: optionalOrDropped(v.string()),
+	error: optionalOrDropped(v.string()),
 });
 
 export const Route = createFileRoute("/reset-password")({

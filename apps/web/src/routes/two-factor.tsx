@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
@@ -11,14 +11,15 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { useDocumentTitle } from "#/lib/title";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const twoFactorSearch = z.looseObject({
+const twoFactorSearch = v.looseObject({
 	/** Where to go once signed in. */
-	redirect: z.string().optional().catch(undefined),
+	redirect: optionalOrDropped(v.string()),
 });
 
 /** The second step of signing in with a password. The password's page sends people here. */

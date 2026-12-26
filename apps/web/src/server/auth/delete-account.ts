@@ -7,7 +7,7 @@ import {
 } from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { eq, sql } from "drizzle-orm";
-import { z } from "zod";
+import { strictObject } from "#/lib/schema";
 import { type DeleteAccountCheck, onlyOwnerWords, RUNS_THE_SERVER } from "../../lib/delete-account";
 import type { Database } from "../db";
 import { schema } from "../db";
@@ -86,7 +86,7 @@ export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig)
 					noStore(ctx);
 					const { session, internalAdapter } = ctx.context;
 					const { user } = session;
-					const body = parseBody(z.strictObject({ password: ownPasswordField(ctx) }), ctx.body);
+					const body = parseBody(strictObject({ password: ownPasswordField(ctx) }), ctx.body);
 
 					if (await ownsDeployment(db, user.id)) {
 						throw APIError.from("FORBIDDEN", RUNS_THE_SERVER);

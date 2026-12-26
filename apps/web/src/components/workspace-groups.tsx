@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import * as v from "valibot";
 import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -28,8 +29,8 @@ async function send(path: string, body: object): Promise<string | null> {
 /** The name in the form, or what is wrong with it, in the words the server would use. */
 function nameIn(form: HTMLFormElement): { name: string } | { problem: string } {
 	const name = String(new FormData(form).get("name")).trim();
-	const refused = groupName.safeParse(name).error;
-	return refused ? { problem: refused.issues[0]?.message ?? "Check the name." } : { name };
+	const refused = v.safeParse(groupName, name).issues;
+	return refused ? { problem: refused[0]?.message ?? "Check the name." } : { name };
 }
 
 function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & SectionProps) {

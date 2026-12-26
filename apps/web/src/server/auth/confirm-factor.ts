@@ -6,7 +6,8 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
+import * as v from "valibot";
+import { object, record as recordOf, string } from "#/lib/schema";
 import type { Database } from "../db";
 import { schema } from "../db";
 import { type RecordEvent, whereFrom } from "./audit";
@@ -164,7 +165,7 @@ export function confirmFactor({
 				VERIFY_PASSKEY,
 				{
 					method: "POST",
-					body: z.object({ response: z.record(z.any(), z.any()) }),
+					body: object({ response: recordOf(v.string(), v.any()) }),
 					use: [sessionMiddleware],
 				},
 				async (ctx) => {
@@ -254,7 +255,7 @@ export function confirmFactor({
 				VERIFY_TOTP,
 				{
 					method: "POST",
-					body: z.object({ code: z.string() }),
+					body: object({ code: string() }),
 					use: [sessionMiddleware],
 				},
 				async (ctx) => {

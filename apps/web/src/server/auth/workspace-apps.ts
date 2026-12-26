@@ -1,7 +1,17 @@
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { and, asc, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { z } from "zod";
+import * as v from "valibot";
+import {
+	array,
+	boolean,
+	maxLength,
+	minLength,
+	picklist,
+	pipe,
+	strictObject,
+	string,
+} from "#/lib/schema";
 import type { AuditEventType } from "../../lib/audit-event";
 import { appName, can, comparableName, type WorkspaceApp } from "../../lib/workspace";
 import type { Database } from "../db";
@@ -33,20 +43,24 @@ const REDIRECT_URIS_PER_APP = 5;
 
 const NO_APP = { code: "APP_NOT_FOUND", message: "That app is not in this workspace." };
 
-const inWorkspace = { organizationId: z.string().min(1).max(100) };
-const anApp = { ...inWorkspace, clientId: z.string().min(1).max(100) };
+const inWorkspace = { organizationId: pipe(string(), minLength(1), maxLength(100)) };
+const anApp = { ...inWorkspace, clientId: pipe(string(), minLength(1), maxLength(100)) };
 const details = {
 	name: appName,
-	redirectUris: z
-		.array(z.string().max(2000, "That redirect URI is too long."))
-		.min(1, "Enter where the app sends people back to.")
-		.max(REDIRECT_URIS_PER_APP, `An app can have at most ${REDIRECT_URIS_PER_APP} redirect URIs.`),
+	redirectUris: pipe(
+		array(pipe(string(), maxLength(2000, "That redirect URI is too long."))),
+		minLength(1, "Enter where the app sends people back to."),
+		maxLength(
+			REDIRECT_URIS_PER_APP,
+			`An app can have at most ${REDIRECT_URIS_PER_APP} redirect URIs.`,
+		),
+	),
 };
 
 /** Left out, these stay as they are, so that changing an app's name need not know about them. */
 const library = {
-	clientAuth: z.enum(CLIENT_AUTH_METHODS).optional(),
-	requirePkce: z.boolean().optional(),
+	clientAuth: v.optional(picklist(CLIENT_AUTH_METHODS)),
+	requirePkce: v.optional(boolean()),
 };
 
 interface AppsConfig {
@@ -230,7 +244,7 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, name, redirectUris, clientAuth, requirePkce } = parseBody(
-						z.strictObject({ ...inWorkspace, ...details, ...library }),
+						strictObject({ ...inWorkspace, ...details, ...library }),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
@@ -282,7 +296,7 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, clientId, name, redirectUris, clientAuth, requirePkce } =
-						parseBody(z.strictObject({ ...anApp, ...details, ...library }), ctx.body);
+						parseBody(strictObject({ ...anApp, ...details, ...library }), ctx.body);
 					await requireManager(db, organizationId, session);
 					const app = await requireApp(db, organizationId, clientId);
 					// It takes away what protects the members who use the app, so a stolen cookie should not.
@@ -324,7 +338,7 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const { organizationId, clientId } = parseBody(z.strictObject(anApp), ctx.body);
+					const { organizationId, clientId } = parseBody(strictObject(anApp), ctx.body);
 					await requireManager(db, organizationId, session);
 					requireFreshSession(session, ctx);
 					const app = await requireApp(db, organizationId, clientId);
@@ -348,7 +362,7 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const { organizationId, clientId } = parseBody(z.strictObject(anApp), ctx.body);
+					const { organizationId, clientId } = parseBody(strictObject(anApp), ctx.body);
 					await requireManager(db, organizationId, session);
 					// It cannot be undone, and it ends everyone's access to the app.
 					requireFreshSession(session, ctx);

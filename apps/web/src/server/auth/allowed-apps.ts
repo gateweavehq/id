@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { and, desc, eq, isNull, max, sql } from "drizzle-orm";
-import { z } from "zod";
+import { maxLength, minLength, pipe, strictObject, string } from "#/lib/schema";
 import type { AllowedApp, UsedProduct } from "../../lib/allowed-app";
 import type { Database } from "../db";
 import { schema } from "../db";
@@ -152,7 +152,7 @@ export function allowedAppsPlugin({ db, record }: AllowedAppsConfig): BetterAuth
 					noStore(ctx);
 					const me = ctx.context.session.user.id;
 					const { clientId } = parseBody(
-						z.strictObject({ clientId: z.string().min(1).max(100) }),
+						strictObject({ clientId: pipe(string(), minLength(1), maxLength(100)) }),
 						ctx.body,
 					);
 					const app = await allowedBy(db, me)
