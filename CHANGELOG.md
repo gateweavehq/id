@@ -22,7 +22,8 @@ Pages load less JavaScript.
 - There is no migration, and no new variable, secret or binding, so you can go back to 0.20.0
   without losing anything.
 - ID is now built and tested with Node.js 26. ([#232](https://github.com/gateweavehq/id/pull/232))
-- `bun install` refuses a package version younger than 3 days, where it was 14.
+- When Bun picks a new package version, it must be at least 3 days old, where it was 14. An install
+  from the lock file keeps the locked versions.
   ([#233](https://github.com/gateweavehq/id/pull/233))
 
 ## [0.20.0] - 2026-12-25
