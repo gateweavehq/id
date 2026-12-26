@@ -13,8 +13,7 @@ export async function requestOrNull<T>(request: Promise<T>): Promise<T | null> {
 
 /** The result of a request that may only be sent after a browser-side check. */
 export type CheckedRequest<T> =
-	| { ok: true; result: T }
-	| { ok: false; failure: "check" | "request" };
+	{ ok: true; result: T } | { ok: false; failure: "check" | "request" };
 
 /**
  * Runs `check` before `request`, telling the two kinds of failure apart. `request` is never

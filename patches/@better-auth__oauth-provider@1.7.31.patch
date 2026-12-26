@@ -1,7 +1,7 @@
-diff --git a/dist/authorize-Bke2Pai_.mjs b/dist/authorize-Bke2Pai_.mjs
+diff --git a/dist/authorize-J-KKLn2h.mjs b/dist/authorize-J-KKLn2h.mjs
 index 8bfe09d..ee63a9f 100644
---- a/dist/authorize-Bke2Pai_.mjs
-+++ b/dist/authorize-Bke2Pai_.mjs
+--- a/dist/authorize-J-KKLn2h.mjs
++++ b/dist/authorize-J-KKLn2h.mjs
 @@ -2160,7 +2160,8 @@ async function createUserTokens(ctx, opts, params) {
  		user,
  		scopes: effectiveScopes,

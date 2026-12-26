@@ -167,7 +167,7 @@ async function authorize(app: App, person: Person | null, params: Record<string,
 			...(person && { cookie: person.cookie }),
 		},
 	});
-	// Miniflare's fetch says `sec-fetch-mode: cors` whatever it is told, and the provider answers that
+	// The harness's fetch says `sec-fetch-mode: cors` unless told otherwise, and the provider answers that
 	// with where to go where a browser's navigation gets a redirect. e2e/ has the real thing.
 	const { url: target } =
 		response.status === 200 ? ((await response.clone().json()) as { url: string }) : { url: "" };
