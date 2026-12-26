@@ -9,7 +9,17 @@ import {
 } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
 import { and, asc, count, eq, gt, sql } from "drizzle-orm";
-import { z } from "zod";
+import type * as v from "valibot";
+import {
+	email,
+	maxLength,
+	minLength,
+	object,
+	picklist,
+	pipe,
+	strictObject,
+	string,
+} from "#/lib/schema";
 import type { AuditEventType } from "../../lib/audit-event";
 import {
 	can,
@@ -155,7 +165,7 @@ function requireFreshToGrant(role: string, session: Session, ctx: GenericEndpoin
 }
 
 function rule<Body>(
-	body: z.ZodType<Body>,
+	body: v.GenericSchema<unknown, Body>,
 	allow: (input: Body, session: Session, ctx: GenericEndpointContext) => Promise<void>,
 ): Check {
 	return async (raw, session, ctx) => {
@@ -163,9 +173,9 @@ function rule<Body>(
 	};
 }
 
-const id = z.string().min(1).max(100);
+const id = pipe(string(), minLength(1), maxLength(100));
 const inWorkspace = { organizationId: id };
-const invitationOnly = z.strictObject({ invitationId: id });
+const invitationOnly = strictObject({ invitationId: id });
 
 /**
  * Every path of the plugin that can be reached. One that is not here answers 404, including those a
@@ -175,7 +185,7 @@ const invitationOnly = z.strictObject({ invitationId: id });
 function gateRules({ db, allowInvitation }: WorkspacesConfig): Record<string, Check> {
 	return {
 		"/organization/create": rule(
-			z.strictObject({ name: workspaceName, slug: workspaceSlug }),
+			strictObject({ name: workspaceName, slug: workspaceSlug }),
 			async (_body, session) => {
 				if (!(await mayMakeWorkspaces(db, session.user.id))) {
 					throw APIError.from("FORBIDDEN", ONLY_THE_OWNER_MAKES_WORKSPACES);
@@ -183,34 +193,31 @@ function gateRules({ db, allowInvitation }: WorkspacesConfig): Record<string, Ch
 			},
 		),
 		"/organization/update": rule(
-			z.strictObject({ ...inWorkspace, data: z.strictObject({ name: workspaceName }) }),
+			strictObject({ ...inWorkspace, data: strictObject({ name: workspaceName }) }),
 			async ({ organizationId }, session) => {
 				requireRight(can(await requireMember(db, organizationId, session), "rename"));
 			},
 		),
 		"/organization/delete": rule(
-			z.strictObject(inWorkspace),
+			strictObject(inWorkspace),
 			async ({ organizationId }, session, ctx) => {
 				requireRight(can(await requireMember(db, organizationId, session), "delete"));
 				// It cannot be undone and takes every member's place with it.
 				requireFreshSession(session, ctx);
 			},
 		),
-		"/organization/leave": rule(
-			z.strictObject(inWorkspace),
-			async ({ organizationId }, session) => {
-				const member = await requireMember(db, organizationId, session);
-				requireRight(can(member, "leave"));
-				if (member.role === "owner" && (await ownersOf(db, organizationId)) <= 1) {
-					throw APIError.from("BAD_REQUEST", LAST_OWNER);
-				}
-			},
-		),
+		"/organization/leave": rule(strictObject(inWorkspace), async ({ organizationId }, session) => {
+			const member = await requireMember(db, organizationId, session);
+			requireRight(can(member, "leave"));
+			if (member.role === "owner" && (await ownersOf(db, organizationId)) <= 1) {
+				throw APIError.from("BAD_REQUEST", LAST_OWNER);
+			}
+		}),
 		"/organization/invite-member": rule(
-			z.strictObject({
+			strictObject({
 				...inWorkspace,
-				email: z.email("Enter an email address.").max(254),
-				role: z.enum(INVITED_ROLES),
+				email: email("Enter an email address.", 254),
+				role: picklist(INVITED_ROLES),
 			}),
 			async ({ organizationId, email, role }, session, ctx) => {
 				requireRight(can(await requireMember(db, organizationId, session), "invite"));
@@ -243,7 +250,7 @@ function gateRules({ db, allowInvitation }: WorkspacesConfig): Record<string, Ch
 			requireInvitationFor(db, session, invitationId),
 		),
 		"/organization/remove-member": rule(
-			z.strictObject({ ...inWorkspace, memberIdOrEmail: id }),
+			strictObject({ ...inWorkspace, memberIdOrEmail: id }),
 			async ({ organizationId, memberIdOrEmail }, session) => {
 				const actor = await requireMember(db, organizationId, session);
 				const target = await requireTarget(db, organizationId, memberIdOrEmail);
@@ -257,7 +264,7 @@ function gateRules({ db, allowInvitation }: WorkspacesConfig): Record<string, Ch
 			},
 		),
 		"/organization/update-member-role": rule(
-			z.strictObject({ ...inWorkspace, memberId: id, role: z.enum(WORKSPACE_ROLES) }),
+			strictObject({ ...inWorkspace, memberId: id, role: picklist(WORKSPACE_ROLES) }),
 			async ({ organizationId, memberId, role }, session, ctx) => {
 				const actor = await requireMember(db, organizationId, session);
 				const target = await requireTarget(db, organizationId, memberId);
@@ -398,7 +405,7 @@ function listWorkspaces(db: Database) {
 function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled: boolean) {
 	return createAuthEndpoint(
 		"/workspaces/get",
-		{ method: "GET", query: z.object({ slug: z.string() }), use: [sessionMiddleware] },
+		{ method: "GET", query: object({ slug: string() }), use: [sessionMiddleware] },
 		async (ctx): Promise<WorkspaceDetails> => {
 			noStore(ctx);
 			const workspace = await db
@@ -473,7 +480,7 @@ function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled:
 function getInvitation(db: Database) {
 	return createAuthEndpoint(
 		"/workspaces/invitation",
-		{ method: "GET", query: z.object({ id: z.string() }), use: [sessionMiddleware] },
+		{ method: "GET", query: object({ id: string() }), use: [sessionMiddleware] },
 		async (ctx) => {
 			noStore(ctx);
 			const [found] = await invitationsFor(db, ctx.context.session.user, ctx.query.id);

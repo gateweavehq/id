@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { z } from "zod";
+import * as v from "valibot";
 
 /**
  * The app a signed-in person is being asked about, and nothing else of it. Someone who may not sign in
  * to it cannot get as far as being asked, and asking directly tells them nothing.
  */
 export const getAppToAllow = createServerFn({ method: "GET" })
-	.validator(z.string().max(200))
+	.validator(v.pipe(v.string(), v.maxLength(200)))
 	.handler(async ({ data: clientId }) => {
 		const { db, getAuth } = await import("#/server/auth");
 		const { schema } = await import("#/server/db");
@@ -46,7 +46,7 @@ export const getAppToAllow = createServerFn({ method: "GET" })
  * page would otherwise say that it asks.
  */
 export const getSecondFactorAsked = createServerFn({ method: "GET" })
-	.validator(z.string().max(200))
+	.validator(v.pipe(v.string(), v.maxLength(200)))
 	.handler(async ({ data: clientId }) => {
 		const { db, getAuth } = await import("#/server/auth");
 		const { schema } = await import("#/server/db");

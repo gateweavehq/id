@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { and, asc, count, eq, inArray, notInArray } from "drizzle-orm";
-import { z } from "zod";
+import { array, maxLength, minLength, pipe, strictObject, string } from "#/lib/schema";
 import type { AuditEventType } from "../../lib/audit-event";
 import { can, comparableName, groupName, type WorkspaceGroup } from "../../lib/workspace";
 import type { Database } from "../db";
@@ -32,7 +32,7 @@ const LIST_CHANGED = {
 		"Someone else has just changed who can use this app. Check it, and save again if you still want to.",
 };
 
-const id = z.string().min(1).max(100);
+const id = pipe(string(), minLength(1), maxLength(100));
 const inWorkspace = { organizationId: id };
 const aGroup = { ...inWorkspace, groupId: id };
 const aMembership = { ...aGroup, memberId: id };
@@ -188,7 +188,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, name } = parseBody(
-						z.strictObject({ ...inWorkspace, name: groupName }),
+						strictObject({ ...inWorkspace, name: groupName }),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
@@ -230,7 +230,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, groupId, name } = parseBody(
-						z.strictObject({ ...aGroup, name: groupName }),
+						strictObject({ ...aGroup, name: groupName }),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
@@ -255,7 +255,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const { organizationId, groupId } = parseBody(z.strictObject(aGroup), ctx.body);
+					const { organizationId, groupId } = parseBody(strictObject(aGroup), ctx.body);
 					await requireManager(db, organizationId, session);
 					const group = await requireGroup(db, organizationId, groupId);
 					// The database holds to this too (`group_an_app_names_stays`). This is what says why.
@@ -286,7 +286,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, groupId, memberId } = parseBody(
-						z.strictObject(aMembership),
+						strictObject(aMembership),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
@@ -324,7 +324,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, groupId, memberId } = parseBody(
-						z.strictObject(aMembership),
+						strictObject(aMembership),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
@@ -365,13 +365,13 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, clientId, groups, was } = parseBody(
-						z.strictObject({
+						strictObject({
 							...inWorkspace,
 							clientId: id,
 							// None at all is a choice: every member. The page asks for it by name.
-							groups: z.array(id).max(GROUPS_PER_WORKSPACE),
+							groups: pipe(array(id), maxLength(GROUPS_PER_WORKSPACE)),
 							// What the page was showing when this was chosen.
-							was: z.array(id).max(GROUPS_PER_WORKSPACE),
+							was: pipe(array(id), maxLength(GROUPS_PER_WORKSPACE)),
 						}),
 						ctx.body,
 					);

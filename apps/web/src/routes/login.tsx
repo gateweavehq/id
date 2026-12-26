@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AskForAccess } from "#/components/ask-for-access";
 import { failureMessage } from "#/components/expired-link";
 import { GitHubSignIn } from "#/components/github-sign-in";
@@ -16,19 +16,20 @@ import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, owesACode } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { SayProvider, sayIn, useSay } from "#/lib/say";
+import { optionalOrDropped } from "#/lib/schema";
 import { getAccessRequestUrl, getAuthOptions, getSession } from "#/lib/session";
 import { takeWhenReady, useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { requestRefusal, signInRefusal } from "#/lib/sign-in-refusal";
 import { useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const loginSearch = z.looseObject({
+const loginSearch = v.looseObject({
 	/** Where to go once signed in. */
-	redirect: z.string().optional().catch(undefined),
+	redirect: optionalOrDropped(v.string()),
 	/** Prefills the email field. */
-	email: z.string().optional().catch(undefined),
+	email: optionalOrDropped(v.string()),
 	/** Why a GitHub sign-in came back here. */
-	error: z.string().optional().catch(undefined),
+	error: optionalOrDropped(v.string()),
 });
 
 export const Route = createFileRoute("/login")({

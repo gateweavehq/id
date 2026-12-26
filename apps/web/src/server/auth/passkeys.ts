@@ -8,7 +8,8 @@ import {
 	isAPIError,
 } from "better-auth/api";
 import { and, eq, exists, inArray, ne, or } from "drizzle-orm";
-import { z } from "zod";
+import * as v from "valibot";
+import { object, string } from "#/lib/schema";
 import { describeDevice } from "../../lib/device";
 import {
 	TWO_FACTORS_TO_ADD_A_PASSKEY,
@@ -45,7 +46,7 @@ const LAST_WAY = {
 };
 const NOT_FOUND = { code: "PASSKEY_NOT_FOUND", message: "There is no such passkey." };
 
-const passkeyName = z.string().trim().min(1).max(100);
+const passkeyName = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100));
 
 /** A way back in that leaves no row among someone's accounts. */
 export async function hasPasskey(db: Database, userId: string): Promise<boolean> {
@@ -181,7 +182,7 @@ function passkeyRules(
 				REMOVE,
 				{
 					method: "POST",
-					body: z.object({ id: z.string() }),
+					body: object({ id: string() }),
 					// As recent a sign-in as adding one takes — or a confirmation within its window,
 					// which is proof of the same kind. A hook below also asks that the sign-in showed
 					// two factors.
@@ -269,7 +270,7 @@ function passkeyRules(
 					matcher: (ctx) => ctx.path === RENAME || ctx.path === VERIFY_REGISTRATION,
 					handler: createAuthMiddleware(async (ctx) => {
 						const name = ctx.body?.name;
-						if (name !== undefined && !passkeyName.safeParse(name).success) {
+						if (name !== undefined && !v.is(passkeyName, name)) {
 							// Someone who cleared the field has not gone over any limit.
 							const tooLong = typeof name === "string" && name.trim().length > 0;
 							throw APIError.from(

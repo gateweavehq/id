@@ -3,7 +3,16 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { z } from "zod";
+import {
+	array,
+	check,
+	maxLength,
+	minLength,
+	pipe,
+	strictObject,
+	string,
+	unknown,
+} from "#/lib/schema";
 import type { AuditEventType } from "../../lib/audit-event";
 import { appName, can, type WorkspaceMachineClient } from "../../lib/workspace";
 import type { Database } from "../db";
@@ -27,45 +36,52 @@ const AUDIENCES_PER_CLIENT = 10;
 const SCOPES_PER_CLIENT = 20;
 export const MACHINE_TOKEN_SECONDS = 15 * 60;
 
-const inWorkspace = { organizationId: z.string().min(1).max(100) };
-const aMachineClient = { ...inWorkspace, clientId: z.string().min(1).max(100) };
+const inWorkspace = { organizationId: pipe(string(), minLength(1), maxLength(100)) };
+const aMachineClient = { ...inWorkspace, clientId: pipe(string(), minLength(1), maxLength(100)) };
 
-const audience = z
-	.string()
-	.min(1, "Enter an audience.")
-	.max(2000, "That audience is too long.")
-	.refine((value) => value === value.trim(), "An audience cannot start or end with a space.")
-	.refine((value) => {
+const audience = pipe(
+	string(),
+	minLength(1, "Enter an audience."),
+	maxLength(2000, "That audience is too long."),
+	check((value: string) => value === value.trim(), "An audience cannot start or end with a space."),
+	check((value: string) => {
 		try {
 			const url = new URL(value);
 			return Boolean(url.protocol) && !url.hash;
 		} catch {
 			return false;
 		}
-	}, "An audience has to be an absolute URI without a fragment.");
+	}, "An audience has to be an absolute URI without a fragment."),
+);
 
-const scope = z
-	.string()
-	.min(1, "Enter a scope.")
-	.max(100, "That scope is too long.")
-	.refine((value) => !/[\s"\\]/.test(value), "A scope cannot hold space, a quote or a backslash.");
+const scope = pipe(
+	string(),
+	minLength(1, "Enter a scope."),
+	maxLength(100, "That scope is too long."),
+	check(
+		(value: string) => !/[\s"\\]/.test(value),
+		"A scope cannot hold space, a quote or a backslash.",
+	),
+);
 
 const details = {
 	name: appName,
 	/** The workspace member id, as `WorkspaceMember.id`; metadata stores the member's user id. */
-	ownerId: z.string().min(1).max(100),
-	audiences: z
-		.array(audience)
-		.min(1, "Enter at least one audience.")
-		.max(
+	ownerId: pipe(string(), minLength(1), maxLength(100)),
+	audiences: pipe(
+		array(audience),
+		minLength(1, "Enter at least one audience."),
+		maxLength(
 			AUDIENCES_PER_CLIENT,
 			`A machine client can have at most ${AUDIENCES_PER_CLIENT} audiences.`,
 		),
-	scopes: z
-		.array(scope)
-		.min(1, "Enter at least one scope.")
-		.max(SCOPES_PER_CLIENT, `A machine client can have at most ${SCOPES_PER_CLIENT} scopes.`),
-	jwks: z.unknown(),
+	),
+	scopes: pipe(
+		array(scope),
+		minLength(1, "Enter at least one scope."),
+		maxLength(SCOPES_PER_CLIENT, `A machine client can have at most ${SCOPES_PER_CLIENT} scopes.`),
+	),
+	jwks: unknown(),
 };
 
 interface MachineClientsConfig {
@@ -346,7 +362,7 @@ export function workspaceMachineClientsPlugin({
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const body = parseBody(z.strictObject({ ...inWorkspace, ...details }), ctx.body);
+					const body = parseBody(strictObject({ ...inWorkspace, ...details }), ctx.body);
 					const { organizationId, name, ownerId, audiences, scopes } = body;
 					await requireMember(db, organizationId, session).then((member) =>
 						requireRight(can(member, "manageApps")),
@@ -434,7 +450,7 @@ export function workspaceMachineClientsPlugin({
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const { organizationId, clientId } = parseBody(z.strictObject(aMachineClient), ctx.body);
+					const { organizationId, clientId } = parseBody(strictObject(aMachineClient), ctx.body);
 					await requireMember(db, organizationId, session).then((member) =>
 						requireRight(can(member, "manageApps")),
 					);

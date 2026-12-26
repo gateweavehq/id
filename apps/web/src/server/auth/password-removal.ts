@@ -1,6 +1,6 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { z } from "zod";
+import * as v from "valibot";
 import { type RecordEvent, whereFrom } from "./audit";
 import { sessionOf } from "./session-of";
 
@@ -26,13 +26,13 @@ export function passwordRemoval(record: RecordEvent) {
 						const accounts = await internalAdapter.findAccounts(session.user.id);
 						const row = accounts.find(({ id }) => id === ctx.body?.accountId);
 						if (row?.providerId !== "credential" || !row.password) return;
-						const given = z
-							.string()
-							.max(password.config.maxPasswordLength)
-							.safeParse(ctx.body?.password);
+						const given = v.safeParse(
+							v.pipe(v.string(), v.maxLength(password.config.maxPasswordLength)),
+							ctx.body?.password,
+						);
 						const right =
 							given.success &&
-							(await password.verify({ hash: row.password, password: given.data }));
+							(await password.verify({ hash: row.password, password: given.output }));
 						if (!right) {
 							// Refused in a hook, so the route's after hooks, which write this elsewhere, never run.
 							if (given.success) {

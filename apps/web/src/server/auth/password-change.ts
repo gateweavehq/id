@@ -1,13 +1,13 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { z } from "zod";
+import * as v from "valibot";
 import type { Mailer } from "../email/mailer";
 import { passwordChangedEmail } from "../email/templates";
 
 const CHANGE_PASSWORD = "/change-password";
 
 /** What the route answers with once it has worked, and an error is not. */
-const passwordChanged = z.object({ user: z.object({ email: z.string() }) });
+const passwordChanged = v.object({ user: v.object({ email: v.string() }) });
 
 /**
  * What changing a password does beyond changing it, with a stolen cookie in mind. It ends every
@@ -31,9 +31,9 @@ export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
 				{
 					matcher,
 					handler: createAuthMiddleware(async (ctx) => {
-						const changed = passwordChanged.safeParse(ctx.context.returned);
+						const changed = v.safeParse(passwordChanged, ctx.context.returned);
 						if (!changed.success || !mailer) return;
-						const { email } = changed.data.user;
+						const { email } = changed.output.user;
 						// The password has changed by now, so a failed email must not say otherwise.
 						const told = mailer
 							.send({ to: email, ...passwordChangedEmail({ email }) })

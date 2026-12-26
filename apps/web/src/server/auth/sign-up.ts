@@ -7,7 +7,8 @@ import {
 	setPassword,
 } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
-import { z } from "zod";
+import * as v from "valibot";
+import { email as emailSchema, object, string } from "#/lib/schema";
 import type { Database } from "../db";
 import type { Mailer } from "../email/mailer";
 import { accountExistsEmail, signUpCodeEmail } from "../email/templates";
@@ -48,11 +49,11 @@ const WRONG_CODE = {
 };
 const REFUSALS_OF_A_CODE = new Set<string>(["INVALID_OTP", "OTP_EXPIRED", "TOO_MANY_ATTEMPTS"]);
 
-const name = z.string().trim().min(1).max(100);
-const address = z.email();
+const name = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100));
+const address = emailSchema();
 
 function assertValidName(value: unknown) {
-	if (!name.safeParse(value).success) {
+	if (!v.is(name, value)) {
 		// Someone who cleared the field has not gone over any limit.
 		const tooLong = typeof value === "string" && value.trim().length > 0;
 		throw APIError.from("BAD_REQUEST", {
@@ -139,14 +140,15 @@ export function signUpHooks(
 				// Lowercased first, as the plugin does. U+212A, the Kelvin sign, is no part of an address
 				// until then, so an address written with it would pass here unasked about and then get a
 				// code from the plugin.
-				const email = address.safeParse(
+				const email = v.safeParse(
+					address,
 					typeof ctx.body?.email === "string" ? ctx.body.email.toLowerCase() : undefined,
 				);
 				// The plugin answers an address that is not one. Otherwise, with no way in or over the
 				// cap, nothing is stored or sent and the answer stays the same, as for an email the
 				// mailer drops.
 				if (email.success) {
-					const asked = email.data;
+					const asked = email.output;
 					if (
 						!(await mayMakeAccount(db, asked)) &&
 						!(await ctx.context.internalAdapter.findUserByEmail(asked))
@@ -198,7 +200,7 @@ export function firstPassword() {
 				FIRST_PASSWORD,
 				{
 					method: "POST",
-					body: z.object({ newPassword: z.string() }),
+					body: object({ newPassword: string() }),
 					use: [freshSessionMiddleware],
 				},
 				(ctx) => setPassword(ctx),

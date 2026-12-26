@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AskForAccess } from "#/components/ask-for-access";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
@@ -18,16 +18,17 @@ import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
 import { sayText, sayWith, useSay } from "#/lib/say";
+import { optionalOrDropped } from "#/lib/schema";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { TURNSTILE_FAILED, turnstileError, useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const signUpSearch = z.looseObject({
+const signUpSearch = v.looseObject({
 	/** Where to go once the account is set up. */
-	redirect: z.string().optional().catch(undefined),
+	redirect: optionalOrDropped(v.string()),
 	/** Prefills the email field. */
-	email: z.string().optional().catch(undefined),
+	email: optionalOrDropped(v.string()),
 });
 
 export const Route = createFileRoute("/signup")({

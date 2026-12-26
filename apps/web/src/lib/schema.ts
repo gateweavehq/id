@@ -1,0 +1,242 @@
+import * as v from "valibot";
+
+/**
+ * The shapes ID checks, on Valibot, with zod's words and zod's behaviour where the two differ.
+ * Valibot keeps the pages small; the words keep every refusal an API client or a person reads the
+ * same as before. `test/schema-parity.test.ts` holds both libraries to that.
+ */
+
+/** What zod called the type of a value it was given. */
+function received(input: unknown): string {
+	switch (typeof input) {
+		case "number":
+			if (Number.isNaN(input)) return "NaN";
+			return Number.isFinite(input) ? "number" : String(input);
+		case "object": {
+			if (input === null) return "null";
+			if (Array.isArray(input)) return "array";
+			const prototype = Object.getPrototypeOf(input);
+			if (prototype !== Object.prototype && prototype !== null && "constructor" in input) {
+				return (input.constructor as { name: string }).name;
+			}
+			return "object";
+		}
+		default:
+			return typeof input;
+	}
+}
+
+function primitive(value: unknown): string {
+	if (typeof value === "string") return `"${value}"`;
+	return `${value}`;
+}
+
+type Message = string | ((issue: v.BaseIssue<unknown>) => string);
+
+/** A value of the wrong type: `Invalid input: expected string, received number`. */
+const expected =
+	(type: string) =>
+	(issue: v.BaseIssue<unknown>): string =>
+		`Invalid input: expected ${type}, received ${received(issue.input)}`;
+
+const units = { string: "characters", array: "items" } as const;
+const lengthOf = (input: unknown) => (typeof input === "string" ? "string" : "array");
+
+const INVALID_INPUT = "Invalid input";
+const INVALID_EMAIL = "Invalid email address";
+const UNRECOGNIZED = "Unrecognized key";
+const NONOPTIONAL = "Invalid input: expected nonoptional, received undefined";
+
+export const string = (message?: Message) => v.string(message ?? expected("string"));
+export const boolean = () => v.boolean(expected("boolean"));
+export const unknown = () => v.unknown();
+
+/** zod measured the length of whatever kind of value it had, and named that kind. */
+export const minLength = <T extends string | unknown[]>(n: number, message?: string) =>
+	v.minLength<T, number, Message>(
+		n,
+		message ??
+			((issue) =>
+				`Too small: expected ${lengthOf(issue.input)} to have >=${n} ${units[lengthOf(issue.input)]}`),
+	);
+export const maxLength = <T extends string | unknown[]>(n: number, message?: string) =>
+	v.maxLength<T, number, Message>(
+		n,
+		message ??
+			((issue) =>
+				`Too big: expected ${lengthOf(issue.input)} to have <=${n} ${units[lengthOf(issue.input)]}`),
+	);
+
+/** zod's `.regex` without a message. */
+export const matching = (regex: RegExp, message?: string) =>
+	v.regex<string, Message>(regex, message ?? `Invalid string: must match pattern ${regex}`);
+
+/** zod's `.refine`. */
+export const check = <T>(requirement: (value: T) => boolean, message: string) =>
+	v.check<T, string>(requirement, message);
+
+export const picklist = <const T extends readonly [string, ...string[]]>(values: T) =>
+	v.picklist(values, () =>
+		values.length === 1
+			? `Invalid input: expected ${primitive(values[0])}`
+			: `Invalid option: expected one of ${values.map(primitive).join("|")}`,
+	);
+
+export const array = <T extends v.GenericSchema>(item: T) => v.array(item, expected("array"));
+
+/** zod's address pattern, so ID accepts exactly what it did. */
+const EMAIL =
+	/^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/;
+
+/**
+ * zod's `z.email(message)`, and `.max(limit)` after it: the message stands for every problem with
+ * the value, a wrong type and a long one too, as zod had it.
+ */
+export const email = (message?: string, limit?: number) =>
+	limit === undefined
+		? v.pipe(string(message), v.regex(EMAIL, message ?? INVALID_EMAIL))
+		: v.pipe(
+				string(message),
+				v.regex(EMAIL, message ?? INVALID_EMAIL),
+				maxLength<string>(limit, message),
+			);
+
+/**
+ * `v.pipe`, with two things zod did that Valibot does not:
+ * - it measured a length even when the value was of the wrong type, as long as it had one;
+ * - it measured a list against its maximum before it read the items: a list that is too long gets
+ *   that one problem, and nothing about its items or the checks after it.
+ */
+export const pipe = ((
+	...items: [v.GenericSchema, ...v.PipeItem<unknown, unknown, v.BaseIssue<unknown>>[]]
+) => {
+	const piped = (v.pipe as unknown as (...all: unknown[]) => v.GenericSchema)(...items);
+	const lengths = items
+		.slice(1)
+		.filter(
+			(item) => item.type === "min_length" || item.type === "max_length",
+		) as v.GenericValidation[];
+	if (lengths.length === 0) return piped;
+	const ceilings = lengths.filter((item) => item.type === "max_length");
+	const list = items[0].type === "array";
+	const schema = Object.create(piped) as v.GenericSchema;
+	Object.defineProperty(schema, "~run", {
+		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
+			const input = dataset.value as { length?: unknown } | null | undefined;
+			if (list && Array.isArray(input)) {
+				const over = ceilings.flatMap(
+					(action) => action["~run"]({ typed: true, value: input }, config).issues ?? [],
+				);
+				if (over.length > 0) return { typed: false, value: input, issues: over };
+			}
+			const out = piped["~run"](dataset, config);
+			if (out.typed || input === null || input === undefined || input.length === undefined) {
+				return out;
+			}
+			// Measured already: the checks ran, and a transform after them left the value untyped.
+			if (out.issues?.some((issue) => issue.kind === "validation" && !issue.path)) return out;
+			for (const action of lengths) {
+				const measured = action["~run"]({ typed: true, value: input }, config);
+				if (measured.issues) {
+					const found = out as { issues?: v.BaseIssue<unknown>[] };
+					found.issues = [...(found.issues ?? []), ...measured.issues];
+				}
+			}
+			return out;
+		},
+	});
+	return schema;
+}) as unknown as typeof v.pipe;
+
+/** zod refused an array where it wanted an object or a record; Valibot's take one. */
+function noArray<T extends v.GenericSchema>(schema: T, type = "object"): T {
+	const refuse = v.custom(() => false, expected(type));
+	const guarded = Object.create(schema) as T;
+	Object.defineProperty(guarded, "~run", {
+		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) =>
+			Array.isArray(dataset.value)
+				? refuse["~run"](dataset, config)
+				: schema["~run"](dataset, config),
+	});
+	return guarded;
+}
+
+export const record = <
+	K extends v.GenericSchema<string, string | number | symbol>,
+	T extends v.GenericSchema,
+>(
+	key: K,
+	value: T,
+) => noArray(v.record(key, value, expected("record")), "record");
+
+type Kind = "strict" | "strip";
+
+/**
+ * An object, checked as zod did: a missing key is checked against its own schema ("expected string,
+ * received undefined"), and an array is not an object. A strict one names every unknown key at once,
+ * on the object, after the problems of its keys, and an unknown key stops nothing else.
+ */
+function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
+	const message = (issue: v.BaseIssue<unknown>): string =>
+		issue.path?.length ? INVALID_INPUT : expected("object")(issue);
+	const typed = kind === "strict" ? v.strictObject(entries, message) : v.object(entries, message);
+	const runner = kind === "strip" ? typed : v.looseObject(entries, message);
+	const schema = Object.create(typed) as typeof typed;
+	Object.defineProperty(schema, "~run", {
+		value: (dataset: v.UnknownDataset, config: v.Config<v.BaseIssue<unknown>>) => {
+			const input = dataset.value;
+			const out = runner["~run"](dataset, config) as v.OutputDataset<unknown, v.BaseIssue<unknown>>;
+			if (!input || typeof input !== "object") return out;
+			const found = out as { issues?: v.BaseIssue<unknown>[] };
+			if (found.issues) {
+				found.issues = found.issues.flatMap((issue) => {
+					const place = issue.path?.length === 1 ? issue.path[0] : undefined;
+					const entry = place ? entries[String(place.key)] : undefined;
+					const absent =
+						place && (input as Record<string, unknown>)[String(place.key)] === undefined;
+					if (
+						!(place && entry && absent && issue.kind === "schema" && issue.type.endsWith("object"))
+					) {
+						return [issue];
+					}
+					const missing = v.safeParse(entry, undefined);
+					// zod wanted every key of an object that is not optional, even one that takes anything.
+					if (missing.success) return [{ ...issue, message: NONOPTIONAL }];
+					return missing.issues.map((inner) => ({
+						...inner,
+						path: [place, ...(inner.path ?? [])],
+					}));
+				});
+			}
+			if (kind !== "strict") return out;
+			const keys = Object.keys(input).filter((key) => !(key in entries));
+			if (keys.length === 0) return out;
+			found.issues = [
+				...(found.issues ?? []),
+				{
+					kind: "schema",
+					type: "strict_object",
+					input,
+					expected: "never",
+					received: keys.map((key) => `"${key}"`).join(" | "),
+					message: `${UNRECOGNIZED}${keys.length > 1 ? "s" : ""}: ${keys.map((key) => `"${key}"`).join(", ")}`,
+					requirement: undefined,
+					path: undefined,
+					issues: undefined,
+					lang: config.lang,
+					abortEarly: config.abortEarly,
+					abortPipeEarly: config.abortPipeEarly,
+				},
+			];
+			return out;
+		},
+	});
+	return noArray(schema);
+}
+
+export const strictObject = <T extends v.ObjectEntries>(entries: T) => objectOf("strict", entries);
+export const object = <T extends v.ObjectEntries>(entries: T) => objectOf("strip", entries);
+
+/** A part of the address that is dropped, not refused, when it is not what it should be. */
+export const optionalOrDropped = <T extends v.GenericSchema>(schema: T) =>
+	v.fallback(v.optional(schema), undefined);
