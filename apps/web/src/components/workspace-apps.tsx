@@ -4,6 +4,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { formatDay } from "#/lib/dates";
 import {
 	type WorkspaceApp,
 	type WorkspaceDetails,
@@ -628,7 +629,7 @@ export function WorkspaceApps({
 }
 
 function addedLine(addedAt: number, addedBy: WorkspaceApp["addedBy"]): string {
-	const day = new Date(addedAt).toLocaleDateString(undefined, { dateStyle: "medium" });
+	const day = formatDay(addedAt);
 	if (!addedBy) return `Added ${day}`;
 	return `Added ${day} by ${addedBy.name ?? "someone whose account is gone"}`;
 }

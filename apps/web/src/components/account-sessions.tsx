@@ -9,6 +9,7 @@ import {
 } from "#/components/account-section";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
+import { formatDay, formatMoment } from "#/lib/dates";
 import { describeBrowser } from "#/lib/device";
 import { signedInWith } from "#/lib/sign-in-method";
 
@@ -33,14 +34,6 @@ function inOrder(sessions: ActiveSession[], currentId: string): ActiveSession[] 
 		if (b.id === currentId) return 1;
 		return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
 	});
-}
-
-function momentOf(date: Date | string): string {
-	return new Date(date).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
-
-function dayOf(date: Date | string): string {
-	return new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
 /** "Chrome on Windows · with a passkey". A session is a browser's, whatever device it is on. */
@@ -256,11 +249,11 @@ export function AccountSessions({
 							<div className="min-w-0">
 								<p className="break-words font-medium">{nameOf(session)}</p>
 								<p className="break-words text-xs text-muted-foreground">
-									Signed in {momentOf(session.createdAt)}
+									Signed in {formatMoment(session.createdAt)}
 									{session.ipAddress && ` from ${session.ipAddress}`}
 									{/* Not "last active": this moves about once a day, so a session in use now, a
 									    copied one too, can show yesterday. */}
-									{session.updatedAt && ` · Last renewed ${dayOf(session.updatedAt)}`}
+									{session.updatedAt && ` · Last renewed ${formatDay(session.updatedAt)}`}
 								</p>
 							</div>
 							{session.id === currentId ? (
@@ -271,7 +264,7 @@ export function AccountSessions({
 									size="sm"
 									className={`shrink-0 ${ROW_BUTTON}`}
 									// Two rows can be the same browser, so the name says when as well.
-									aria-label={`Sign out ${describeBrowser(session.userAgent)}, signed in ${momentOf(session.createdAt)}`}
+									aria-label={`Sign out ${describeBrowser(session.userAgent)}, signed in ${formatMoment(session.createdAt)}`}
 									disabled={ending !== null}
 									onClick={() =>
 										end(

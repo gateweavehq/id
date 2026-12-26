@@ -15,6 +15,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { formatDay } from "#/lib/dates";
 import { nothingHappened, passkeyFailure } from "#/lib/passkey-errors";
 import { TWO_FACTORS_TO_ADD_A_PASSKEY } from "#/lib/sign-in-method";
 
@@ -257,8 +258,7 @@ function PasskeyRow({
 			<div className="min-w-0">
 				<p className="break-words font-medium">{name}</p>
 				<p className="text-xs text-muted-foreground">
-					{passkey.createdAt &&
-						`Added ${new Date(passkey.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}`}
+					{passkey.createdAt && `Added ${formatDay(passkey.createdAt)}`}
 					{passkey.backedUp && " · Synced between your devices"}
 				</p>
 			</div>
