@@ -25,7 +25,7 @@
 		"test:bun": "bun run --filter '@gateweave/*' test:bun && node scripts/run-standalone.mjs bun",
 		"test:e2e": "bun run --cwd apps/web test:e2e",
 		"test:conformance": "bun run --cwd apps/web test:conformance",
-		"check": "biome check",
+		"check": "biome check && node scripts/shared-parts.mjs",
 		"format": "biome check --write",
 		"verify": "bun run check && bun run typecheck && bun run test && bun run test:bun && bun run build",
 		"repair:lock": "node scripts/repair-lock.mjs",
