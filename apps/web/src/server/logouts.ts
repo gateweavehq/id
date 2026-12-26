@@ -1,17 +1,17 @@
 import { env } from "cloudflare:workers";
 import { signJWT } from "better-auth/plugins/jwt";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
+import * as v from "valibot";
 import { db, getAuth } from "./auth";
 import { schema } from "./db";
 import { queueOrStoreLogout } from "./logout-outbox";
 
 // "Logouts an app missed" in docs/architecture.md.
 
-const owed = z.object({ clientId: z.string(), sub: z.string(), sid: z.string() });
+const owed = v.object({ clientId: v.string(), sub: v.string(), sid: v.string() });
 
 /** A back-channel logout the provider's three tries could not deliver: who, and which session. */
-export type UndeliveredLogout = z.infer<typeof owed>;
+export type UndeliveredLogout = v.InferOutput<typeof owed>;
 
 /** The app has just had three tries over about 20 seconds, so the next waits a minute, then doubles. */
 const FIRST_RETRY_SECONDS = 60;
@@ -43,15 +43,15 @@ export async function queueLogout(logout: UndeliveredLogout): Promise<void> {
 /** The queue's consumer: tries each logout again, and puts it back for later while the app is down. */
 export async function deliverMissedLogouts(batch: MessageBatch<unknown>): Promise<void> {
 	for (const message of batch.messages) {
-		const logout = owed.safeParse(message.body);
-		const outcome = logout.success ? await deliver(logout.data) : "done";
+		const logout = v.safeParse(owed, message.body);
+		const outcome = logout.success ? await deliver(logout.output) : "done";
 		if (outcome === "again" && message.attempts < ATTEMPTS) {
 			message.retry({ delaySeconds: retryDelay(message.attempts + 1) });
 			continue;
 		}
 		if (outcome === "again" && logout.success) {
 			console.warn(
-				`back-channel logout to client ${logout.data.clientId} given up after ${ATTEMPTS} tries`,
+				`back-channel logout to client ${logout.output.clientId} given up after ${ATTEMPTS} tries`,
 			);
 		}
 		message.ack();

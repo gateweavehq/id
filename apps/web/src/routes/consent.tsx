@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
@@ -9,12 +9,13 @@ import { authClient } from "#/lib/auth-client";
 import { getAppToAllow } from "#/lib/oauth-app";
 import { flowSearch, onItsWay } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
-const consentSearch = z.looseObject({
-	client_id: z.string().max(200).optional().catch(undefined),
-	scope: z.string().optional().catch(undefined),
+const consentSearch = v.looseObject({
+	client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
+	scope: optionalOrDropped(v.string()),
 });
 
 /**

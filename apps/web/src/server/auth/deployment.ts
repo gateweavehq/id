@@ -3,7 +3,8 @@ import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { and, asc, eq, gt, like, or, sql } from "drizzle-orm";
-import { z } from "zod";
+import * as v from "valibot";
+import { email, maxLength, minLength, picklist, pipe, strictObject, string } from "#/lib/schema";
 import { allowEntry, allowNote, isDomainEntry, MAX_ALLOW_ENTRIES } from "../../lib/allow-entry";
 import type { Database } from "../db";
 import { schema } from "../db";
@@ -209,13 +210,14 @@ async function invitationFor(db: Database, token: string) {
 	return row.email;
 }
 
-const personName = z
-	.string()
-	.trim()
-	.min(1, "Enter a name.")
-	.max(100, "Enter a name of at most 100 characters.");
-const address = z.email("Enter an email address.").max(254);
-const token = z.string().min(1).max(200);
+const personName = pipe(
+	string(),
+	v.trim(),
+	minLength(1, "Enter a name."),
+	maxLength(100, "Enter a name of at most 100 characters."),
+);
+const address = email("Enter an email address.", 254);
+const token = pipe(string(), minLength(1), maxLength(200));
 
 /**
  * Makes an account with its password from the start, for the two ways in that have no mailbox to prove:
@@ -307,7 +309,7 @@ export function deploymentPlugin({
 					const { session } = ctx.context;
 					await requireOwner(db, session.user.id);
 					const { signUp } = parseBody(
-						z.strictObject({ signUp: z.enum(["closed", "open"]) }),
+						strictObject({ signUp: picklist(["closed", "open"]) }),
 						ctx.body,
 					);
 					// Only to open it. Closing lets nobody in, and is what an owner who suspects something
@@ -333,7 +335,7 @@ export function deploymentPlugin({
 					noStore(ctx);
 					await requireOwner(db, ctx.context.session.user.id);
 					const { search } = parseBody(
-						z.strictObject({ search: z.string().trim().max(254).optional() }),
+						strictObject({ search: v.optional(pipe(string(), v.trim(), maxLength(254))) }),
 						{ search: ctx.query?.search },
 					);
 					const escaped = (search ?? "").toLowerCase().replace(/[!%_]/g, "!$&");
@@ -380,7 +382,7 @@ export function deploymentPlugin({
 					noStore(ctx);
 					const { session } = ctx.context;
 					await requireOwner(db, session.user.id);
-					const body = parseBody(z.strictObject({ entry: allowEntry, note: allowNote }), ctx.body);
+					const body = parseBody(strictObject({ entry: allowEntry, note: allowNote }), ctx.body);
 					// This lets people in, and would outlast a stolen cookie.
 					requireFreshSession(session, ctx);
 					const { signUpAllow: list } = schema;
@@ -415,7 +417,7 @@ export function deploymentPlugin({
 					noStore(ctx);
 					const { session } = ctx.context;
 					await requireOwner(db, session.user.id);
-					const { entry } = parseBody(z.strictObject({ entry: allowEntry }), ctx.body);
+					const { entry } = parseBody(strictObject({ entry: allowEntry }), ctx.body);
 					requireFreshSession(session, ctx);
 					const gone = await db
 						.delete(schema.signUpAllow)
@@ -442,7 +444,7 @@ export function deploymentPlugin({
 					noStore(ctx);
 					const { session, internalAdapter, baseURL } = ctx.context;
 					await requireOwner(db, session.user.id);
-					const { email: typed } = parseBody(z.strictObject({ email: address }), ctx.body);
+					const { email: typed } = parseBody(strictObject({ email: address }), ctx.body);
 					// A link is an account for whoever holds it, and would outlast the cookie that made it.
 					requireFreshSession(session, ctx);
 					const email = typed.toLowerCase();
@@ -504,7 +506,10 @@ export function deploymentPlugin({
 					noStore(ctx);
 					const { session } = ctx.context;
 					await requireOwner(db, session.user.id);
-					const { id } = parseBody(z.strictObject({ id: z.string().min(1).max(100) }), ctx.body);
+					const { id } = parseBody(
+						strictObject({ id: pipe(string(), minLength(1), maxLength(100)) }),
+						ctx.body,
+					);
 					const gone = await db
 						.delete(invitation)
 						.where(eq(invitation.id, id))
@@ -529,7 +534,7 @@ export function deploymentPlugin({
 					// accounts. That includes whoever runs Gateweave's own server.
 					if (mailer) throw APIError.fromStatus("NOT_FOUND");
 					const body = parseBody(
-						z.strictObject({ email: address, password: ownPasswordField(ctx) }),
+						strictObject({ email: address, password: ownPasswordField(ctx) }),
 						ctx.body,
 					);
 					// This opens someone else's account, so a stolen cookie must not be enough for it.
@@ -589,7 +594,7 @@ export function deploymentPlugin({
 				{ method: "POST" },
 				async (ctx) => {
 					noStore(ctx);
-					const body = parseBody(z.strictObject({ token }), ctx.body);
+					const body = parseBody(strictObject({ token }), ctx.body);
 					return { email: await invitationFor(db, body.token) };
 				},
 			),
@@ -599,7 +604,7 @@ export function deploymentPlugin({
 				async (ctx) => {
 					noStore(ctx);
 					const body = parseBody(
-						z.strictObject({ token, name: personName, newPassword: z.string() }),
+						strictObject({ token, name: personName, newPassword: string() }),
 						ctx.body,
 					);
 					const email = await invitationFor(db, body.token);
@@ -613,7 +618,7 @@ export function deploymentPlugin({
 					throw APIError.fromStatus("NOT_FOUND");
 				}
 				const body = parseBody(
-					z.strictObject({ email: address, name: personName, newPassword: z.string() }),
+					strictObject({ email: address, name: personName, newPassword: string() }),
 					ctx.body,
 				);
 				return makeAccount(ctx, {

@@ -76,7 +76,7 @@ Cloudflare Workers, Durable Objects and D1 · TypeScript 7 · Vitest · Biome
 
 ## Running it locally
 
-Requirements: Node.js 24 (22+ works) and Bun 1.5.0.
+Requirements: Node.js 26 (22+ works) and Bun 1.5.0.
 
 ```sh
 bun install

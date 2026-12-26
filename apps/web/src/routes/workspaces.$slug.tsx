@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import * as v from "valibot";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { Notice } from "#/components/notice";
@@ -146,9 +147,9 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 		const name = String(new FormData(event.currentTarget).get("name")).trim();
 		setError(null);
 		setSaved(false);
-		const refused = workspaceName.safeParse(name).error;
+		const refused = v.safeParse(workspaceName, name).issues;
 		if (refused) {
-			setError(refused.issues[0]?.message ?? "Check the name.");
+			setError(refused[0]?.message ?? "Check the name.");
 			return;
 		}
 		setPending(true);

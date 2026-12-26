@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { check, matching, maxLength, minLength, pipe, string } from "./schema";
 
 /** What a workspace is and who may do what in it. The server and the pages decide alike from here. */
 
@@ -30,14 +30,18 @@ export function comparableName(name: string): string {
  * hold a link or hidden characters would make those a way to send anyone anything from this domain,
  * and the same goes for sounding like the people who run it.
  */
-export const workspaceName = z
-	.string()
-	.min(1, "Enter a name.")
-	.max(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`)
-	.refine((name) => name === name.trim(), "A name cannot start or end with a space.")
-	.refine((name) => !name.includes("://"), "A name cannot hold a link.")
-	.refine((name) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters.")
-	.refine((name) => !comparableName(name).includes("gateweave"), "A name cannot hold Gateweave.");
+export const workspaceName = pipe(
+	string(),
+	minLength(1, "Enter a name."),
+	maxLength(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`),
+	check((name: string) => name === name.trim(), "A name cannot start or end with a space."),
+	check((name: string) => !name.includes("://"), "A name cannot hold a link."),
+	check((name: string) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters."),
+	check(
+		(name: string) => !comparableName(name).includes("gateweave"),
+		"A name cannot hold Gateweave.",
+	),
+);
 
 /** An app's name is shown to people when they are asked about it, so it follows the same rules. */
 export const appName = workspaceName;
@@ -46,22 +50,24 @@ export const appName = workspaceName;
  * A group's name goes to apps in a claim, where they match on it. So it needs something to match, and
  * nothing that hides what it says.
  */
-export const groupName = z
-	.string()
-	.min(1, "Enter a name.")
-	.max(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`)
-	.refine((name) => name === name.trim(), "A name cannot start or end with a space.")
-	.refine((name) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters.")
-	.refine((name) => comparableName(name) !== "", "A name needs a letter or a digit.");
+export const groupName = pipe(
+	string(),
+	minLength(1, "Enter a name."),
+	maxLength(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`),
+	check((name: string) => name === name.trim(), "A name cannot start or end with a space."),
+	check((name: string) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters."),
+	check((name: string) => comparableName(name) !== "", "A name needs a letter or a digit."),
+);
 
-export const workspaceSlug = z
-	.string()
-	.regex(
+export const workspaceSlug = pipe(
+	string(),
+	matching(
 		/^[a-z0-9]+(-[a-z0-9]+)*$/,
 		"An address can hold lowercase letters, digits and single hyphens.",
-	)
-	.min(2, "Enter an address of at least 2 characters.")
-	.max(SLUG_LIMIT, `Enter an address of at most ${SLUG_LIMIT} characters.`);
+	),
+	minLength(2, "Enter an address of at least 2 characters."),
+	maxLength(SLUG_LIMIT, `Enter an address of at most ${SLUG_LIMIT} characters.`),
+);
 
 /** The address a name would have, for someone who has not chosen one. */
 export function slugFrom(name: string): string {

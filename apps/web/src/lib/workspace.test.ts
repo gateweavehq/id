@@ -1,3 +1,4 @@
+import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 import {
 	appName,
@@ -88,7 +89,7 @@ describe("a workspace's name", () => {
 		"می\u200Cخواهم",
 		"👨\u200D👩\u200D👧 Family",
 	])("takes %s", (name) => {
-		expect(workspaceName.safeParse(name).success).toBe(true);
+		expect(v.is(workspaceName, name)).toBe(true);
 	});
 
 	it.each([
@@ -100,7 +101,7 @@ describe("a workspace's name", () => {
 		["a right-to-left override", "Acme‮test"],
 		["a character that hides", "Ac​me"],
 	])("refuses %s", (_case, name) => {
-		expect(workspaceName.safeParse(name).success).toBe(false);
+		expect(v.is(workspaceName, name)).toBe(false);
 	});
 });
 
@@ -114,7 +115,7 @@ describe("a group's name", () => {
 		"می\u200Cخواهم",
 		"Gateweave fans",
 	])("takes %s", (name) => {
-		expect(groupName.safeParse(name).success).toBe(true);
+		expect(v.is(groupName, name)).toBe(true);
 	});
 
 	it.each([
@@ -127,7 +128,7 @@ describe("a group's name", () => {
 		["nothing to match on", "!!!"],
 		["only an emoji", "🎉"],
 	])("refuses %s", (_case, name) => {
-		expect(groupName.safeParse(name).success).toBe(false);
+		expect(v.is(groupName, name)).toBe(false);
 	});
 });
 
@@ -140,12 +141,12 @@ describe("names people would take for ours", () => {
 		"Ｇａｔｅｗｅａｖｅ",
 		"The gateweave team",
 	])("keeps %s from a workspace and from an app", (name) => {
-		expect(workspaceName.safeParse(name).success).toBe(false);
-		expect(appName.safeParse(name).success).toBe(false);
+		expect(v.is(workspaceName, name)).toBe(false);
+		expect(v.is(appName, name)).toBe(false);
 	});
 
 	it.each(["Gate", "Weave", "Gatehouse", "Field Notes"])("leaves %s alone", (name) => {
-		expect(workspaceName.safeParse(name).success).toBe(true);
+		expect(v.is(workspaceName, name)).toBe(true);
 	});
 });
 
@@ -167,13 +168,13 @@ describe("comparableName", () => {
 
 describe("a workspace's address", () => {
 	it.each(["ab", "acme", "acme-inc", "a1-b2", "x".repeat(40)])("takes %s", (slug) => {
-		expect(workspaceSlug.safeParse(slug).success).toBe(true);
+		expect(v.is(workspaceSlug, slug)).toBe(true);
 	});
 
 	it.each(["", "a", "Acme", "-acme", "acme-", "ac--me", "ac me", "ac_me", "x".repeat(41), "../x"])(
 		"refuses %s",
 		(slug) => {
-			expect(workspaceSlug.safeParse(slug).success).toBe(false);
+			expect(v.is(workspaceSlug, slug)).toBe(false);
 		},
 	);
 });

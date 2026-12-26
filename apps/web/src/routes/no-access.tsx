@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { z } from "zod";
+import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
@@ -8,6 +8,7 @@ import { authClient } from "#/lib/auth-client";
 import { getAppToAllow, getSecondFactorAsked } from "#/lib/oauth-app";
 import { flowSearch, inFlow, onItsWay, restartHref } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -16,9 +17,9 @@ import { useDocumentTitle } from "#/lib/title";
  * every token, so nothing here is what keeps them out: this page is only the explanation.
  */
 export const Route = createFileRoute("/no-access")({
-	validateSearch: z.looseObject({
-		client_id: z.string().max(200).optional().catch(undefined),
-		redirect_uri: z.string().optional().catch(undefined),
+	validateSearch: v.looseObject({
+		client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
+		redirect_uri: optionalOrDropped(v.string()),
 	}),
 	beforeLoad: async ({ search }) => {
 		const session = await getSession();

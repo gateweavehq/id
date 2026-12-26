@@ -1,15 +1,15 @@
 import type { GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
-import { z } from "zod";
+import * as v from "valibot";
+import { maxLength, pipe, string } from "#/lib/schema";
 
 const WRONG_PASSWORD = { code: "INVALID_PASSWORD", message: "That password is not right." };
 
 /** The field a request shows it in. Someone with no password sends nothing. */
 export function ownPasswordField({ context }: GenericEndpointContext) {
-	return z
-		.string()
-		.max(context.password.config.maxPasswordLength, WRONG_PASSWORD.message)
-		.optional();
+	return v.optional(
+		pipe(string(), maxLength(context.password.config.maxPasswordLength, WRONG_PASSWORD.message)),
+	);
 }
 
 /**

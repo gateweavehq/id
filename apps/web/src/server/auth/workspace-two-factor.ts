@@ -1,7 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
 import { and, eq, ne } from "drizzle-orm";
-import { z } from "zod";
+import { boolean, maxLength, minLength, pipe, strictObject, string } from "#/lib/schema";
 import { isTwoFactor } from "../../lib/sign-in-method";
 import { can } from "../../lib/workspace";
 import type { Database } from "../db";
@@ -48,7 +48,10 @@ export function workspaceTwoFactorPlugin({ db, record }: TwoFactorRuleConfig) {
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, required } = parseBody(
-						z.strictObject({ organizationId: z.string().min(1).max(100), required: z.boolean() }),
+						strictObject({
+							organizationId: pipe(string(), minLength(1), maxLength(100)),
+							required: boolean(),
+						}),
 						ctx.body,
 					);
 					requireRight(can(await requireMember(db, organizationId, session), "requireTwoFactor"));
