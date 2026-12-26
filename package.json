@@ -32,7 +32,7 @@
 		"audit:dependencies": "node scripts/check-dependency-audit.mjs"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
+		"@biomejs/biome": "2.6.12",
 		"typescript": "catalog:"
 	},
 	"cloudflare": {
@@ -52,10 +52,10 @@
 		"catalog": {
 			"drizzle-kit": "0.31.11",
 			"drizzle-orm": "0.45.4",
-			"typescript": "7.0.2",
+			"typescript": "7.1.2",
 			"vitest": "5.1.2",
 			"valibot": "1.6.0",
-			"wrangler": "4.173.1",
+			"wrangler": "4.177.0",
 			"zod": "4.6.7"
 		}
 	},
