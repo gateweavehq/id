@@ -7,6 +7,18 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.20.2] - 2026-12-26
+
+### Fixed
+
+- **The owner can search the sign-up list for a long address.** The search failed when its text was
+  longer than 48 bytes. ([#237](https://github.com/gateweavehq/id/pull/237))
+
+### If you run your own
+
+- There is no migration, and no new variable, secret or binding, so you can go back to 0.20.1
+  without losing anything.
+
 ## [0.20.1] - 2026-12-26
 
 Pages load less JavaScript.
