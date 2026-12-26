@@ -5,6 +5,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { isDomainEntry, MAX_ALLOW_NOTE } from "#/lib/allow-entry";
 import { authClient } from "#/lib/auth-client";
+import { formatDay } from "#/lib/dates";
 import { workspaceFailure } from "#/lib/workspace";
 
 interface Listed {
@@ -163,8 +164,7 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 									<p className="font-medium break-all">{row.entry}</p>
 									{row.note && <p className="break-words text-muted-foreground">{row.note}</p>}
 									<p className="text-xs text-muted-foreground">
-										Added{" "}
-										{new Date(row.addedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}
+										Added {formatDay(row.addedAt)}
 										{" · "}
 										{row.hasAccount
 											? isDomainEntry(row.entry)

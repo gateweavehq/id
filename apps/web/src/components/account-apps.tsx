@@ -10,14 +10,11 @@ import {
 import { Button } from "#/components/ui/button";
 import { type AllowedApp, scopeWords, type UsedProduct } from "#/lib/allowed-app";
 import { authClient } from "#/lib/auth-client";
+import { formatDay } from "#/lib/dates";
 
 const PRODUCTS_NOT_LOADED = "The products you use could not be loaded";
 const NOT_LOADED = "The apps you allowed could not be loaded";
 const NOT_TAKEN_BACK = "That app could not be taken back. Please try again.";
-
-function dayOf(date: string | Date) {
-	return new Date(date).toLocaleDateString(undefined, { dateStyle: "medium" });
-}
 
 const listProducts = () => authClient.$fetch<{ products: UsedProduct[] }>("/account/products");
 const listAllowed = () => authClient.$fetch<{ apps: AllowedApp[] }>("/account/allowed-apps");
@@ -65,7 +62,7 @@ export function AccountProducts() {
 								<p className="break-words font-medium">{product.name}</p>
 								<p className="break-words text-xs text-muted-foreground">
 									{product.host && `${product.host} · `}
-									Last signed in {dayOf(product.lastSignIn)}
+									Last signed in {formatDay(product.lastSignIn)}
 								</p>
 							</div>
 							{product.openUrl && (
@@ -235,8 +232,8 @@ function AppRow({
 			) : (
 				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<p className="text-xs text-muted-foreground">
-						Allowed {dayOf(app.allowedAt)}
-						{app.lastSignIn && ` · Last signed in ${dayOf(app.lastSignIn)}`}
+						Allowed {formatDay(app.allowedAt)}
+						{app.lastSignIn && ` · Last signed in ${formatDay(app.lastSignIn)}`}
 					</p>
 					<Button
 						ref={opener}

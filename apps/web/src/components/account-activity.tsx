@@ -10,6 +10,7 @@ import { Button } from "#/components/ui/button";
 import { byDay, concernOf, dayName, foldActivity, ifNotYou } from "#/lib/activity";
 import { type AuditActivity, describeActivity } from "#/lib/audit-event";
 import { authClient } from "#/lib/auth-client";
+import { DATE_LOCALE, formatClock } from "#/lib/dates";
 import { cn } from "#/lib/utils";
 
 const NOT_LOADED = "Your activity could not be loaded";
@@ -60,7 +61,7 @@ export function AccountActivity({ hasPassword }: { hasPassword: boolean }) {
 					{byDay(events.slice(0, shown)).map(({ day, events: thatDay }) => (
 						<div key={day.getTime()}>
 							<h4 className="px-4 pt-3 text-xs font-medium text-muted-foreground">
-								{dayName(day, now)}
+								{dayName(day, now, DATE_LOCALE)}
 							</h4>
 							<ul>
 								{thatDay.map((event) => (
@@ -127,7 +128,7 @@ function ActivityRow({
 				{describeActivity(event)}
 			</p>
 			<p className="break-words text-xs text-muted-foreground">
-				{new Date(event.at).toLocaleTimeString(undefined, { timeStyle: "short" })}
+				{formatClock(event.at)}
 				{event.device && ` · ${event.device}`}
 				{event.ip && ` · ${event.ip}`}
 			</p>

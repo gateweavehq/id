@@ -10,6 +10,7 @@ import { Label } from "#/components/ui/label";
 import { WorkspaceApps } from "#/components/workspace-apps";
 import { WorkspaceGroups } from "#/components/workspace-groups";
 import { authClient } from "#/lib/auth-client";
+import { formatDay } from "#/lib/dates";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { getAuthOptions, getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -407,10 +408,7 @@ function Invitations({ details, reload }: SectionProps) {
 							<div className="min-w-0">
 								<p className="font-medium break-all">{invitation.email}</p>
 								<p className="text-xs text-muted-foreground">
-									{roleName(invitation.role)}, until{" "}
-									{new Date(invitation.expiresAt).toLocaleDateString(undefined, {
-										dateStyle: "medium",
-									})}
+									{roleName(invitation.role)}, until {formatDay(invitation.expiresAt)}
 								</p>
 							</div>
 							<Button
