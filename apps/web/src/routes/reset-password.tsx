@@ -8,14 +8,14 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
-import { optionalOrDropped } from "#/lib/schema";
+import { optionalOrDropped, searchObject } from "#/lib/schema";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
 // Better Auth checks the emailed link and sends the browser here with the token, or with an
 // error when the link is used up or expired. A link from the owner of a server that sends no email
 // comes straight here with the token after the #, which a browser sends to nobody.
-const resetSearch = v.object({
+const resetSearch = searchObject({
 	token: optionalOrDropped(v.string()),
 	error: optionalOrDropped(v.string()),
 });

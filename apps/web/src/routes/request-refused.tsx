@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { requestRefusal } from "#/lib/sign-in-refusal";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -11,7 +11,7 @@ import { useDocumentTitle } from "#/lib/title";
  * words of ours, never the `error_description` beside the code: anyone can make a link.
  */
 export const Route = createFileRoute("/request-refused")({
-	validateSearch: v.looseObject({ error: optionalOrDropped(v.string()) }),
+	validateSearch: looseSearchObject({ error: optionalOrDropped(v.string()) }),
 	component: RequestRefusedPage,
 });
 

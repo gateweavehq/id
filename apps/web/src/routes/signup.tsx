@@ -18,13 +18,13 @@ import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestAfterCheck, requestOrNull } from "#/lib/request-failure";
 import { sayText, sayWith, useSay } from "#/lib/say";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getAccessRequestUrl, getAuthOptions, getSession, getSignUpState } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { TURNSTILE_FAILED, turnstileError, useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const signUpSearch = v.looseObject({
+const signUpSearch = looseSearchObject({
 	/** Where to go once the account is set up. */
 	redirect: optionalOrDropped(v.string()),
 	/** Prefills the email field. */
