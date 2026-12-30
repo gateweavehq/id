@@ -40,7 +40,6 @@ test("unit-test, script and environment-template changes do not run browser test
 		"apps/web/test/app-shell.test.ts",
 		"apps/web/src/lib/dates.test.ts",
 		"apps/web/scripts/dev-secrets.test.ts",
-		"apps/web/scripts/cloud-secrets.json",
 		"packages/scan/test/traffic.test.ts",
 		"scripts/update-copy.mjs",
 		".env.schema",
@@ -52,6 +51,8 @@ test("unit-test, script and environment-template changes do not run browser test
 
 test("application, end-to-end, dependency and unknown paths run both jobs", () => {
 	for (const path of [
+		"apps/web/scripts/dev-secrets.ts",
+		"apps/web/scripts/cloud-secrets.json",
 		"apps/web/src/routes/index.tsx",
 		"apps/web/e2e/app.spec.ts",
 		"apps/web/e2e/server.mjs",

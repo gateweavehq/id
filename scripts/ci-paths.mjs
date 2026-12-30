@@ -37,7 +37,6 @@ function affectsCheckOnly(path) {
 		name === ".env.schema" ||
 		name === ".dev.vars.example" ||
 		name.startsWith("scripts/") ||
-		name.startsWith("apps/web/scripts/") ||
 		name.startsWith("apps/web/test/") ||
 		/^packages\/[^/]+\/test\//.test(name) ||
 		(!name.startsWith("apps/web/e2e/") && /\.(test|spec)\.[cm]?[jt]sx?$/.test(name))
