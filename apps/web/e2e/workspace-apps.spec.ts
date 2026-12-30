@@ -398,6 +398,71 @@ test("an admin says what an app's library needs, and it signs in that way", asyn
 	expect(problems).toEqual([]);
 });
 
+test("an admin can copy each app setting and recover when copying is refused", async ({ page }) => {
+	const problems = await watch(page);
+	// Never touch the system clipboard or send any credentials to the test reporter.
+	await page.addInitScript(() => {
+		let attempt = 0;
+		Object.defineProperty(navigator, "clipboard", {
+			value: {
+				async writeText(text: string) {
+					attempt++;
+					if (attempt === 1) {
+						await new Promise<void>((resolve) => {
+							window.addEventListener("allow-first-copy", () => resolve(), { once: true });
+						});
+						return;
+					}
+					if (attempt === 2) throw new DOMException("Refused", "NotAllowedError");
+					const fields = document.querySelectorAll<HTMLInputElement>("input[readonly]");
+					const match = Array.from(fields).find((field) => field.value === text);
+					if (match) match.dataset.copied = "true";
+				},
+			},
+		});
+	});
+	await signUp(page, "Ada", address("ada"));
+	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+	await makeWorkspace(page, `Crew ${Date.now()}`);
+	await page.getByLabel("App name").fill("Field Notes");
+	await page.getByLabel(/^Redirect URIs/).fill(APP.redirectUri);
+	await page.getByRole("button", { name: "Add app" }).click();
+
+	const panel = page.getByRole("region", { name: "Save the secret for Field Notes now" });
+	const secret = panel.getByLabel("Client secret");
+	await page.setViewportSize({ width: 360, height: 740 });
+	const copySecret = panel.getByRole("button", { name: "Copy client secret" });
+	await expect(copySecret).toBeVisible();
+	await copySecret.press("Enter");
+	await copySecret.click();
+	await expect(panel.getByRole("alert")).toHaveText(
+		"Your browser could not copy the client secret. Select it and copy it manually.",
+	);
+	// The first permission prompt settling late must not hide the refusal of the second copy.
+	await page.evaluate(() => window.dispatchEvent(new Event("allow-first-copy")));
+	await secret.focus();
+	await expect(panel.getByRole("alert")).toBeVisible();
+	await expect(panel.getByText("Client secret copied.")).toHaveCount(0);
+	expect(
+		await secret.evaluate(
+			(input: HTMLInputElement) =>
+				input.selectionStart === 0 && input.selectionEnd === input.value.length,
+		),
+	).toBe(true);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+	for (const label of ["Client secret", "Client ID", "Issuer"]) {
+		await panel.getByRole("button", { name: `Copy ${label}` }).click();
+		await expect(panel.getByLabel(label)).toHaveAttribute("data-copied", "true");
+		await expect(panel.getByRole("status").filter({ hasText: `${label} copied.` })).toBeVisible();
+		await expect(panel.getByRole("alert")).toHaveCount(0);
+	}
+	await expect(panel.getByRole("status").filter({ hasText: "copied." })).toHaveCount(0);
+	await panel.getByRole("button", { name: "I have saved it" }).click();
+	await expect(panel).toHaveCount(0);
+	expect(problems).toEqual([]);
+});
+
 test("an admin adds an app, and only members get in, once they agree", async ({
 	page,
 	baseURL,
