@@ -17,6 +17,30 @@ it("adds only the optional settings that .dev.vars sets", () => {
 	]);
 });
 
+function selfHostingSettings() {
+	const guide = readFileSync(new URL("../../../docs/self-hosting.md", import.meta.url), "utf8");
+	const settings = guide.split(/^## Settings\s*$/m)[1]?.split(/^#{2,3} /m, 1)[0];
+	const table = settings?.match(/^\|\s*Name\s*\|[^\r\n]*\r?\n(?:^\|[^\r\n]*(?:\r?\n|$))+/m)?.[0];
+	expect(table, "Self-hosting settings table").toBeDefined();
+	return new Set(
+		Array.from((table ?? "").matchAll(/^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|/gm), (m) => m[1]),
+	);
+}
+
+it("gives every optional setting for self-hosting its own row in the Settings table", () => {
+	// Tests and Gateweave's own deployments have settings that self-hosters don't need.
+	const internal = new Set([
+		"ANSWER_FLOOR_MS",
+		"LOGOUT_RETRY_SECONDS",
+		"GATEWEAVE_ENVIRONMENT",
+		"TURNSTILE_TEST_MODE",
+	]);
+	const settings = selfHostingSettings();
+	for (const name of OPTIONAL_SECRETS) {
+		if (!internal.has(name)) expect(settings, `Missing row for ${name}`).toContain(name);
+	}
+});
+
 // Importing Wrangler takes most of this test: 1 to 3 seconds in a full run, and past Vitest's 5-second
 // default on a slow first run after an install (seen on Windows, AGT-341).
 it("keeps the committed .env.schema in step with every list a setting lives in", async () => {
@@ -30,10 +54,6 @@ it("keeps the committed .env.schema in step with every list a setting lives in",
 
 	const declared = readFileSync(new URL("../src/server/env.d.ts", import.meta.url), "utf8");
 	const example = readFileSync(new URL(".dev.vars.example", root), "utf8");
-	const guide = readFileSync(new URL("docs/self-hosting.md", root), "utf8");
-	const settings = guide.split(/^## Settings\s*$/m)[1]?.split(/^#{2,3} /m, 1)[0];
-	const table = settings?.match(/^\|\s*Name\s*\|[^\r\n]*\r?\n(?:^\|[^\r\n]*(?:\r?\n|$))+/m)?.[0];
-	expect(table, "Self-hosting settings table").toBeDefined();
 
 	const configPath = fileURLToPath(new URL("wrangler.jsonc", root));
 	const required = new Set<string>();
@@ -53,9 +73,7 @@ it("keeps the committed .env.schema in step with every list a setting lives in",
 		".dev.vars.example": new Set(
 			Array.from(example.matchAll(/^\s*(?:#\s*)?([A-Z][A-Z0-9_]+)\s*=/gm), (m) => m[1]),
 		),
-		"self-hosting table": new Set(
-			Array.from((table ?? "").matchAll(/^\|\s*`([A-Z][A-Z0-9_]+)`\s*\|/gm), (m) => m[1]),
-		),
+		"self-hosting table": selfHostingSettings(),
 		"secrets.required": required,
 	};
 	const union = new Set(Object.values(lists).flatMap((names) => [...names]));

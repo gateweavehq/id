@@ -7,6 +7,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import {
@@ -157,7 +158,14 @@ function NewWorkspace() {
 		}
 		setPending(true);
 		setError(null);
-		const result = await authClient.$fetch("/organization/create", { method: "POST", body });
+		const result = await requestOrNull(
+			authClient.$fetch("/organization/create", { method: "POST", body }),
+		);
+		if (!result) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setPending(false);
 			setError(workspaceFailure(result.error));
