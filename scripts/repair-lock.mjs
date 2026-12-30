@@ -113,7 +113,7 @@ function repair(number) {
 		const found = problems({ main: hashesOf(packagesOf(before)), proposed, made });
 		if (found.length > 0) {
 			throw new Stop(
-				`The lock Bun made differs from #${number}:\n  ${found.join("\n  ")}\n` + MOVED,
+				`The lock Bun made differs from #${number}:\n  ${found.join("\n  ")}\n${MOVED}`,
 			);
 		}
 		const back = [...made.keys()].filter((id) => !proposed.has(id));
