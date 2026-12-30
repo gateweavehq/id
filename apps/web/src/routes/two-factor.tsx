@@ -11,13 +11,13 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { useDocumentTitle } from "#/lib/title";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const twoFactorSearch = v.looseObject({
+const twoFactorSearch = looseSearchObject({
 	/** Where to go once signed in. */
 	redirect: optionalOrDropped(v.string()),
 });

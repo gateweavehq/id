@@ -10,13 +10,13 @@ import { authClient } from "#/lib/auth-client";
 import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { sayText, sayWith, useSay } from "#/lib/say";
-import { optionalOrDropped } from "#/lib/schema";
+import { optionalOrDropped, searchObject } from "#/lib/schema";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { turnstileError, useTurnstile } from "#/lib/turnstile";
 
 export const Route = createFileRoute("/forgot-password")({
-	validateSearch: v.object({ email: optionalOrDropped(v.string()) }),
+	validateSearch: searchObject({ email: optionalOrDropped(v.string()) }),
 	beforeLoad: ({ search }) => {
 		if (carriesASignature(search)) {
 			throw redirect({ to: "/forgot-password", search: { email: search.email } });

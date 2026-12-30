@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { array, maxLength, minLength, pipe, strictObject, string } from "./schema";
+import { array, maxLength, minLength, object, pipe, record, strictObject, string } from "./schema";
 import lengthRecord from "./text-length.cases.json" with { type: "json" };
 
 /** The messages a schema gives, read through Standard Schema as better-call and TanStack do. */
@@ -32,6 +32,19 @@ describe("the zod-shaped schemas, through Standard Schema", () => {
 		expect(await standardMessages(body, [])).toEqual([
 			"Invalid input: expected object, received array",
 		]);
+	});
+});
+
+describe("external object inputs", () => {
+	it("refuses arrays in a confirmation body and its nested record", async () => {
+		const body = object({ response: record(v.string(), v.any()) });
+		expect(await standardMessages(body, [])).toEqual([
+			"Invalid input: expected object, received array",
+		]);
+		expect(await standardMessages(body, { response: [] })).toEqual([
+			"Invalid input: expected record, received array",
+		]);
+		expect(await standardMessages(body, { response: {} })).toEqual([]);
 	});
 });
 

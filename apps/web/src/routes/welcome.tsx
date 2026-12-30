@@ -10,12 +10,12 @@ import { authClient } from "#/lib/auth-client";
 import { asksForNewAccount, flowSearch, inFlow, onItsWay, welcomeIsDone } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession, signInMethods } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const welcomeSearch = v.looseObject({
+const welcomeSearch = looseSearchObject({
 	/** Where to go once there is a password. */
 	redirect: optionalOrDropped(v.string()),
 });

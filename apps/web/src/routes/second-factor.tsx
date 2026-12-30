@@ -9,7 +9,7 @@ import { authClient } from "#/lib/auth-client";
 import { getSecondFactorAsked } from "#/lib/oauth-app";
 import { flowSearch, inFlow, onItsWay, signInAgainHref } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -19,7 +19,7 @@ import { useDocumentTitle } from "#/lib/title";
  * it. Like that page it keeps nobody out: the check runs at authorization and again at every token.
  */
 export const Route = createFileRoute("/second-factor")({
-	validateSearch: v.looseObject({
+	validateSearch: looseSearchObject({
 		client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
 		redirect_uri: optionalOrDropped(v.string()),
 	}),
