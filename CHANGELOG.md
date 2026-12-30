@@ -7,6 +7,20 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.20.4] - 2026-12-30
+
+### Fixed
+
+- **Sign-in pages refuse a malformed address cleanly.** Ten pages accepted an empty list where they
+  expect named values. ([#246](https://github.com/gateweavehq/id/pull/246))
+- **A wrong app id gets a short error that no longer repeats what was sent.**
+  ([#245](https://github.com/gateweavehq/id/pull/245))
+
+### If you run your own
+
+- There is no migration, and no new variable, secret or binding, so you can go back to 0.20.3
+  without losing anything.
+
 ## [0.20.3] - 2026-12-26
 
 ### Fixed
