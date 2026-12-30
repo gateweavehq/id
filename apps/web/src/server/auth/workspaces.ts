@@ -564,7 +564,7 @@ export function workspacePlugins(config: WorkspacesConfig) {
 			endpoints: {
 				listWorkspaces: listWorkspaces(db),
 				getWorkspace: getWorkspace(db, appsEnabled, machineClientsEnabled),
-				getInvitation: getInvitation(db),
+				getWorkspaceInvitation: getInvitation(db),
 			},
 			hooks: {
 				before: [
