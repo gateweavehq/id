@@ -3,6 +3,7 @@ import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
+import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
 import {
@@ -56,17 +57,34 @@ interface Revealed {
 
 function ReadOnly({ label, value }: { label: string; value: string }) {
 	const id = `reveal-${label.toLowerCase().replaceAll(" ", "-")}`;
+	const name = label.charAt(0).toLowerCase() + label.slice(1);
+	const { state, copy } = useCopy(value, 2000);
 	return (
 		<div className="space-y-1">
-			<Label htmlFor={id}>{label}</Label>
-			<Input
-				id={id}
-				readOnly
-				value={value}
-				autoComplete="off"
-				className="font-mono text-sm"
-				onFocus={(event) => event.currentTarget.select()}
-			/>
+			<div className="flex flex-wrap items-baseline justify-between gap-x-2">
+				<Label htmlFor={id}>{label}</Label>
+				<span role="status" className="text-xs text-muted-foreground">
+					{state === "yes" && `${label} copied.`}
+				</span>
+			</div>
+			<div className="flex items-center gap-2">
+				<Input
+					id={id}
+					readOnly
+					value={value}
+					autoComplete="off"
+					className="min-w-0 font-mono text-sm"
+					onFocus={(event) => event.currentTarget.select()}
+				/>
+				<Button type="button" variant="outline" size="sm" onClick={copy}>
+					Copy<span className="sr-only"> {name}</span>
+				</Button>
+			</div>
+			{state === "failed" && (
+				<p role="alert" className="text-sm text-destructive">
+					Your browser could not copy the {name}. Select it and copy it manually.
+				</p>
+			)}
 		</div>
 	);
 }
