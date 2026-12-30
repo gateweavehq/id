@@ -9,6 +9,36 @@ test.beforeEach(async ({ context }) => {
 	await clientAddressFor(context, clientAddress());
 });
 
+test("a workspace request that cannot be sent keeps the name and address for another try", async ({
+	page,
+}) => {
+	const problems = await watch(page);
+	await signUp(page, "Ada", address("retry"));
+	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+	await page.goto("/workspaces", { waitUntil: "networkidle" });
+
+	const name = "North Coast Bakery";
+	const slug = `retry-${Date.now()}`;
+	const workspace = page.getByLabel("Name");
+	const workspaceAddress = page.getByLabel("Address");
+	const make = page.getByRole("button", { name: "Make workspace" });
+	await workspace.fill(name);
+	await workspaceAddress.fill(slug);
+	await page.route("**/api/auth/organization/create", (route) => route.abort(), { times: 1 });
+	await make.click();
+	await expect(page.getByRole("alert")).toHaveText(
+		"The request could not be sent. Check your connection and try again.",
+	);
+	await expect(make).toBeEnabled();
+	await expect(workspace).toHaveValue(name);
+	await expect(workspaceAddress).toHaveValue(slug);
+
+	await make.click();
+	await expect(page).toHaveURL(`/workspaces/${slug}`);
+	await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+	expect(problems).toEqual([]);
+});
+
 test("from making a workspace to someone new joining, working in it and leaving", async ({
 	page,
 	baseURL,

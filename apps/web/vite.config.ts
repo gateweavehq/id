@@ -9,7 +9,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { APP_PORT, E2E_PORT, TURNSTILE_STAND_IN_PATH } from "./e2e/ports.ts";
-import { devSecrets } from "./scripts/dev-secrets";
+import { devSecrets } from "./scripts/dev-secrets.ts";
 import { TURNSTILE_TEST_KEYS } from "./src/lib/turnstile-test-keys.ts";
 
 export default defineConfig(({ command }) => ({
