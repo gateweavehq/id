@@ -35,7 +35,7 @@ so every push to its main branch deploys. On the form:
 
 Escape closes the whole form rather than one list, and what you filled in goes with it.
 
-**Preview builds.** The button turns them on: a push to any other branch builds a Preview with its own URL. A
+**Preview builds.** The button turns them on: a push to any other branch builds a Preview at its own URL. A
 Preview gets none of the Worker's bindings or secrets, so its address only says that it is not set up, and it
 cannot reach your data. To make Previews work, create another D1 database and apply the migrations to it, name
 it, a queue and the Durable Object under `previews` in `wrangler.jsonc` as [Cloudflare's
