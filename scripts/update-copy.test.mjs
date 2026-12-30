@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, test } from "node:test";
+import { after, afterEach, before, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("update-copy.mjs", import.meta.url));
@@ -31,6 +39,7 @@ const RELEASES = {
 	},
 };
 
+let seed;
 let dir;
 let upstream;
 let copy;
@@ -41,10 +50,11 @@ function run(cwd, ...args) {
 
 function setUpRepository(path) {
 	mkdirSync(path, { recursive: true });
-	run(path, "init", "--quiet", "--initial-branch=main");
+	run(path, "init", "--quiet", "--initial-branch=main", "--template=");
 	run(path, "config", "user.name", "Test");
 	run(path, "config", "user.email", "test@example.com");
 	run(path, "config", "core.autocrlf", "false");
+	run(path, "config", "maintenance.auto", "false");
 }
 
 function writeTree(path, files) {
@@ -70,10 +80,11 @@ function update(...args) {
 
 const read = (file) => readFileSync(join(copy, file), "utf8");
 
-beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), "id-update-"));
-	upstream = join(dir, "upstream");
-	copy = join(dir, "copy");
+// Build the same unrelated histories once, then give every test its own writable repositories.
+before(() => {
+	seed = mkdtempSync(join(tmpdir(), "id-update-seed-"));
+	upstream = join(seed, "upstream");
+	copy = join(seed, "copy");
 	setUpRepository(upstream);
 	release("v0.9.0", RELEASES["v0.9.0"]);
 	release("v0.10.0", RELEASES["v0.10.0"]);
@@ -87,7 +98,18 @@ beforeEach(() => {
 		"package.json": '{ "name": "my-id" }\n',
 	});
 	run(copy, "commit", "--quiet", "-m", "source repo import");
-	run(copy, "remote", "add", "upstream", upstream);
+	run(copy, "remote", "add", "upstream", "../upstream");
+});
+
+after(() => {
+	rmSync(seed, { recursive: true, force: true, maxRetries: 3 });
+});
+
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), "id-update-"));
+	cpSync(seed, dir, { recursive: true });
+	upstream = join(dir, "upstream");
+	copy = join(dir, "copy");
 });
 
 afterEach(() => {
