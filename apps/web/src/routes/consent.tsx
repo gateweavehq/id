@@ -9,11 +9,11 @@ import { authClient } from "#/lib/auth-client";
 import { getAppToAllow } from "#/lib/oauth-app";
 import { flowSearch, onItsWay } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
-const consentSearch = v.looseObject({
+const consentSearch = looseSearchObject({
 	client_id: optionalOrDropped(v.pipe(v.string(), v.maxCodePoints(200))),
 	scope: optionalOrDropped(v.string()),
 });

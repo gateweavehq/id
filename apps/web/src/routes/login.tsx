@@ -16,14 +16,14 @@ import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, owesACode } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { SayProvider, sayIn, useSay } from "#/lib/say";
-import { optionalOrDropped } from "#/lib/schema";
+import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getAccessRequestUrl, getAuthOptions, getSession } from "#/lib/session";
 import { takeWhenReady, useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { requestRefusal, signInRefusal } from "#/lib/sign-in-refusal";
 import { useTurnstile } from "#/lib/turnstile";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
-const loginSearch = v.looseObject({
+const loginSearch = looseSearchObject({
 	/** Where to go once signed in. */
 	redirect: optionalOrDropped(v.string()),
 	/** Prefills the email field. */

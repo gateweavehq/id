@@ -140,6 +140,7 @@ const NO_RULE = new Set([
 	"/organization/get-active-member",
 	"/organization/get-active-member-role",
 	"/organization/get-full-organization",
+	"/organization/get-invitation",
 	"/organization/get-organization",
 	"/organization/has-permission",
 	"/organization/list",

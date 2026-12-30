@@ -291,6 +291,12 @@ function objectOf<T extends v.ObjectEntries>(kind: Kind, entries: T) {
 export const strictObject = <T extends v.ObjectEntries>(entries: T) => objectOf("strict", entries);
 export const object = <T extends v.ObjectEntries>(entries: T) => objectOf("strip", entries);
 
+// Router search can carry signed fields that must survive validation.
+// Keep Valibot's handling of unknown keys in each kind of route.
+export const searchObject = <T extends v.ObjectEntries>(entries: T) => noArray(v.object(entries));
+export const looseSearchObject = <T extends v.ObjectEntries>(entries: T) =>
+	noArray(v.looseObject(entries));
+
 /** A part of the address that is dropped, not refused, when it is not what it should be. */
 export const optionalOrDropped = <T extends v.GenericSchema>(schema: T) =>
 	v.fallback(v.optional(schema), undefined);
