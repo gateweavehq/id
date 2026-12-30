@@ -193,6 +193,7 @@ Turnstile was off.
 | `BETTER_AUTH_URL`             | The address people use, such as `https://id.example.com`. See below.                             |
 | `PASSKEY_HANDLE_SECRET`       | Keys the user handle for passkey registration and in-place confirmation.                         |
 | `OIDC_PAIRWISE_SECRET`        | With `BETTER_AUTH_URL`, turns on the OpenID Connect provider. See below.                         |
+| `OIDC_MACHINE_CLIENTS`        | `1` turns on [machine clients] only with [OIDC] (`BETTER_AUTH_URL` and `OIDC_PAIRWISE_SECRET`).  |
 | `EMAIL_FROM`                  | Turns on email, such as `Gateweave ID <id@example.com>`.                                         |
 | `GITHUB_CLIENT_ID`            | Turns on "Continue with GitHub", with `GITHUB_CLIENT_SECRET`.                                    |
 | `GITHUB_CLIENT_SECRET`        | The client secret of the same GitHub OAuth App.                                                  |
@@ -204,10 +205,12 @@ Turnstile was off.
 | `PRIVACY_POLICY_URL`          | The address of your privacy policy.                                                              |
 | `TERMS_URL`                   | The address of your terms.                                                                       |
 | `SIGN_UP_REQUEST_URL`         | An https address where people can ask for an account. See below.                                 |
-| `OIDC_MACHINE_CLIENTS`        | `1` turns on machine clients with the provider.                                                  |
 | `TURNSTILE_TEST_MODE`         | `1` marks a test environment for Cloudflare's always-pass test pair. Never on a real deployment. |
 | `GATEWEAVE_ENVIRONMENT`       | Gateweave Cloud's own deployment marker. Never set it yourself.                                  |
 | `LOGOUT_RETRY_SECONDS`        | Seconds before a missed back-channel logout is first tried again. 60 unless set.                 |
+
+[machine clients]: architecture.md#machine-clients
+[OIDC]: #turning-on-the-provider "OpenID Connect provider"
 
 ### Your own domain
 
