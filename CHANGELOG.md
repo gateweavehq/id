@@ -7,6 +7,27 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.20.5] - 2026-12-30
+
+### Added
+
+- **Copy an app's credentials one by one.** Each setting has its own copy button, and a screen reader
+  hears that it worked without hearing the value. If the browser refuses, you can still select the text.
+  ([#253](https://github.com/gateweavehq/id/pull/253))
+
+### Fixed
+
+- **Making a workspace survives a lost connection.** The name and address stay in the form, the page says
+  what happened, and you can try again. ([#257](https://github.com/gateweavehq/id/pull/257))
+
+### If you run your own
+
+- Better Auth is now 1.7.32. ([#255](https://github.com/gateweavehq/id/pull/255))
+- The settings table in docs/self-hosting.md now lists machine clients.
+  ([#258](https://github.com/gateweavehq/id/pull/258))
+- There is no migration, and no new variable, secret or binding, so you can go back to 0.20.4
+  without losing anything.
+
 ## [0.20.4] - 2026-12-30
 
 ### Fixed
