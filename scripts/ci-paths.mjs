@@ -23,14 +23,9 @@ function affectsNeitherJob(path) {
 		return true;
 	// The Conformance workflow has its own path filter and runs this suite when it changes.
 	if (name.startsWith("apps/web/conformance/")) return true;
-	return [
-		".dev.vars.example",
-		".editorconfig",
-		".gitattributes",
-		".gitignore",
-		".gitleaks.toml",
-		"license",
-	].includes(name);
+	return [".editorconfig", ".gitattributes", ".gitignore", ".gitleaks.toml", "license"].includes(
+		name,
+	);
 }
 
 /** Files the repository checks read but the browser build and its Playwright tests do not. */
@@ -40,7 +35,9 @@ function affectsCheckOnly(path) {
 	return (
 		testsRead(name) ||
 		name === ".env.schema" ||
+		name === ".dev.vars.example" ||
 		name.startsWith("scripts/") ||
+		name.startsWith("apps/web/scripts/") ||
 		name.startsWith("apps/web/test/") ||
 		/^packages\/[^/]+\/test\//.test(name) ||
 		(!name.startsWith("apps/web/e2e/") && /\.(test|spec)\.[cm]?[jt]sx?$/.test(name))

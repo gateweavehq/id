@@ -35,14 +35,16 @@ test("the conformance suite and scan settings run neither CI job", () => {
 	assert.deepEqual(jobsFor(["scripts/ci-paths.mjs"]), { code: true, e2e: true, complete: true });
 });
 
-test("unit-test, script and environment-schema changes do not run browser tests", () => {
+test("unit-test, script and environment-template changes do not run browser tests", () => {
 	for (const path of [
 		"apps/web/test/app-shell.test.ts",
 		"apps/web/src/lib/dates.test.ts",
 		"apps/web/scripts/dev-secrets.test.ts",
+		"apps/web/scripts/cloud-secrets.json",
 		"packages/scan/test/traffic.test.ts",
 		"scripts/update-copy.mjs",
 		".env.schema",
+		".dev.vars.example",
 	]) {
 		assert.deepEqual(jobsFor([path]), { code: true, e2e: false, complete: true }, path);
 	}
