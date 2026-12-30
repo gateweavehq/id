@@ -1,4 +1,4 @@
-import turnstileTestKeys from "./turnstile-test-keys.json";
+import turnstileTestKeys from "./turnstile-test-keys.json" with { type: "json" };
 
 /** Cloudflare's published test keys. They are public and safe to commit, but never production keys. */
 export const TURNSTILE_TEST_KEYS = turnstileTestKeys;
