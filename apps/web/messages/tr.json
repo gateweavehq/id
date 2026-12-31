@@ -639,5 +639,9 @@
 	"workspace_answer_not_here": "Bir uygulama kişileri bu sunucuya geri gönderemez.",
 	"workspace_name_space": "Ad boşlukla başlayamaz ya da bitemez.",
 	"workspace_name_gateweave": "Ad Gateweave içeremez.",
-	"workspace_name_letter": "Adda en az bir harf ya da rakam olmalı."
+	"workspace_name_letter": "Adda en az bir harf ya da rakam olmalı.",
+	"account_password_just_set": "Az önce başka bir sekmede veya ikinci bir basışla parola belirlendi. Sayfayı yenileyin. İki farklı parola yazdıysanız ilki geçerlidir.",
+	"account_two_factor_being_turned_on": "İki adımlı giriş başka bir sekmede veya ikinci bir basışla zaten açılıyor. Sayfayı yenileyip baştan başlayın.",
+	"workspace_answer_invitation_just_made": "Bu adrese az önce bir davet oluşturuldu. Yolda.",
+	"workspace_app_added_before": "Bu uygulama zaten eklendi. Gizli anahtarı yalnızca bir kez gösterildi; \"Gizli anahtarı yenile\" ile yenisini oluşturun."
 }

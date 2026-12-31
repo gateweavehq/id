@@ -62,6 +62,7 @@ const REFUSALS = [
 	"sign-up is closed here",
 	"a server must keep its owner",
 	"the sign-up list is full",
+	"a workspace holds no more apps",
 ];
 
 /**

@@ -1,5 +1,4 @@
 import type { BetterAuthRateLimitOptions } from "better-auth";
-import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
 import { captcha } from "better-auth/plugins/captcha";
@@ -23,6 +22,7 @@ import {
 	resetIdentifierForStorage,
 	SIGN_UP_CLOSED,
 } from "./deployment";
+import { databaseAdapter } from "./duplicates";
 import { emailChange } from "./email-change";
 import { workspaceMachineClientsPlugin } from "./machine-clients";
 import { OIDC_CLOSED_PATHS, type OidcConfig, oidcPlugins } from "./oidc";
@@ -127,7 +127,7 @@ export function createAuth(config: AuthConfig) {
 	return betterAuth({
 		secret: config.secret,
 		baseURL: config.baseURL,
-		database: drizzleAdapter(config.db, { provider: "sqlite", schema }),
+		database: databaseAdapter(config.db),
 		verification: {
 			storeIdentifier: {
 				default: "plain",
