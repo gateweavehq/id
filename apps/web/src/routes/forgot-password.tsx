@@ -87,7 +87,7 @@ function ForgotPassword() {
 				title="Check your email"
 				description={sayWith(
 					say,
-					"If {email} has an account, we sent it a link to choose a new password. The link works for one hour.",
+					"If {email} has an account and a link can be sent to it, it is on its way. The link works for one hour. If none comes, use the last one or wait an hour.",
 					{ email: <span className="text-foreground">{sentTo}</span> },
 				)}
 			>

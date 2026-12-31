@@ -487,15 +487,22 @@ export function deploymentPlugin({
 						...whereFrom(ctx.headers),
 					});
 					if (!mailer) return { ...made, link };
-					await mailer.send({
-						to: email,
-						...serverInvitationEmail({
-							url: link,
-							inviter: session.user.email,
-							email,
-							days: INVITATION_LIFETIME_DAYS,
-						}),
-					});
+					try {
+						await mailer.send({
+							to: email,
+							...serverInvitationEmail({
+								url: link,
+								inviter: session.user.email,
+								email,
+								days: INVITATION_LIFETIME_DAYS,
+							}),
+						});
+					} catch (error) {
+						// The invitation is made and the list shows it, so this is not a plain failure.
+						const kind = error instanceof Error ? error.name : "unknown";
+						console.warn(`could not send the email with a server invitation: ${kind}`);
+						return { ...made, sent: false };
+					}
 					return made;
 				},
 			),

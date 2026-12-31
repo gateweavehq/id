@@ -75,8 +75,9 @@ function InvitationPage() {
 				title="That invitation is not here"
 				description={
 					<>
-						It may have expired or been withdrawn, or it may be for another address. You are signed
-						in as <span className="break-all text-foreground">{email}</span>.
+						It may have expired or been withdrawn, or you have already answered it, or it may be for
+						another address. You are signed in as{" "}
+						<span className="break-all text-foreground">{email}</span>.
 					</>
 				}
 			>

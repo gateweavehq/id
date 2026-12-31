@@ -9,7 +9,10 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
-import { TWO_FACTORS_TO_CHANGE_TWO_FACTOR } from "#/lib/sign-in-method";
+import {
+	TWO_FACTORS_TO_ADD_AN_AUTHENTICATOR,
+	TWO_FACTORS_TO_CHANGE_TWO_FACTOR,
+} from "#/lib/sign-in-method";
 
 /** What this section is doing, along with what only exists for as long as it is on the screen. */
 type Step =
@@ -37,8 +40,9 @@ const PASSWORD_ACTIONS = {
  * two factors of its own and GitHub has its own sign-in, so neither asks, which is why only someone
  * with a password sees this. See "Two-factor sign-in" in docs/architecture.md.
  *
- * Turning it off and replacing the recovery codes take a sign-in that used a second factor. The
- * server refuses any other, and this says so in place of the buttons.
+ * Turning it off and replacing the recovery codes take a sign-in that used a second factor, and so
+ * does turning it on for someone with a passkey. The server refuses any other, and this says so in
+ * place of the buttons.
  */
 export function AccountTwoFactor({
 	enabled,
@@ -144,6 +148,7 @@ export function AccountTwoFactor({
 				<Resting
 					enabled={enabled}
 					mayChange={signedInWithTwoFactors || factorConfirmed}
+					hasPasskey={hasPasskey}
 					confirmation={
 						!(signedInWithTwoFactors || factorConfirmed) && (enabled || hasPasskey) ? (
 							<ConfirmFactor
@@ -282,11 +287,13 @@ export function AccountTwoFactor({
 function Resting({
 	enabled,
 	mayChange,
+	hasPasskey,
 	confirmation,
 	onChoose,
 }: {
 	enabled: boolean;
 	mayChange: boolean;
+	hasPasskey: boolean;
 	/** The inline confirmation offered in place of the buttons a one-factor sign-in cannot use. */
 	confirmation: React.ReactNode;
 	onChoose: (action: "turn-on" | "new-codes" | "turn-off") => void;
@@ -299,9 +306,18 @@ function Resting({
 					your password alone is not enough. A passkey already takes two factors, and GitHub has its
 					own sign-in, so neither asks.
 				</p>
-				<Button variant="outline" size="sm" onClick={() => onChoose("turn-on")}>
-					Turn on
-				</Button>
+				{mayChange || !hasPasskey ? (
+					<Button variant="outline" size="sm" onClick={() => onChoose("turn-on")}>
+						Turn on
+					</Button>
+				) : (
+					<>
+						<p className="text-sm text-muted-foreground">
+							{TWO_FACTORS_TO_ADD_AN_AUTHENTICATOR.message}
+						</p>
+						{confirmation}
+					</>
+				)}
 			</div>
 		);
 	}

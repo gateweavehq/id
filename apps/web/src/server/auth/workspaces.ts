@@ -76,7 +76,7 @@ const INVITATION_LIFETIME_DAYS = 7;
 const NO_INVITATION = {
 	code: "INVITATION_NOT_FOUND",
 	message:
-		"That invitation does not exist, or it is not for this account. It may have expired or been withdrawn.",
+		"That invitation does not exist, or it is not for this account. It may have expired or been withdrawn, or you have already answered it.",
 };
 const NO_MEMBER = { code: "MEMBER_NOT_FOUND", message: "That person is not in this workspace." };
 const LAST_OWNER = {

@@ -8,6 +8,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { optionalOrDropped, searchObject } from "#/lib/schema";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -79,9 +80,15 @@ function ResetPasswordPage() {
 		if (!submittedToken) return;
 		setPending(true);
 		setError(null);
-		const result = await authClient.resetPassword({ newPassword: password, token: submittedToken });
+		const result = await requestOrNull(
+			authClient.resetPassword({ newPassword: password, token: submittedToken }),
+		);
 		if ((window.location.hash.slice(1) || emailed) !== submittedToken) return;
 		setPending(false);
+		if (!result) {
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			if (result.error.code === "INVALID_TOKEN") setExpired(true);
 			else setError(result.error.message ?? "Something went wrong");
