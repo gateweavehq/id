@@ -7,6 +7,25 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.0] - 2026-12-31
+
+The workspace pages speak Turkish, and used sign-in assertions of apps no longer stay for good.
+
+### Added
+
+- **Workspace pages in Turkish.** Members, invitations, roles, two-factor rules, apps and groups, with the answers the
+  server gives there. English is unchanged word for word. ([#282](https://github.com/gateweavehq/id/pull/282))
+
+### Fixed
+
+- **Used client assertions.** An app that signs in with a private key leaves a row that refuses a second use. The daily
+  run now deletes it a minute after the assertion's own end, when it would be refused as expired anyway.
+  ([#281](https://github.com/gateweavehq/id/pull/281))
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.23.0] - 2026-12-31
 
 The account page speaks Turkish.
