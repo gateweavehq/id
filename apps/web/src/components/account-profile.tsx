@@ -1,12 +1,22 @@
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { AccountEmail, type EmailChange } from "#/components/account-email";
 import { AccountCard, CARD_FORM } from "#/components/account-section";
 import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 
-export function AccountProfile({ name, email }: { name: string; email: string }) {
+export function AccountProfile({
+	name,
+	email,
+	change,
+}: {
+	name: string;
+	email: string;
+	/** Absent where this server cannot send the code. */
+	change?: EmailChange | undefined;
+}) {
 	const router = useRouter();
 	const [value, setValue] = useState(name);
 	const [error, setError] = useState<string | null>(null);
@@ -55,7 +65,7 @@ export function AccountProfile({ name, email }: { name: string; email: string })
 						aria-describedby="email-hint"
 					/>
 					<p id="email-hint" className="text-xs text-muted-foreground">
-						Your address cannot be changed here.
+						{change ? "You can change it below." : "Your address cannot be changed here."}
 					</p>
 				</div>
 				<div className="space-y-2">
@@ -90,6 +100,7 @@ export function AccountProfile({ name, email }: { name: string; email: string })
 					{pending ? "Saving…" : "Save"}
 				</LiveButton>
 			</form>
+			{change && <AccountEmail {...change} />}
 		</AccountCard>
 	);
 }

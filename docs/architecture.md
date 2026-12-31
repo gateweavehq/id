@@ -442,6 +442,32 @@ above proves it, and the invitation is waiting.
   someone once they have an account with that address, and the page tells whoever made it to say so
   themselves. See "Who owns a deployment" for how someone gets an account there.
 
+## Changing the email address
+
+**The account keeps its old address until a code sent to the new one comes back.** `auth/email-change.ts`
+does it, at `/account/email/request` and `/account/email/confirm`. Better Auth's `/change-email` and the
+`email-otp` plugin's two change paths stay closed: a session or a mailbox alone would be enough for them,
+and a mailbox must never be a way around the password and two-factor.
+
+- **A cookie is not enough.** Both steps need a session from the last day. An account with a passkey or an
+  authenticator also needs a confirmation (above) at both steps, however the session was made. An account
+  with a password shows it when asking, out of the allowance every password path shares. An account with
+  neither, such as one made with GitHub alone, has the recent sign-in only, as deleting it does.
+- **The code** is 6 digits, stored as an HMAC under the server's secret, good for 10 minutes and three tries,
+  counted by the statement that reads it. It works only in the session that asked. Asking again replaces it.
+  An account may ask 3 times an hour and 6 a day.
+- **The address the account has is told** when a change is asked for, and again once it is made.
+- **Another account's address answers as a free one does.** No code is sent to it, and its owner is told
+  that someone tried. No account can move to an address that has one: the update says so itself.
+- **On success** every other session ends, through the path that tells apps, and the account's OAuth tokens
+  are revoked except those of the session that stays. Reset links sent to the old mailbox stop working.
+- **The account is the same account.** The pairwise `sub` does not change, so products that key their users
+  by it keep them; `email` is a claim that can change. Passkeys, the password and a GitHub connection stay.
+  ID tokens already issued keep the old address until they end. Invitations sent to the old address stay
+  with that address. The sign-up list and invitations decide who may make an account, not who keeps one.
+- **It is offered only where ID sends email** and has a `BETTER_AUTH_URL`, without which nobody could
+  confirm a factor.
+
 ## Deleting an account
 
 **Someone deletes their own account on the account page, and it goes at once.** `auth/delete-account.ts` does

@@ -77,6 +77,15 @@ export const CONFIRMATION_TRIES_PER_PERSON: Rule[] = [
 	{ window: 24 * 60 * 60, max: 30 },
 ];
 
+/**
+ * Changes of address one person can ask for. Each sends a code, at three tries, and a notice to the
+ * address the account has.
+ */
+export const EMAIL_CHANGES_PER_PERSON: Rule[] = [
+	{ window: 60 * 60, max: 3 },
+	{ window: 24 * 60 * 60, max: 6 },
+];
+
 const local = new LocalLimiter();
 
 /**
@@ -156,6 +165,12 @@ export async function allowSpentTriesEmail(userId: string): Promise<boolean> {
 /** Whether someone signed in as this person may try to confirm a factor again, wherever from. */
 export async function allowConfirmationTry(userId: string): Promise<boolean> {
 	const { allowed } = await consumeDurably(`confirm-try:${userId}`, CONFIRMATION_TRIES_PER_PERSON);
+	return allowed;
+}
+
+/** Whether this person may ask to change their address again, wherever from. */
+export async function allowEmailChange(userId: string): Promise<boolean> {
+	const { allowed } = await consumeDurably(`email-change:${userId}`, EMAIL_CHANGES_PER_PERSON);
 	return allowed;
 }
 

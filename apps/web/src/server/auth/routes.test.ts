@@ -42,6 +42,8 @@ const SERVED = [
 	"GET /list-sessions",
 	"POST /account/allowed-apps/take-back",
 	"POST /account/delete",
+	"POST /account/email/confirm",
+	"POST /account/email/request",
 	"POST /account/first-password",
 	"POST /account/remove-passkey",
 	"POST /change-password",
