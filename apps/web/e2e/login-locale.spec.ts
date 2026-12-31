@@ -64,7 +64,7 @@ test("signing up asks for a code in Turkish, with the address where Turkish puts
 
 	await expect(page.getByRole("heading", { name: "Kodu girin" })).toBeVisible();
 	await expect(page.locator("main p").first()).toHaveText(
-		`${email} adresine bir kod gönderdik. Kod 10 dakika geçerlidir. Bu adresin zaten bir hesabı varsa, e-postada bunun yerine bu yazar ve giriş yapabilirsiniz.`,
+		`${email} adresine kod gönderilebiliyorsa, kod yoldadır. Kod 10 dakika geçerlidir. Bu adresin zaten bir hesabı varsa, e-postada bunun yerine bu yazar ve giriş yapabilirsiniz. Gelmezse sonuncuyu kullanın ya da bir saat bekleyin.`,
 	);
 	await page.getByLabel("Kod", { exact: true }).fill("000000");
 	await page.getByRole("button", { name: "Hesap oluştur" }).click();
