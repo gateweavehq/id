@@ -7,6 +7,23 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.1] - 2026-12-31
+
+Pages say so when a request cannot be sent, and a sign-out that failed no longer looks like one that worked.
+
+### Fixed
+
+- **Sign-out.** On the account, invitation and "no access" pages, a sign-out that was refused or got no answer now says so
+  and stays on the page. The session was still open before, too, but the page did not say it.
+- **Sign-up list.** Without a connection, "Add" stayed disabled for good and removing said nothing. Both now say it.
+- **Workspace page.** It says so when it could not read the workspace again after a change.
+
+All in [#284](https://github.com/gateweavehq/id/pull/284).
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.24.0] - 2026-12-31
 
 The workspace pages speak Turkish, and used sign-in assertions of apps no longer stay for good.
