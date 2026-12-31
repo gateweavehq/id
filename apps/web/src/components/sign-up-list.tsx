@@ -6,6 +6,7 @@ import { Label } from "#/components/ui/label";
 import { isDomainEntry, MAX_ALLOW_NOTE } from "#/lib/allow-entry";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { workspaceFailure } from "#/lib/workspace";
 
 interface Listed {
@@ -34,16 +35,19 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 	const [pending, setPending] = useState(false);
 
 	const load = useCallback(async (query: string) => {
-		const result = await authClient.$fetch<ListState>("/deployment/allow/list", {
-			query: query ? { search: query } : {},
-		});
-		if (result.error) setError(workspaceFailure(result.error));
+		const result = await requestOrNull(
+			authClient.$fetch<ListState>("/deployment/allow/list", {
+				query: query ? { search: query } : {},
+			}),
+		);
+		if (!result) setError(REQUEST_NOT_SENT);
+		else if (result.error) setError(workspaceFailure(result.error));
 		else setState(result.data);
 	}, []);
 
 	// A moment after the last key, so typing does not ask for every letter.
 	useEffect(() => {
-		const timer = setTimeout(() => load(search.trim()), search ? 250 : 0);
+		const timer = setTimeout(() => void load(search.trim()), search ? 250 : 0);
 		return () => clearTimeout(timer);
 	}, [search, load]);
 
@@ -54,11 +58,17 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 		setPending(true);
 		setError(null);
 		setAdded(null);
-		const result = await authClient.$fetch<{ entry: string }>("/deployment/allow/add", {
-			method: "POST",
-			body: { entry: String(data.get("entry")), note: String(data.get("note")) },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch<{ entry: string }>("/deployment/allow/add", {
+				method: "POST",
+				body: { entry: String(data.get("entry")), note: String(data.get("note")) },
+			}),
+		);
 		setPending(false);
+		if (!result) {
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) {
 			setError(workspaceFailure(result.error));
 			return;
@@ -71,10 +81,16 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 	async function onRemove(entry: string) {
 		setError(null);
 		setAdded(null);
-		const result = await authClient.$fetch("/deployment/allow/remove", {
-			method: "POST",
-			body: { entry },
-		});
+		const result = await requestOrNull(
+			authClient.$fetch("/deployment/allow/remove", {
+				method: "POST",
+				body: { entry },
+			}),
+		);
+		if (!result) {
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
 		if (result.error) setError(workspaceFailure(result.error));
 		await load(search.trim());
 	}

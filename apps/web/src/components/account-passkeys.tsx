@@ -220,7 +220,7 @@ function PasskeyRow({
 	function rename(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		const value = String(new FormData(event.currentTarget).get("name"));
-		run(() => authClient.passkey.updatePasskey({ id: passkey.id, name: value }));
+		void run(() => authClient.passkey.updatePasskey({ id: passkey.id, name: value }));
 	}
 
 	if (mode === "renaming") {

@@ -76,7 +76,7 @@ function CarryingOn() {
 	useDocumentTitle(sayText(say, "Signing you in"));
 
 	useEffect(() => {
-		carryOn(search).then(setError);
+		void carryOn(search).then(setError);
 	}, [search]);
 
 	return (

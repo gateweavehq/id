@@ -19,6 +19,7 @@ Node.js 26 (`.node-version`; 22+ works) and Bun 1.5.0. Run from the repository r
 | `bun run dev:setup`        | One time: create `.dev.vars`, migrate the local D1            |
 | `bun run dev`              | Run on http://localhost:4730                                  |
 | `bun run check`            | Lint, format and shared-copy check                            |
+| `bun run lint`             | Type-aware lint: promises nobody waits for                    |
 | `bun run format`           | Fix most lint and format findings                             |
 | `bun run typecheck`        | Type-check every package                                      |
 | `bun run test`             | Unit, Worker and script tests                                 |

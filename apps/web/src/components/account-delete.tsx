@@ -234,7 +234,7 @@ export function AccountDelete({
 							size="sm"
 							aria-disabled={step.name === "checking"}
 							onClick={() => {
-								if (step.name === "resting") open();
+								if (step.name === "resting") void open();
 							}}
 						>
 							{step.name === "checking" ? t("Checking…") : t("Delete account")}

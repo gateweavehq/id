@@ -17,6 +17,7 @@ import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { usePhrase } from "#/lib/say";
 import { getAuthOptions, getSession, getWaysToSignIn, ownsThisServer } from "#/lib/session";
 import { isTwoFactor } from "#/lib/sign-in-method";
@@ -80,6 +81,7 @@ function Account() {
 	const [deleted, setDeleted] = useState(false);
 	const [signedOut, setSignedOut] = useState(false);
 	const [signingOut, setSigningOut] = useState(false);
+	const [signOutFailed, setSignOutFailed] = useState(false);
 	useDocumentTitle(deleted ? t("Account deleted") : signedOut ? t("Signed out") : t("Account"));
 
 	if (signedOut) {
@@ -142,8 +144,14 @@ function Account() {
 					disabled={signingOut}
 					onClick={async () => {
 						setSigningOut(true);
+						setSignOutFailed(false);
 						try {
-							await authClient.signOut();
+							const result = await requestOrNull(authClient.signOut());
+							// Refused or not answered, the session is still open: say so and stay.
+							if (!result || result.error) {
+								setSignOutFailed(true);
+								return;
+							}
 							await router.invalidate();
 							await router.navigate({ to: "/login" });
 						} finally {
@@ -154,6 +162,11 @@ function Account() {
 					{t("Sign out")}
 				</Button>
 			</header>
+			{signOutFailed && (
+				<p role="alert" className="pb-4 text-sm text-destructive">
+					{t(REQUEST_NOT_SENT)}
+				</p>
+			)}
 
 			{/* It stays at the top of the window. A phone scrolls it sideways rather than the page. */}
 			<nav

@@ -49,3 +49,34 @@ test("the owner adds, finds and removes entries on the list", async ({ page }) =
 	await expect(page.getByRole("list", { name: "The list" })).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
+
+test("a list request that cannot be sent says so, and leaves the buttons working", async ({
+	page,
+}) => {
+	const notSent = "The request could not be sent. Check your connection and try again.";
+	await signIn(page, PERSON.email, PERSON.password);
+	await page.goto("/server", { waitUntil: "networkidle" });
+	const entry = page.getByLabel("Address or @domain");
+	const add = page.getByRole("button", { name: "Add to the list" });
+	const listed = address("unsent");
+
+	await page.route("**/api/auth/deployment/allow/add", (route) => route.abort(), { times: 1 });
+	await entry.fill(listed);
+	await add.click();
+	await expect(page.getByRole("alert")).toHaveText(notSent);
+	await expect(add).toBeEnabled();
+	await expect(entry).toHaveValue(listed);
+	await add.click();
+	const remove = page.getByRole("button", { name: `Remove ${listed} from the list` });
+	await expect(remove).toBeVisible();
+
+	await page.route("**/api/auth/deployment/allow/remove", (route) => route.abort(), { times: 1 });
+	await remove.click();
+	await expect(page.getByRole("alert")).toHaveText(notSent);
+	await remove.click();
+	await expect(page.getByText(listed)).toHaveCount(0);
+
+	await page.route("**/api/auth/deployment/allow/list**", (route) => route.abort());
+	await page.reload();
+	await expect(page.getByRole("alert")).toHaveText(notSent);
+});

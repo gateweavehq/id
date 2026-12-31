@@ -266,3 +266,21 @@ async function signInWithoutLanding(page: Page, email: string) {
 	await page.getByLabel("Password").fill(PASSWORD);
 	await page.getByRole("button", { name: "Sign in" }).click();
 }
+
+test("says so when the workspace cannot be read again after a change", async ({ page }) => {
+	await signUp(page, "Ada", address("reload"));
+	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+	await page.goto("/workspaces", { waitUntil: "networkidle" });
+	const slug = `reload-${Date.now()}`;
+	await page.getByLabel("Name").fill("Reload");
+	await page.getByLabel("Address").fill(slug);
+	await page.getByRole("button", { name: "Make workspace" }).click();
+	await expect(page).toHaveURL(`/workspaces/${slug}`);
+	// Read once, before the next read is made to fail.
+	await expect(page.getByLabel("Workspace name")).toHaveValue("Reload");
+
+	await page.route("**/api/auth/workspaces/get**", (route) => route.abort());
+	await page.getByLabel("Workspace name").fill("Reload again");
+	await page.getByRole("region", { name: "Name" }).getByRole("button").click();
+	await expect(page.getByRole("alert")).toHaveText("This workspace could not be loaded.");
+});

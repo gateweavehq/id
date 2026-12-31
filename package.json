@@ -27,12 +27,15 @@
 		"test:conformance": "bun run --cwd apps/web test:conformance",
 		"check": "biome check && node scripts/shared-parts.mjs && node scripts/check-kept-promises.mjs",
 		"format": "biome check --write",
+		"lint": "bun run --cwd apps/web wrangler types && bun run --cwd apps/web paraglide-js compile && oxlint --type-aware --deny-warnings",
 		"verify": "bun run check && bun run typecheck && bun run test && bun run test:bun && bun run build",
 		"repair:lock": "node scripts/repair-lock.mjs",
 		"audit:dependencies": "node scripts/check-dependency-audit.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",
+		"oxlint": "1.100.0",
+		"oxlint-tsgolint": "7.1.2000",
 		"typescript": "catalog:"
 	},
 	"cloudflare": {

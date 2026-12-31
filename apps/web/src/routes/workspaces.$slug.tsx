@@ -14,6 +14,7 @@ import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
 import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { requestOrNull } from "#/lib/request-failure";
 import { sayWith, usePhrase, useSay } from "#/lib/say";
 import { getAuthOptions, getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -77,9 +78,13 @@ function Workspace() {
 	useDocumentTitle(details?.workspace.name ?? t("Workspace"));
 
 	const load = useCallback(async () => {
-		const result = await authClient.$fetch<WorkspaceDetails>(
-			`/workspaces/get?${new URLSearchParams({ slug })}`,
+		const result = await requestOrNull(
+			authClient.$fetch<WorkspaceDetails>(`/workspaces/get?${new URLSearchParams({ slug })}`),
 		);
+		if (!result) {
+			setState("failed");
+			return;
+		}
 		if (result.error) {
 			setState(result.error.status === 404 ? "missing" : "failed");
 			return;
@@ -89,7 +94,7 @@ function Workspace() {
 	}, [slug]);
 
 	useEffect(() => {
-		load().catch(() => setState("failed"));
+		void load();
 	}, [load]);
 
 	if (state === "missing") {

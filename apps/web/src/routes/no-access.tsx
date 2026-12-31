@@ -57,7 +57,7 @@ function NoAccessPage() {
 		const address = window.location.href;
 		window.history.replaceState(null, "", window.location.pathname);
 		const signedOut = await requestOrNull(authClient.signOut());
-		if (!signedOut) {
+		if (!signedOut || signedOut.error) {
 			window.history.replaceState(null, "", address);
 			setPending(false);
 			setError(REQUEST_NOT_SENT);

@@ -63,6 +63,9 @@ jobs:
         run: bun run audit:dependencies
       - name: Lint and format
         run: bun run check
+      # What Biome does not check here: promises nobody waits for, and the like (.oxlintrc.json).
+      - name: Type-aware lint
+        run: bun run lint
       - name: Typecheck
         if: needs.changes.outputs.code != 'false'
         run: bun run typecheck

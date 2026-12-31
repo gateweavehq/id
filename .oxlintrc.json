@@ -1,0 +1,24 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript"],
+	"categories": { "correctness": "off" },
+	"ignorePatterns": [
+		"**/routeTree.gen.ts",
+		"**/worker-configuration.d.ts",
+		"**/migrations/meta/**"
+	],
+	"rules": {
+		"typescript/await-thenable": "error",
+		"typescript/no-floating-promises": [
+			"error",
+			{
+				"allowForKnownSafeCalls": [
+					{ "from": "package", "package": "node:test", "name": ["test", "describe", "it", "suite"] }
+				]
+			}
+		],
+		"typescript/no-implied-eval": "error",
+		"typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+		"typescript/no-misused-spread": "error"
+	}
+}

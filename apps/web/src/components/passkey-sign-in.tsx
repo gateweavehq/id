@@ -98,7 +98,7 @@ export function PasskeySignIn({
 			if (held === latch.held) return;
 			held = latch.held;
 			if (held) WebAuthnAbortService.cancelCeremony();
-			else offerInField();
+			else void offerInField();
 		};
 		offerWhileFree();
 		const stop = latch.subscribe(offerWhileFree);

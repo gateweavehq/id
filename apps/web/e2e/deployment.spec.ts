@@ -54,6 +54,10 @@ test("the owner invites someone, who makes their account from the link", async (
 	// It has been used, so it now says so, and signing out is the way to find that out.
 	await person.goto(link, { waitUntil: "networkidle" });
 	await expect(person.getByRole("heading", { name: "You are signed in" })).toBeVisible();
+	const signOut = "**/api/auth/sign-out";
+	await person.route(signOut, (route) => route.abort(), { times: 1 });
+	await person.getByRole("button", { name: "Sign out" }).click();
+	await expect(person.getByRole("alert")).toContainText("The request could not be sent");
 	await person.getByRole("button", { name: "Sign out" }).click();
 	await expect(
 		person.getByRole("heading", { name: "This invitation does not work" }),
