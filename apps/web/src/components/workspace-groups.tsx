@@ -5,9 +5,11 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { usePhrase } from "#/lib/say";
 import {
 	can,
 	groupName,
+	sayFailure,
 	type WorkspaceDetails,
 	type WorkspaceGroup,
 	workspaceFailure,
@@ -34,6 +36,7 @@ function nameIn(form: HTMLFormElement): { name: string } | { problem: string } {
 }
 
 function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & SectionProps) {
+	const t = usePhrase();
 	const [mode, setMode] = useState<"renaming" | "deleting" | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -86,17 +89,17 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 				<p className="font-medium break-words">{group.name}</p>
 				<p className="break-words text-muted-foreground">
 					{usedBy.length > 0
-						? `Used by ${usedBy.map(({ name }) => name).join(", ")}.`
-						: "No app uses it yet."}
+						? t("Used by {apps}.", { apps: usedBy.map(({ name }) => name).join(", ") })
+						: t("No app uses it yet.")}
 				</p>
 			</div>
 			{error && (
 				<p role="alert" className="text-destructive">
-					{error}
+					{sayFailure(error, t)}
 				</p>
 			)}
 			{inIt.length > 0 && (
-				<ul aria-label={`People in ${group.name}`} className="space-y-1">
+				<ul aria-label={t("People in {group}", { group: group.name })} className="space-y-1">
 					{inIt.map((member) => (
 						<li key={member.id} className="flex items-center justify-between gap-3">
 							<span className="min-w-0 break-words">{member.name}</span>
@@ -105,10 +108,13 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 								size="sm"
 								className="shrink-0"
 								disabled={pending}
-								aria-label={`Take ${member.name} out of ${group.name}`}
+								aria-label={t("Take {name} out of {group}", {
+									name: member.name,
+									group: group.name,
+								})}
 								onClick={() => run("/workspaces/groups/remove-member", { memberId: member.id })}
 							>
-								Take out
+								{t("Take out")}
 							</Button>
 						</li>
 					))}
@@ -116,12 +122,16 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 			)}
 			{usedBy.length > 0 && inIt.length > 0 && (
 				<p className="text-xs text-muted-foreground">
-					Taking someone out ends their access to what only this group opens.
+					{t("Taking someone out ends their access to what only this group opens.")}
 				</p>
 			)}
 			{outside.length > 0 && (
 				<form onSubmit={onAdd} className="flex items-center gap-2">
-					<select name="member" aria-label={`Add someone to ${group.name}`} className={SELECT}>
+					<select
+						name="member"
+						aria-label={t("Add someone to {group}", { group: group.name })}
+						className={SELECT}
+					>
 						{outside.map((member) => (
 							<option key={member.id} value={member.id}>
 								{member.name} ({member.email})
@@ -133,16 +143,16 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						variant="outline"
 						size="sm"
 						disabled={pending}
-						aria-label={`Add to ${group.name}`}
+						aria-label={t("Add to {group}", { group: group.name })}
 					>
-						Add
+						{t("Add")}
 					</LiveButton>
 				</form>
 			)}
 			{mode === "renaming" && (
 				<form onSubmit={onRename} className="space-y-3">
 					<div className="space-y-2">
-						<Label htmlFor={`group-name-${group.id}`}>Group name</Label>
+						<Label htmlFor={`group-name-${group.id}`}>{t("Group name")}</Label>
 						<Input
 							id={`group-name-${group.id}`}
 							name="name"
@@ -152,7 +162,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						/>
 						{usedBy.length > 0 && (
 							<p className="text-xs text-muted-foreground">
-								Apps that ask are told its name, and will see the new one.
+								{t("Apps that ask are told its name, and will see the new one.")}
 							</p>
 						)}
 					</div>
@@ -161,12 +171,12 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 							type="submit"
 							size="sm"
 							disabled={pending}
-							aria-label={`Save ${group.name}`}
+							aria-label={t("Save {group}", { group: group.name })}
 						>
-							Save
+							{t("Save")}
 						</LiveButton>
 						<Button type="button" variant="ghost" size="sm" onClick={() => turnTo(null)}>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</form>
@@ -177,17 +187,17 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						variant="destructive"
 						size="sm"
 						disabled={pending}
-						aria-label={`Yes, delete ${group.name}`}
+						aria-label={t("Yes, delete {group}", { group: group.name })}
 						onClick={async () => {
 							// Refused, there is no asking again until something has changed.
 							await run("/workspaces/groups/delete", {});
 							setMode(null);
 						}}
 					>
-						Yes, delete
+						{t("Yes, delete")}
 					</Button>
 					<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
-						Keep it
+						{t("Keep it")}
 					</Button>
 				</div>
 			)}
@@ -196,18 +206,18 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 					<Button
 						variant="outline"
 						size="sm"
-						aria-label={`Rename ${group.name}`}
+						aria-label={t("Rename {group}", { group: group.name })}
 						onClick={() => turnTo("renaming")}
 					>
-						Rename
+						{t("Rename")}
 					</Button>
 					<Button
 						variant="ghost"
 						size="sm"
-						aria-label={`Delete ${group.name}`}
+						aria-label={t("Delete {group}", { group: group.name })}
 						onClick={() => turnTo("deleting")}
 					>
-						Delete
+						{t("Delete")}
 					</Button>
 				</div>
 			)}
@@ -222,6 +232,7 @@ interface SectionProps {
 
 /** What a workspace's admins can do about its groups. The server decides again at each of these. */
 function ManageGroups({ details, reload }: SectionProps) {
+	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
@@ -252,15 +263,17 @@ function ManageGroups({ details, reload }: SectionProps) {
 		<section aria-labelledby="groups-heading" className="space-y-4">
 			<div className="space-y-1">
 				<h2 id="groups-heading" className="text-sm font-semibold">
-					Groups
+					{t("Groups")}
 				</h2>
 				<p className="text-sm text-muted-foreground">
-					Keep an app to part of {details.workspace.name}, under Apps. Apps can also ask which of
-					these someone is in, and each person is asked before they are told.
+					{t(
+						"Keep an app to part of {workspace}, under Apps. Apps can also ask which of these someone is in, and each person is asked before they are told.",
+						{ workspace: details.workspace.name },
+					)}
 				</p>
 			</div>
 			{details.groups.length > 0 && (
-				<ul aria-label="Groups" className="divide-y rounded-lg border">
+				<ul aria-label={t("Groups")} className="divide-y rounded-lg border">
 					{details.groups.map((group) => (
 						<GroupRow key={group.id} group={group} details={details} reload={reload} />
 					))}
@@ -268,16 +281,16 @@ function ManageGroups({ details, reload }: SectionProps) {
 			)}
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
 				<div className="space-y-2">
-					<Label htmlFor="group-name">Group name</Label>
+					<Label htmlFor="group-name">{t("Group name")}</Label>
 					<Input id="group-name" name="name" maxLength={60} required autoComplete="off" />
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
-					Add group
+					{t("Add group")}
 				</LiveButton>
 			</form>
 		</section>
@@ -286,12 +299,13 @@ function ManageGroups({ details, reload }: SectionProps) {
 
 /** A member is told which groups they are in, since an app can ask. Admins decide, so they see them all. */
 export function WorkspaceGroups({ details, reload }: SectionProps) {
+	const t = usePhrase();
 	if (can(details.you, "manageGroups")) return <ManageGroups details={details} reload={reload} />;
 	if (details.groups.length === 0) return null;
 	return (
 		<section aria-labelledby="groups-heading" className="space-y-2">
 			<h2 id="groups-heading" className="text-sm font-semibold">
-				Your groups
+				{t("Your groups")}
 			</h2>
 			<ul className="divide-y rounded-lg border text-sm">
 				{details.groups.map((group) => (

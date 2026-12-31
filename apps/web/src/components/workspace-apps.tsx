@@ -1,12 +1,16 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { LiveButton } from "#/components/live-button";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
+import { inEnglish, type Phrase } from "#/lib/phrase";
+import { usePhrase } from "#/lib/say";
 import {
+	sayFailure,
 	type WorkspaceApp,
 	type WorkspaceDetails,
 	type WorkspaceGroup,
@@ -55,16 +59,22 @@ interface Revealed {
 	issuer: string;
 }
 
-function ReadOnly({ label, value }: { label: string; value: string }) {
-	const id = `reveal-${label.toLowerCase().replaceAll(" ", "-")}`;
-	const name = label.charAt(0).toLowerCase() + label.slice(1);
+/**
+ * `field` is its English name, which its translation is found by and its id is made from, and `called`
+ * the same in the middle of a sentence.
+ */
+function ReadOnly({ field, called, value }: { field: string; called: string; value: string }) {
+	const t = usePhrase();
+	const id = `reveal-${field.toLowerCase().replaceAll(" ", "-")}`;
+	const shown = t(field);
+	const name = t(called);
 	const { state, copy } = useCopy(value, 2000);
 	return (
 		<div className="space-y-1">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-2">
-				<Label htmlFor={id}>{label}</Label>
+				<Label htmlFor={id}>{shown}</Label>
 				<span role="status" className="text-xs text-muted-foreground">
-					{state === "yes" && `${label} copied.`}
+					{state === "yes" && t("{label} copied.", { label: shown })}
 				</span>
 			</div>
 			<div className="flex items-center gap-2">
@@ -77,12 +87,13 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 					onFocus={(event) => event.currentTarget.select()}
 				/>
 				<Button type="button" variant="outline" size="sm" onClick={copy}>
-					Copy<span className="sr-only"> {name}</span>
+					{t("Copy")}
+					<span className="sr-only"> {name}</span>
 				</Button>
 			</div>
 			{state === "failed" && (
 				<p role="alert" className="text-sm text-destructive">
-					Your browser could not copy the {name}. Select it and copy it manually.
+					{t("Your browser could not copy the {name}. Select it and copy it manually.", { name })}
 				</p>
 			)}
 		</div>
@@ -91,6 +102,7 @@ function ReadOnly({ label, value }: { label: string; value: string }) {
 
 /** The one time a secret can be seen. Only its hash is kept, so nothing can show it again. */
 function SecretOnce({ revealed, onDone }: { revealed: Revealed; onDone: () => void }) {
+	const t = usePhrase();
 	const heading = useRef<HTMLHeadingElement>(null);
 	// It opens above the list, so replacing the secret of an app further down would leave it out of
 	// sight, and this is the only look anyone gets.
@@ -107,17 +119,17 @@ function SecretOnce({ revealed, onDone }: { revealed: Revealed; onDone: () => vo
 					tabIndex={-1}
 					className="text-sm font-semibold break-words outline-none"
 				>
-					Save the secret for {revealed.name} now
+					{t("Save the secret for {name} now", { name: revealed.name })}
 				</h3>
 				<p className="text-sm text-muted-foreground">
-					It is not kept, so it cannot be shown again. If it is lost, replace it.
+					{t("It is not kept, so it cannot be shown again. If it is lost, replace it.")}
 				</p>
 			</div>
-			<ReadOnly label="Issuer" value={revealed.issuer} />
-			<ReadOnly label="Client ID" value={revealed.clientId} />
-			<ReadOnly label="Client secret" value={revealed.clientSecret} />
+			<ReadOnly field="Issuer" called="issuer" value={revealed.issuer} />
+			<ReadOnly field="Client ID" called="client ID" value={revealed.clientId} />
+			<ReadOnly field="Client secret" called="client secret" value={revealed.clientSecret} />
 			<Button variant="outline" size="sm" onClick={onDone}>
-				I have saved it
+				{t("I have saved it")}
 			</Button>
 		</section>
 	);
@@ -130,14 +142,15 @@ function SecretOnce({ revealed, onDone }: { revealed: Revealed; onDone: () => vo
 function AppLibrary({ app }: { app?: Pick<WorkspaceApp, "clientAuth" | "requirePkce"> }) {
 	const clientAuth = app?.clientAuth ?? "client_secret_basic";
 	const requirePkce = app?.requirePkce ?? true;
+	const t = usePhrase();
 	return (
 		<details className="text-sm" open={clientAuth !== "client_secret_basic" || !requirePkce}>
 			<summary className="cursor-pointer text-muted-foreground">
-				If your app's library needs something else
+				{t("If your app's library needs something else")}
 			</summary>
 			<div className="mt-3 space-y-3">
 				<fieldset className="min-w-0 space-y-2">
-					<legend className="font-medium">How the app sends its secret</legend>
+					<legend className="font-medium">{t("How the app sends its secret")}</legend>
 					<label className="flex items-center gap-2">
 						<input
 							type="radio"
@@ -145,7 +158,7 @@ function AppLibrary({ app }: { app?: Pick<WorkspaceApp, "clientAuth" | "requireP
 							value="client_secret_basic"
 							defaultChecked={clientAuth === "client_secret_basic"}
 						/>
-						In an HTTP Basic header (client_secret_basic)
+						{t("In an HTTP Basic header (client_secret_basic)")}
 					</label>
 					<label className="flex items-center gap-2">
 						<input
@@ -154,18 +167,18 @@ function AppLibrary({ app }: { app?: Pick<WorkspaceApp, "clientAuth" | "requireP
 							value="client_secret_post"
 							defaultChecked={clientAuth === "client_secret_post"}
 						/>
-						In the body of the request (client_secret_post)
+						{t("In the body of the request (client_secret_post)")}
 					</label>
 				</fieldset>
 				<div className="space-y-1">
 					<label className="flex items-center gap-2 font-medium">
 						<input type="checkbox" name="requirePkce" defaultChecked={requirePkce} />
-						Require PKCE
+						{t("Require PKCE")}
 					</label>
 					<p className="text-xs text-muted-foreground">
-						Leave this on unless the library cannot do PKCE. Without it, the app has to send a nonce
-						and check it, or a code that goes astray can sign someone in. Turning it off asks for a
-						recent sign-in.
+						{t(
+							"Leave this on unless the library cannot do PKCE. Without it, the app has to send a nonce and check it, or a code that goes astray can sign someone in. Turning it off asks for a recent sign-in.",
+						)}
 					</p>
 				</div>
 			</div>
@@ -174,14 +187,22 @@ function AppLibrary({ app }: { app?: Pick<WorkspaceApp, "clientAuth" | "requireP
 }
 
 /** Who can use it, in words, so an admin need not open anything to find out. */
-function whoCanUse(app: WorkspaceApp, groups: WorkspaceGroup[], workspaceName: string): string {
-	if (app.groups.length === 0) return `Everyone in ${workspaceName} can use it.`;
+export function whoCanUse(
+	app: Pick<WorkspaceApp, "groups">,
+	groups: WorkspaceGroup[],
+	workspaceName: string,
+	t: Phrase = inEnglish,
+): string {
+	if (app.groups.length === 0)
+		return t("Everyone in {workspace} can use it.", { workspace: workspaceName });
 	const named = groups.filter(({ id }) => app.groups.includes(id));
-	const names = named.map(({ name }) => name).join(", ");
+	const values = { groups: named.map(({ name }) => name).join(", ") };
 	if (named.every(({ members }) => members.length === 0)) {
-		return `Only ${names} can use it, and nobody is in ${named.length === 1 ? "it" : "them"} yet.`;
+		return named.length === 1
+			? t("Only {groups} can use it, and nobody is in it yet.", values)
+			: t("Only {groups} can use it, and nobody is in them yet.", values);
 	}
-	return `Only ${names} can use it.`;
+	return t("Only {groups} can use it.", values);
 }
 
 function WhoCanUse({
@@ -201,6 +222,7 @@ function WhoCanUse({
 	onSave: (groups: string[]) => void;
 	onCancel: () => void;
 }) {
+	const t = usePhrase();
 	const [narrowed, setNarrowed] = useState(app.groups.length > 0);
 	const [chosen, setChosen] = useState(app.groups);
 	const name = `who-${app.clientId}`;
@@ -222,10 +244,12 @@ function WhoCanUse({
 			}}
 		>
 			<fieldset className="min-w-0 space-y-2">
-				<legend className="max-w-full font-medium wrap-anywhere">Who can use {app.name}</legend>
+				<legend className="max-w-full font-medium wrap-anywhere">
+					{t("Who can use {name}", { name: app.name })}
+				</legend>
 				<label className="flex items-center gap-2 wrap-anywhere">
 					<input type="radio" name={name} checked={!narrowed} onChange={() => setNarrowed(false)} />
-					Everyone in {workspaceName}
+					{t("Everyone in {workspace}", { workspace: workspaceName })}
 				</label>
 				<label className="flex items-center gap-2">
 					<input
@@ -235,13 +259,16 @@ function WhoCanUse({
 						disabled={groups.length === 0}
 						onChange={() => setNarrowed(true)}
 					/>
-					Only people in these groups
+					{t("Only people in these groups")}
 				</label>
 				{groups.length === 0 && (
-					<p className="text-muted-foreground">Make a group first, under Groups.</p>
+					<p className="text-muted-foreground">{t("Make a group first, under Groups.")}</p>
 				)}
 				{narrowed && (
-					<ul aria-label={`Groups that can use ${app.name}`} className="space-y-1 pl-6">
+					<ul
+						aria-label={t("Groups that can use {name}", { name: app.name })}
+						className="space-y-1 pl-6"
+					>
 						{groups.map((group) => (
 							<li key={group.id}>
 								<label className="flex items-center gap-2 wrap-anywhere">
@@ -260,8 +287,8 @@ function WhoCanUse({
 			{narrowed && picked.length > 0 && (
 				<p className="text-muted-foreground">
 					{nobody
-						? "Nobody is in these groups yet, so nobody could use it."
-						: `Anyone outside these groups loses the app at once, and is asked again if they come back.${youStay ? "" : " That includes you."}`}
+						? t("Nobody is in these groups yet, so nobody could use it.")
+						: `${t("Anyone outside these groups loses the app at once, and is asked again if they come back.")}${youStay ? "" : ` ${t("That includes you.")}`}`}
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
@@ -269,12 +296,12 @@ function WhoCanUse({
 					type="submit"
 					size="sm"
 					disabled={pending || (narrowed && picked.length === 0)}
-					aria-label={`Save who can use ${app.name}`}
+					aria-label={t("Save who can use {name}", { name: app.name })}
 				>
-					Save
+					{t("Save")}
 				</LiveButton>
 				<Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-					Cancel
+					{t("Cancel")}
 				</Button>
 			</div>
 		</form>
@@ -298,6 +325,8 @@ function AppRow({
 	reload: () => Promise<void>;
 	reveal: (revealed: Revealed) => void;
 }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const [mode, setMode] = useState<"editing" | "who" | "replacing" | "deleting" | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -384,39 +413,46 @@ function AppRow({
 				<p className="font-medium break-words">{app.name}</p>
 				<p className="break-words text-muted-foreground">{hostOf(app)}</p>
 				<p className="font-mono text-xs break-all text-muted-foreground">{app.clientId}</p>
-				<p className="break-words text-muted-foreground">{whoCanUse(app, groups, workspaceName)}</p>
+				<p className="break-words text-muted-foreground">
+					{whoCanUse(app, groups, workspaceName, t)}
+				</p>
 				{app.clientAuth === "client_secret_post" && (
-					<p className="text-muted-foreground">It sends its secret in the body of the request.</p>
+					<p className="text-muted-foreground">
+						{t("It sends its secret in the body of the request.")}
+					</p>
 				)}
 				{!app.requirePkce && (
 					<p className="text-muted-foreground">
-						It need not use PKCE, so it has to send a nonce and check it.
+						{t("It need not use PKCE, so it has to send a nonce and check it.")}
 					</p>
 				)}
 				{app.addedAt !== null && (
-					<p className="break-words text-muted-foreground">{addedLine(app.addedAt, app.addedBy)}</p>
+					<p className="break-words text-muted-foreground">
+						{addedLine(app.addedAt, app.addedBy, t, locale)}
+					</p>
 				)}
 				{app.addedBy && !app.addedBy.stillMember && (
 					<p className="break-words">
-						{app.addedBy.name ?? "Whoever added it"} is no longer in this workspace. If they run{" "}
-						{hostOf(app)}, the people who allowed the app can still reach it: replace its secret or
-						delete it.
+						{t(
+							"{name} is no longer in this workspace. If they run {host}, the people who allowed the app can still reach it: replace its secret or delete it.",
+							{ name: app.addedBy.name ?? t("Whoever added it"), host: hostOf(app) },
+						)}
 					</p>
 				)}
 			</div>
 			{error && (
 				<p role="alert" className="text-destructive">
-					{error}
+					{sayFailure(error, t)}
 				</p>
 			)}
 			{mode === "editing" && (
 				<form onSubmit={onEdit} className="space-y-3">
 					<div className="space-y-2">
-						<Label htmlFor={`name-${app.clientId}`}>App name</Label>
+						<Label htmlFor={`name-${app.clientId}`}>{t("App name")}</Label>
 						<Input id={`name-${app.clientId}`} name="name" defaultValue={app.name} required />
 					</div>
 					<div className="space-y-2">
-						<Label htmlFor={`uris-${app.clientId}`}>Redirect URIs, one to a line</Label>
+						<Label htmlFor={`uris-${app.clientId}`}>{t("Redirect URIs, one to a line")}</Label>
 						<textarea
 							id={`uris-${app.clientId}`}
 							name="redirectUris"
@@ -428,11 +464,16 @@ function AppRow({
 					</div>
 					<AppLibrary app={app} />
 					<div className="flex flex-wrap gap-2">
-						<LiveButton type="submit" size="sm" disabled={pending} aria-label={`Save ${app.name}`}>
-							Save
+						<LiveButton
+							type="submit"
+							size="sm"
+							disabled={pending}
+							aria-label={t("Save {name}", { name: app.name })}
+						>
+							{t("Save")}
 						</LiveButton>
 						<Button type="button" variant="ghost" size="sm" onClick={() => turnTo(null)}>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</form>
@@ -452,20 +493,20 @@ function AppRow({
 			{mode === "replacing" && (
 				<div className="space-y-2">
 					<p className="text-muted-foreground">
-						The app stops working until it has the new secret. People stay signed in to it.
+						{t("The app stops working until it has the new secret. People stay signed in to it.")}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
 							variant="destructive"
 							size="sm"
 							disabled={pending}
-							aria-label={`Yes, replace the secret of ${app.name}`}
+							aria-label={t("Yes, replace the secret of {name}", { name: app.name })}
 							onClick={onReplace}
 						>
-							Yes, replace the secret
+							{t("Yes, replace the secret")}
 						</Button>
 						<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
-							Keep it
+							{t("Keep it")}
 						</Button>
 					</div>
 				</div>
@@ -473,20 +514,20 @@ function AppRow({
 			{mode === "deleting" && (
 				<div className="space-y-2">
 					<p className="text-muted-foreground">
-						This cannot be undone. Everyone is signed out of it at once.
+						{t("This cannot be undone. Everyone is signed out of it at once.")}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
 							variant="destructive"
 							size="sm"
 							disabled={pending}
-							aria-label={`Yes, delete ${app.name}`}
+							aria-label={t("Yes, delete {name}", { name: app.name })}
 							onClick={onDelete}
 						>
-							Yes, delete
+							{t("Yes, delete")}
 						</Button>
 						<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
-							Keep it
+							{t("Keep it")}
 						</Button>
 					</div>
 				</div>
@@ -496,34 +537,34 @@ function AppRow({
 					<Button
 						variant="outline"
 						size="sm"
-						aria-label={`Edit ${app.name}`}
+						aria-label={t("Edit {name}", { name: app.name })}
 						onClick={() => turnTo("editing")}
 					>
-						Edit
+						{t("Edit")}
 					</Button>
 					<Button
 						variant="outline"
 						size="sm"
-						aria-label={`Change who can use ${app.name}`}
+						aria-label={t("Change who can use {name}", { name: app.name })}
 						onClick={() => turnTo("who")}
 					>
-						Who can use it
+						{t("Who can use it")}
 					</Button>
 					<Button
 						variant="outline"
 						size="sm"
-						aria-label={`Replace the secret of ${app.name}`}
+						aria-label={t("Replace the secret of {name}", { name: app.name })}
 						onClick={() => turnTo("replacing")}
 					>
-						Replace secret
+						{t("Replace secret")}
 					</Button>
 					<Button
 						variant="ghost"
 						size="sm"
-						aria-label={`Delete ${app.name}`}
+						aria-label={t("Delete {name}", { name: app.name })}
 						onClick={() => turnTo("deleting")}
 					>
-						Delete
+						{t("Delete")}
 					</Button>
 				</div>
 			)}
@@ -539,6 +580,7 @@ export function WorkspaceApps({
 	details: WorkspaceDetails;
 	reload: () => Promise<void>;
 }) {
+	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const [revealed, setRevealed] = useState<Revealed | null>(null);
@@ -572,18 +614,20 @@ export function WorkspaceApps({
 		<section aria-labelledby="apps-heading" className="space-y-4">
 			<div className="space-y-1">
 				<h2 id="apps-heading" className="text-sm font-semibold">
-					Apps
+					{t("Apps")}
 				</h2>
 				<p className="text-sm text-muted-foreground">
-					Your own apps can sign people in here. Only members of {workspaceName} can use them, and
-					each person is asked first.{" "}
+					{t(
+						"Your own apps can sign people in here. Only members of {workspace} can use them, and each person is asked first.",
+						{ workspace: workspaceName },
+					)}{" "}
 					<a
 						href={GUIDE}
 						className="underline underline-offset-4 hover:text-foreground"
 						target="_blank"
 						rel="noreferrer"
 					>
-						How to connect one
+						{t("How to connect one")}
 					</a>
 				</p>
 			</div>
@@ -597,7 +641,7 @@ export function WorkspaceApps({
 			)}
 
 			{details.apps.length > 0 && (
-				<ul aria-label="Apps" className="divide-y rounded-lg border">
+				<ul aria-label={t("Apps")} className="divide-y rounded-lg border">
 					{details.apps.map((app) => (
 						<AppRow
 							key={app.clientId}
@@ -615,39 +659,47 @@ export function WorkspaceApps({
 
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
 				<div className="space-y-2">
-					<Label htmlFor="app-name">App name</Label>
+					<Label htmlFor="app-name">{t("App name")}</Label>
 					<Input id="app-name" name="name" required autoComplete="off" />
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="app-uris">Redirect URIs, one to a line</Label>
+					<Label htmlFor="app-uris">{t("Redirect URIs, one to a line")}</Label>
 					<textarea
 						id="app-uris"
 						name="redirectUris"
 						required
 						wrap="off"
-						placeholder="https://example.com/callback"
+						placeholder={t("https://example.com/callback")}
 						className={TEXTAREA}
 					/>
 					<p className="text-xs text-muted-foreground">
-						All on one host, which stays the app's for good.
+						{t("All on one host, which stays the app's for good.")}
 					</p>
 				</div>
 				<AppLibrary />
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
-					Add app
+					{t("Add app")}
 				</LiveButton>
 			</form>
 		</section>
 	);
 }
 
-function addedLine(addedAt: number, addedBy: WorkspaceApp["addedBy"]): string {
-	const day = formatDay(addedAt);
-	if (!addedBy) return `Added ${day}`;
-	return `Added ${day} by ${addedBy.name ?? "someone whose account is gone"}`;
+export function addedLine(
+	addedAt: number,
+	addedBy: WorkspaceApp["addedBy"],
+	t: Phrase = inEnglish,
+	language?: string,
+): string {
+	const day = formatDay(addedAt, language);
+	if (!addedBy) return t("Added {day}", { day });
+	return t("Added {day} by {name}", {
+		day,
+		name: addedBy.name ?? t("someone whose account is gone"),
+	});
 }
