@@ -46,7 +46,8 @@ async function has(
 		| "oauth_access_token"
 		| "oauth_refresh_token"
 		| "audit_event"
-		| "invitation",
+		| "invitation"
+		| "oauth_client_assertion",
 	rowId: string,
 ) {
 	const row = await id.db.prepare(`SELECT id FROM ${table} WHERE id = ?`).bind(rowId).first();
@@ -121,6 +122,21 @@ describe("the daily cron", () => {
 		expect(await has("oauth_access_token", "live-access")).toBe(true);
 		expect(await has("oauth_refresh_token", "expired-refresh")).toBe(false);
 		expect(await has("oauth_refresh_token", "live-refresh")).toBe(true);
+	});
+
+	// The row is what refuses a second use, so it has to stay as long as the assertion itself passes.
+	it("deletes used client assertions past their end and leaves live ones", async () => {
+		const addAssertion = (rowId: string, expiresAt: number) =>
+			id.db
+				.prepare("INSERT INTO oauth_client_assertion (id, expires_at) VALUES (?, ?)")
+				.bind(rowId, expiresAt);
+		await id.db.batch([
+			addAssertion("expired-assertion", Date.now() - HOUR),
+			addAssertion("live-assertion", Date.now() + HOUR),
+		]);
+		await id.runCron();
+		expect(await has("oauth_client_assertion", "expired-assertion")).toBe(false);
+		expect(await has("oauth_client_assertion", "live-assertion")).toBe(true);
 	});
 
 	it("deletes audit events past their age, and leaves the rest", async () => {

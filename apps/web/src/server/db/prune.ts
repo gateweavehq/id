@@ -12,6 +12,7 @@ async function pruneOlder(
 		| typeof schema.verification
 		| typeof schema.oauthRefreshToken
 		| typeof schema.oauthAccessToken
+		| typeof schema.oauthClientAssertion
 		| typeof schema.invitation
 		| typeof schema.deploymentInvitation
 		| typeof schema.logoutOutbox
@@ -53,6 +54,8 @@ export function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void>
  * sign-up's code, a GitHub sign-in that was never finished, a device that was never used again, and
  * a row for every token an app was ever given. An invitation goes too, and with it an address that
  * may never have had anything to do with this deployment. Audit events go when they reach their age.
+ * A used client assertion is kept to refuse a second use, so it goes only once the assertion itself
+ * is refused as expired: the stored end is its own end plus the clock tolerance.
  *
  * Each table is pruned on its own: one that fails, a large audit log say, must not keep the others,
  * least of all the logout outbox, whose rows hold a person's pairwise subject and session. The first
@@ -67,6 +70,7 @@ export async function pruneExpired(db: Database): Promise<void> {
 		// Refresh tokens first, because deleting one takes the access tokens made from it along.
 		() => pruneOlder(db, schema.oauthRefreshToken, schema.oauthRefreshToken.expiresAt, now),
 		() => pruneOlder(db, schema.oauthAccessToken, schema.oauthAccessToken.expiresAt, now),
+		() => pruneOlder(db, schema.oauthClientAssertion, schema.oauthClientAssertion.expiresAt, now),
 		() => pruneOlder(db, schema.invitation, schema.invitation.expiresAt, now),
 		() => pruneOlder(db, schema.deploymentInvitation, schema.deploymentInvitation.expiresAt, now),
 		() =>
