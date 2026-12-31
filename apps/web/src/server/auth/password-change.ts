@@ -3,6 +3,7 @@ import { createAuthMiddleware } from "better-auth/api";
 import * as v from "valibot";
 import type { Mailer } from "../email/mailer";
 import { passwordChangedEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 
 const CHANGE_PASSWORD = "/change-password";
 
@@ -35,8 +36,9 @@ export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
 						if (!changed.success || !mailer) return;
 						const { email } = changed.output.user;
 						// The password has changed by now, so a failed email must not say otherwise.
+						const language = preferredLanguage(ctx.headers?.get("accept-language"));
 						const told = mailer
-							.send({ to: email, ...passwordChangedEmail({ email }) })
+							.send({ to: email, ...passwordChangedEmail({ email, language }) })
 							.catch((error: unknown) => {
 								const kind = error instanceof Error ? error.name : "unknown";
 								console.warn(`could not send the email about a changed password: ${kind}`);

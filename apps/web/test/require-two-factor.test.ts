@@ -505,9 +505,14 @@ function expectRefused(authorized: Authorized, app: App) {
 }
 
 /** Opens a page as the person's browser would, and says what came back. */
-async function open(location: URL | string, person: Person) {
+async function open(location: URL | string, person: Person, language?: string) {
 	const response = await id.fetch(new URL(location, origin), {
-		headers: { "cf-connecting-ip": newClient(), cookie: person.cookie, accept: "text/html" },
+		headers: {
+			"cf-connecting-ip": newClient(),
+			cookie: person.cookie,
+			accept: "text/html",
+			...(language && { "accept-language": language }),
+		},
 	});
 	const next = response.headers.get("location");
 	return {
@@ -1037,6 +1042,12 @@ describe("a workspace that requires two-factor sign-in", () => {
 		// Nothing to sign in again with yet, so it leads to where they can get one.
 		expect(page.html).toContain('href="/account"');
 		expect(page.html).not.toContain("Sign in again</a>");
+		const turkish = await open(sent.redirect ?? "/nowhere", member, "tr");
+		expect(turkish.html).toContain('<main lang="tr"');
+		expect(turkish.html).toContain("İki adımlı giriş gerekiyor");
+		expect(turkish.html).toContain(`${workspace.name}, `);
+		expect(turkish.html).toContain("kullanılmadan önce herkesin ikinci bir adımla giriş yapmasını");
+		expect(turkish.html).toContain("Hesabınıza gidin");
 		await id.auditEventRecorded(member.userId, {
 			type: "refused",
 			app: app.clientId,

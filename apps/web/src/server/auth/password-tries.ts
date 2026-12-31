@@ -2,6 +2,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx, isAPIError } from "better-auth/api";
 import type { Mailer } from "../email/mailer";
 import { passwordTriesSpentEmail } from "../email/templates";
+import { type Language, preferredLanguage } from "../preferred-language";
 import { type RecordEvent, whereFrom } from "./audit";
 import { sessionOf } from "./session-of";
 
@@ -38,7 +39,7 @@ export interface PasswordTriesSettings {
 	/** Whether someone signed in as this person may offer another password. Unlimited without it. */
 	allow: ((userId: string) => Promise<boolean>) | undefined;
 	/** Called when `allow` says no. */
-	tell: (person: Person) => Promise<void>;
+	tell: (person: Person, language: Language) => Promise<void>;
 }
 
 /**
@@ -55,11 +56,12 @@ export async function tellOfSpentTries(
 	{ id, email, emailVerified }: Person,
 	mailer: Mailer | undefined,
 	allowEmail: ((userId: string) => Promise<boolean>) | undefined,
+	language?: Language,
 ) {
 	if (!mailer || !allowEmail || !emailVerified) return;
 	try {
 		if (await allowEmail(id)) {
-			await mailer.send({ to: email, ...passwordTriesSpentEmail({ email }) });
+			await mailer.send({ to: email, ...passwordTriesSpentEmail({ email, language }) });
 		}
 	} catch (error) {
 		const kind = error instanceof Error ? error.name : "unknown";
@@ -93,7 +95,8 @@ export function passwordTries({ record, allow, tell }: PasswordTriesSettings) {
 						const session = await sessionOf(ctx);
 						if (session && !(await allow(session.user.id))) {
 							// The refusal does not wait, or how long it took would say whether an email went out.
-							await ctx.context.runInBackgroundOrAwait(tell(session.user));
+							const language = preferredLanguage(ctx.headers?.get("accept-language"));
+							await ctx.context.runInBackgroundOrAwait(tell(session.user, language));
 							throw APIError.from("TOO_MANY_REQUESTS", TOO_MANY_TRIES);
 						}
 					}),

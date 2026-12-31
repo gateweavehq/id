@@ -283,7 +283,8 @@ export function createAuth(config: AuthConfig) {
 			passwordTries({
 				record,
 				allow: config.allowPasswordTry,
-				tell: (person) => tellOfSpentTries(person, mailer, config.allowSpentTriesEmail),
+				tell: (person, language) =>
+					tellOfSpentTries(person, mailer, config.allowSpentTriesEmail, language),
 			}),
 			...(config.checkBreachedPasswords ? [breachedPasswords()] : []),
 			firstPassword(),

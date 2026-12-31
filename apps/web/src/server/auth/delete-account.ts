@@ -13,6 +13,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { accountDeletedEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { type RecordEvent, whereFrom } from "./audit";
 import { ownsDeployment } from "./deployment";
 import { ownPasswordField, requireOwnPassword } from "./own-password";
@@ -137,8 +138,9 @@ export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig)
 					}
 					if (mailer) {
 						// The account has gone by now, so a failed email must not say otherwise.
+						const language = preferredLanguage(ctx.headers?.get("accept-language"));
 						const told = mailer
-							.send({ to: user.email, ...accountDeletedEmail({ email: user.email }) })
+							.send({ to: user.email, ...accountDeletedEmail({ email: user.email, language }) })
 							.catch((error: unknown) => {
 								const kind = error instanceof Error ? error.name : "unknown";
 								console.warn(`could not send the email about a deleted account: ${kind}`);
