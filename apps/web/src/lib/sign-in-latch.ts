@@ -109,7 +109,7 @@ export function createSignInLatch(page: ShownPage = thisPage): SignInLatch {
 			const giveBack = async (cameToNothing: () => Promise<boolean>) => {
 				if (!mine()) return;
 				if (!page.visible()) {
-					timers.push(setTimeout(() => giveBack(cameToNothing), 1_000));
+					timers.push(setTimeout(() => void giveBack(cameToNothing), 1_000));
 					return;
 				}
 				// A page that started going while this was asking is somebody else's to stop by now.
@@ -142,7 +142,7 @@ export function createSignInLatch(page: ShownPage = thisPage): SignInLatch {
 						}, STILL_HERE_AFTER),
 					);
 					if (cameToNothing) {
-						timers.push(setTimeout(() => giveBack(cameToNothing), GIVE_BACK_AFTER));
+						timers.push(setTimeout(() => void giveBack(cameToNothing), GIVE_BACK_AFTER));
 					}
 				},
 			};

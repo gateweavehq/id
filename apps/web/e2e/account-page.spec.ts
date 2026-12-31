@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 import * as oauth from "oauth4webapi";
 import { totp } from "../test/totp";
 import { expect, type Page, test } from "./base";
-import { APP } from "./fixtures";
-import { clientAddressFor, watch } from "./helpers";
+import { APP, PERSON } from "./fixtures";
+import { clientAddressFor, signIn, watch } from "./helpers";
 import { address, clientAddress, PASSWORD, signUp, signUpWithNoPassword } from "./people";
 import { E2E_PORT } from "./ports";
 
@@ -309,4 +309,28 @@ test("recovery codes can be downloaded, and a refused copy says so", async ({ pa
 			.split("\n"),
 	).toEqual(codes);
 	expect(problems).toEqual([]);
+});
+
+test("says so when signing out cannot be sent", async ({ page }) => {
+	await signIn(page, PERSON.email, PERSON.password);
+	await page.goto("/account", { waitUntil: "networkidle" });
+	const signOut = page.getByRole("button", { name: "Sign out", exact: true });
+	await page.route("**/api/auth/sign-out", (route) => route.abort(), { times: 1 });
+	await signOut.click();
+	await expect(page.getByRole("alert")).toHaveText(
+		"The request could not be sent. Check your connection and try again.",
+	);
+	await expect(signOut).toBeEnabled();
+
+	// An answer that is an error leaves the session open too.
+	await page.reload({ waitUntil: "networkidle" });
+	await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500, body: "" }), {
+		times: 1,
+	});
+	await signOut.click();
+	await expect(page.getByRole("alert")).toBeVisible();
+	await expect(page).toHaveURL(/\/account/);
+
+	await signOut.click();
+	await expect(page).toHaveURL(/\/login/);
 });

@@ -157,7 +157,7 @@ export function useLoaded<Data>(read: () => Promise<Answer<Data>>, notLoaded: st
 	}, [read, notLoaded]);
 
 	useEffect(() => {
-		reload();
+		void reload();
 	}, [reload]);
 
 	return { data, failure, loading, reload };

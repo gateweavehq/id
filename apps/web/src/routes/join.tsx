@@ -46,6 +46,7 @@ function Join() {
 	const say = useSay();
 	const router = useRouter();
 	const [invitation, setInvitation] = useState<Invitation>({ status: "reading" });
+	const [signOutFailed, setSignOutFailed] = useState(false);
 	useDocumentTitle(sayText(say, "Make your account"));
 
 	useEffect(() => {
@@ -54,7 +55,7 @@ function Join() {
 			setInvitation({ status: "gone" });
 			return;
 		}
-		requestOrNull(
+		void requestOrNull(
 			authClient.$fetch<{ email: string }>("/deployment/invitations/read", {
 				method: "POST",
 				body: { token },
@@ -88,12 +89,23 @@ function Join() {
 				<Button
 					className="w-full"
 					onClick={async () => {
-						await authClient.signOut();
+						setSignOutFailed(false);
+						const result = await requestOrNull(authClient.signOut());
+						// Refused or not answered, the session is still open: say so and stay.
+						if (!result || result.error) {
+							setSignOutFailed(true);
+							return;
+						}
 						await router.invalidate();
 					}}
 				>
 					{say("Sign out")}
 				</Button>
+				{signOutFailed && (
+					<p role="alert" className="text-sm text-destructive">
+						{say(REQUEST_NOT_SENT)}
+					</p>
+				)}
 			</AuthPage>
 		);
 	}

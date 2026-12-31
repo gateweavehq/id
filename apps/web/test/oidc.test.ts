@@ -684,7 +684,7 @@ describe("the audit log", () => {
 
 		await refresh(app, tokens.refresh_token);
 		// Something later, by the same path.
-		setEmailVerified(person, false);
+		await setEmailVerified(person, false);
 		await authorize(app, person);
 		await id.auditEventRecorded(person.userId, { type: "refused", app: app.appId });
 		const events = await id.auditEvents(person.userId);

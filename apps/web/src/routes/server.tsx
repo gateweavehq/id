@@ -75,7 +75,7 @@ function ServerPage() {
 	}, []);
 
 	useEffect(() => {
-		load();
+		void load();
 	}, [load]);
 
 	return (
