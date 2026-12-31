@@ -7,6 +7,24 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.21.0] - 2026-12-31
+
+### Added
+
+- **You can change the email address of your account.** Your account keeps the old address until you enter the
+  code we send to the new one. You need a sign-in from the last day. If you have a password you enter it, and if you
+  also have a passkey or an authenticator you confirm with that as well. The old address is told. Your other sessions end, and apps you use keep knowing you as the
+  same person. ([#264](https://github.com/gateweavehq/id/pull/264))
+
+### If you run your own
+
+- The change is offered only where your server sends email and has `BETTER_AUTH_URL`.
+- `ws` is 8.23.4 and `js-yaml` 4.3.3, which close published advisories.
+  ([#263](https://github.com/gateweavehq/id/pull/263))
+- There is no migration, and no new variable, secret or binding, so you can go back to 0.20.5 and
+  keep every account and address. There, a change still waiting for its code cannot be finished, and the
+  activity list shows changes of address by their internal name.
+
 ## [0.20.5] - 2026-12-30
 
 ### Added
