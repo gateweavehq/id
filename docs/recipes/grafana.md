@@ -1,6 +1,13 @@
-# Sign in to Grafana with Gateweave ID
+# Sign in to Grafana with OpenID Connect, tested values
 
-Grafana works with ID's default settings, and can set each person's role from their groups.
+Grafana signs in with any OpenID Connect provider through its generic_oauth integration. This page gives
+the working settings — tested against a live OIDC server with Grafana 13.3.0 in Docker on 2026-11-06 —
+including the two that the reference pages bury: `use_pkce`, which defaults to false, and `auth_style`,
+which decides how the client secret is sent.
+
+The same block maps roles from the provider's groups, so an admin group in your workspace becomes Grafana
+Admin without a second user list. The values use Gateweave ID; the addresses of any OIDC provider drop
+into the same places.
 
 **How far this has been checked.** On 2026-11-06 a script ran this against ID's staging server, with Grafana
 13.3.0 in Docker on `localhost`, in Chromium. [What has not been tried](#what-has-not-been-tried) has the rest.

@@ -1,8 +1,13 @@
-# Put Cloudflare Access in front of an internal app
+# Sign in to Cloudflare Access with your own OIDC provider
 
-Cloudflare Access can keep an app behind a sign-in, and Cloudflare Tunnel can reach that app with no port
-open to the internet. Gateweave ID can be the sign-in, so only members of your workspace get as far as
-Access's rules. You run `cloudflared` next to the app, and no server of your own.
+Cloudflare Access can sign people in with any OpenID Connect provider, not just the ones its dashboard
+lists. This page connects Gateweave ID as that provider, so only members of your workspace reach the apps
+behind Access, and Cloudflare Tunnel reaches them with no port open to the internet. You run `cloudflared`
+next to the app, and no server of your own.
+
+Every value here was run against a live OIDC server and a test app on 2026-11-06: the redirect URI, the
+client settings and the PKCE requirement. One dashboard trap matters before you start — a new provider
+appears as a sign-in button on your other Access applications unless you choose their identity providers.
 
 **How far this has been checked.** On 2026-11-06 a script ran this against ID's staging server (v0.9.0), with
 `cloudflared` 2026.10.7 and a small test app, in Chromium. It made the provider, the applications and the
