@@ -42,6 +42,10 @@ interface Settings {
 	sendsEmail: boolean;
 }
 
+/** The connection broke: the server may have made the invitation all the same. */
+const INVITATION_UNCERTAIN =
+	"No answer came back, so the invitation may exist already. Check the list before you try again.";
+
 async function send(path: string, body: object) {
 	const result = await requestOrNull(
 		authClient.$fetch<Record<string, unknown>>(path, { method: "POST", body }),
@@ -185,7 +189,9 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 		const { failure, data } = await send("/deployment/invitations/create", { email });
 		setPending(false);
 		if (failure) {
-			setError(failure);
+			const lost = failure === REQUEST_NOT_SENT;
+			setError(lost ? INVITATION_UNCERTAIN : failure);
+			if (lost) await reload();
 			return;
 		}
 		if (typeof data?.link === "string") setLink(data.link);

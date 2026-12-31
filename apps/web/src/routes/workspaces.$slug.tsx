@@ -362,7 +362,8 @@ function Invitations({ details, reload }: SectionProps) {
 				<p className="text-sm text-muted-foreground">
 					Sign-up is closed on this server, and the person who runs it is not an admin of this
 					workspace, so it cannot invite anyone for now.
-					{details.invitations.length > 0 && " Open invitations no longer let new people in."}
+					{details.invitations.length > 0 &&
+						" Its open invitations no longer allow a new account. People who have one can still join."}
 				</p>
 			)}
 			<form

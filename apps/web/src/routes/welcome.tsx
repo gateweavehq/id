@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
@@ -96,6 +96,8 @@ function PasswordForm() {
 	const router = useRouter();
 	const [error, setError] = useState<ReactNode>(null);
 	const [pending, setPending] = useState(false);
+	/** The password is chosen, and only going on to the app is left: it cannot be chosen twice. */
+	const chosen = useRef(false);
 	useDocumentTitle("Choose a password");
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -108,18 +110,21 @@ function PasswordForm() {
 		}
 		setPending(true);
 		setError(null);
-		const result = await requestOrNull(
-			authClient.$fetch("/account/first-password", { method: "POST", body: { newPassword } }),
-		);
-		if (!result) {
-			setPending(false);
-			setError(REQUEST_NOT_SENT);
-			return;
-		}
-		if (result.error) {
-			setPending(false);
-			setError(failureMessage(result.error, search));
-			return;
+		if (!chosen.current) {
+			const result = await requestOrNull(
+				authClient.$fetch("/account/first-password", { method: "POST", body: { newPassword } }),
+			);
+			if (!result) {
+				setPending(false);
+				setError(REQUEST_NOT_SENT);
+				return;
+			}
+			if (result.error) {
+				setPending(false);
+				setError(failureMessage(result.error, search));
+				return;
+			}
+			chosen.current = true;
 		}
 		if (inFlow(search)) {
 			const failure = await carryOn(search);

@@ -100,6 +100,11 @@ test("a lost connection is said on the way on to an app", async ({ page }) => {
 	await page.getByLabel("Repeat it").fill("a-long-password-for-tests");
 	await page.getByRole("button", { name: "Continue" }).click();
 	await expect(page.getByRole("alert")).toHaveText(NOT_SENT);
+	// Trying again only goes on: the password is not sent a second time.
+	await lose(page, "account/first-password");
+	const again = page.waitForRequest("**/api/auth/oauth2/continue");
+	await page.getByRole("button", { name: "Continue" }).click();
+	await again;
 	// With nothing left to do there, it carries on by itself.
 	await page.reload();
 	await expect(page.getByRole("heading", { name: "Signing you in" })).toBeVisible();
@@ -123,7 +128,7 @@ test("the owner is told what did not happen on the server page", async ({ page }
 	await lose(page, "deployment/invitations/create");
 	await page.getByLabel("Their email").fill(address("lost"));
 	await invite.click();
-	await expect(page.getByRole("alert")).toHaveText(NOT_SENT);
+	await expect(page.getByRole("alert")).toContainText("the invitation may exist already");
 	await expect(invite).toBeEnabled();
 
 	await lose(page, "deployment/get");
@@ -131,7 +136,7 @@ test("the owner is told what did not happen on the server page", async ({ page }
 	await expect(page.getByRole("alert")).toHaveText(NOT_SENT);
 });
 
-test("an admin is told that open invitations no longer let new people in", async ({ page }) => {
+test("an admin is told what open invitations can still do", async ({ page }) => {
 	await signUp(page, "Closed Out", address("closed-out"));
 	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
 	const slug = await makeWorkspace(page, "Shut Door");
@@ -146,5 +151,9 @@ test("an admin is told that open invitations no longer let new people in", async
 		});
 	});
 	await page.goto(`/workspaces/${slug}`);
-	await expect(page.getByText("Open invitations no longer let new people in.")).toBeVisible();
+	await expect(
+		page.getByText(
+			"Its open invitations no longer allow a new account. People who have one can still join.",
+		),
+	).toBeVisible();
 });
