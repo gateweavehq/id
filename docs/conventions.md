@@ -31,7 +31,9 @@ Auth, rate limiting, email, the Worker test harness and the UI primitives were c
 [gateweavehq/agents](https://github.com/gateweavehq/agents) at `9644177` (v0.11.0), which took them
 from Track, and are owned here now, the way shadcn/ui components are. When you fix a bug in one of
 them, check whether the others have the same bug, especially in auth and rate limiting.
-Files listed in `shared-parts.json` are copies: change them at their source.
+Files listed in `shared-parts.json` are copies: change them at their source, then run
+`node scripts/shared-parts.mjs --update` here. It leaves a copy with a reason under `differs` alone:
+carry the change into that one by hand.
 
 ## Code style
 

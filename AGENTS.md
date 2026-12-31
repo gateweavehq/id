@@ -76,8 +76,10 @@ Cloud's secrets, settings or legal texts. Do not do these unless a maintainer as
 - Bindings are not inherited between Wrangler environments: add one at the top level and in both
   `staging` and `cloud` of `wrangler.jsonc`.
 - Some files are copies from another product and `check` fails when one changes here
-  (`shared-parts.json`, `scripts/shared-parts.mjs`).
-- A dependency version must be 3 days old, and a frozen install does not check that.
+  (`shared-parts.json`, `scripts/shared-parts.mjs`). A copy with a reason under `differs` is not
+  compared any more: read such a change yourself.
+- A dependency version must be 3 days old, and a frozen install does not check that. Only the fix
+  for a known security hole goes sooner ([docs/conventions.md](docs/conventions.md#code-style)).
 - `patches/` changes `@better-auth/oauth-provider`: an upgrade has to look at each change again.
 - Ports are 47xx, and ID's start at 4730. Never use another product's block or one in the 3000s.
 
