@@ -10,6 +10,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { passwordResetEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { allowedAppsPlugin } from "./allowed-apps";
 import { auditDatabaseHooks, auditLog, auditRecorder, whereFrom } from "./audit";
 import { breachedPasswords } from "./breached-passwords";
@@ -193,10 +194,13 @@ export function createAuth(config: AuthConfig) {
 				});
 			},
 			...(mailer && {
-				sendResetPassword: async ({ user, url }) => {
+				sendResetPassword: async ({ user, url }, request) => {
 					await mailer.send({
 						to: user.email,
-						...passwordResetEmail({ url: passwordResetLink(url) }),
+						...passwordResetEmail({
+							url: passwordResetLink(url),
+							language: preferredLanguage(request?.headers.get("accept-language")),
+						}),
 						wayIn: true,
 					});
 				},

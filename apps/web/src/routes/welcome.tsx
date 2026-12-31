@@ -4,9 +4,11 @@ import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
+import { Translated } from "#/components/translated";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import {
 	asksForNewAccount,
 	flowSearch,
@@ -17,6 +19,7 @@ import {
 } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession, signInMethods } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -49,6 +52,7 @@ export const Route = createFileRoute("/welcome")({
 		if (settled && !flow) throw redirect({ href: next });
 		return { session, next, settled };
 	},
+	loader: () => getLoginCopy(),
 	component: WelcomePage,
 });
 
@@ -68,7 +72,8 @@ async function carryOn(search: Search): Promise<ReactNode> {
 function CarryingOn() {
 	const search = Route.useSearch();
 	const [error, setError] = useState<ReactNode>(null);
-	useDocumentTitle("Signing you in");
+	const say = useSay();
+	useDocumentTitle(sayText(say, "Signing you in"));
 
 	useEffect(() => {
 		carryOn(search).then(setError);
@@ -78,7 +83,7 @@ function CarryingOn() {
 		<AuthPage title="Signing you in">
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 		</AuthPage>
@@ -87,7 +92,11 @@ function CarryingOn() {
 
 function WelcomePage() {
 	const { settled } = Route.useRouteContext();
-	return settled ? <CarryingOn /> : <PasswordForm />;
+	return (
+		<Translated copy={Route.useLoaderData()}>
+			{settled ? <CarryingOn /> : <PasswordForm />}
+		</Translated>
+	);
 }
 
 function PasswordForm() {
@@ -98,7 +107,8 @@ function PasswordForm() {
 	const [pending, setPending] = useState(false);
 	/** The password is chosen, and only going on to the app is left: it cannot be chosen twice. */
 	const chosen = useRef(false);
-	useDocumentTitle("Choose a password");
+	const say = useSay();
+	useDocumentTitle(sayText(say, "Choose a password"));
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -140,12 +150,9 @@ function PasswordForm() {
 	return (
 		<AuthPage
 			title="Choose a password"
-			description={
-				<>
-					You will use it to sign in as{" "}
-					<span className="text-foreground">{session.user.email}</span>.
-				</>
-			}
+			description={sayWith(say, "You will use it to sign in as {email}.", {
+				email: <span className="text-foreground">{session.user.email}</span>,
+			})}
 		>
 			<form onSubmit={onSubmit} className="space-y-4">
 				{/* Tells a password manager which account this password belongs to. */}
@@ -158,7 +165,7 @@ function PasswordForm() {
 					hidden
 				/>
 				<div className="space-y-2">
-					<Label htmlFor="password">Password</Label>
+					<Label htmlFor="password">{say("Password")}</Label>
 					<Input
 						id="password"
 						name="password"
@@ -170,7 +177,7 @@ function PasswordForm() {
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="confirm">Repeat it</Label>
+					<Label htmlFor="confirm">{say("Repeat it")}</Label>
 					<Input
 						id="confirm"
 						name="confirm"
@@ -182,11 +189,11 @@ function PasswordForm() {
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{say(error)}
 					</p>
 				)}
 				<LiveButton type="submit" className="w-full" disabled={pending}>
-					Continue
+					{say("Continue")}
 				</LiveButton>
 			</form>
 		</AuthPage>

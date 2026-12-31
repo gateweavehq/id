@@ -37,6 +37,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { workspaceInvitationEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { type RecordEvent, whereFrom } from "./audit";
 import {
 	mayChangeRoleOf,
@@ -528,6 +529,8 @@ export function workspacePlugins(config: WorkspacesConfig) {
 							email,
 							days: INVITATION_LIFETIME_DAYS,
 							twoFactorSetupUrl,
+							// The inviter's page: nothing says which language the invited person reads.
+							language: preferredLanguage(request?.headers.get("accept-language")),
 						}),
 					});
 				},

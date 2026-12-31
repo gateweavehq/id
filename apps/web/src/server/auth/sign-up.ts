@@ -12,6 +12,7 @@ import { email as emailSchema, object, string } from "#/lib/schema";
 import type { Database } from "../db";
 import type { Mailer } from "../email/mailer";
 import { accountExistsEmail, signUpCodeEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { mayMakeAccount } from "./deployment";
 
 // Sign-up proves the address before an account exists, and the password comes after that. See
@@ -76,6 +77,7 @@ export function signUpCodes(mailer: Mailer) {
 			async sendVerificationOTP({ email, otp, type }, ctx) {
 				// The hook below turns away every other type, so this only guards against a gap there.
 				if (type !== "sign-in" || !ctx) return;
+				const language = preferredLanguage(ctx.headers?.get("accept-language"));
 				const existing = await ctx.context.internalAdapter.findUserByEmail(email);
 				if (existing) {
 					const { origin } = new URL(ctx.context.baseURL);
@@ -85,13 +87,14 @@ export function signUpCodes(mailer: Mailer) {
 						...accountExistsEmail({
 							signInUrl: `${origin}/login?${query}`,
 							resetUrl: `${origin}/forgot-password?${query}`,
+							language,
 						}),
 					});
 					return;
 				}
 				await mailer.send({
 					to: email,
-					...signUpCodeEmail({ code: otp, minutes: CODE_LIFETIME_SECONDS / 60, email }),
+					...signUpCodeEmail({ code: otp, minutes: CODE_LIFETIME_SECONDS / 60, email, language }),
 					wayIn: true,
 				});
 			},

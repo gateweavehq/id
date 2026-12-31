@@ -2,10 +2,13 @@ import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-rout
 import { useEffect, useState } from "react";
 import { AuthPage } from "#/components/auth-page";
 import { NewAccountForm } from "#/components/new-account-form";
+import { Translated } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -17,7 +20,10 @@ export const Route = createFileRoute("/join")({
 	beforeLoad: ({ search }) => {
 		if (carriesASignature(search)) throw redirect({ to: "/join" });
 	},
-	loader: () => getSession(),
+	loader: async () => {
+		const [session, copy] = await Promise.all([getSession(), getLoginCopy()]);
+		return { session, copy };
+	},
 	component: JoinPage,
 });
 
@@ -28,10 +34,19 @@ type Invitation =
 	| { status: "ready"; token: string; email: string };
 
 function JoinPage() {
-	const session = Route.useLoaderData();
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<Join />
+		</Translated>
+	);
+}
+
+function Join() {
+	const { session } = Route.useLoaderData();
+	const say = useSay();
 	const router = useRouter();
 	const [invitation, setInvitation] = useState<Invitation>({ status: "reading" });
-	useDocumentTitle("Make your account");
+	useDocumentTitle(sayText(say, "Make your account"));
 
 	useEffect(() => {
 		const token = window.location.hash.slice(1);
@@ -62,12 +77,13 @@ function JoinPage() {
 		return (
 			<AuthPage
 				title="You are signed in"
-				description={
-					<>
-						You are signed in as <span className="text-foreground">{session.user.email}</span>. Sign
-						out to use this invitation.
-					</>
-				}
+				description={sayWith(
+					say,
+					"You are signed in as {email}. Sign out to use this invitation.",
+					{
+						email: <span className="text-foreground">{session.user.email}</span>,
+					},
+				)}
 			>
 				<Button
 					className="w-full"
@@ -76,7 +92,7 @@ function JoinPage() {
 						await router.invalidate();
 					}}
 				>
-					Sign out
+					{say("Sign out")}
 				</Button>
 			</AuthPage>
 		);
@@ -85,7 +101,7 @@ function JoinPage() {
 	if (invitation.status === "reading") {
 		return (
 			<AuthPage title="Make your account">
-				<p className="text-sm text-muted-foreground">Reading your invitation…</p>
+				<p className="text-sm text-muted-foreground">{say("Reading your invitation…")}</p>
 			</AuthPage>
 		);
 	}
@@ -94,7 +110,7 @@ function JoinPage() {
 		return (
 			<AuthPage title="Make your account">
 				<p role="alert" className="text-sm text-destructive">
-					{invitation.message}
+					{say(invitation.message)}
 				</p>
 			</AuthPage>
 		);
@@ -107,12 +123,12 @@ function JoinPage() {
 				description="It may have expired or been used. Ask whoever runs this server for another."
 			>
 				<p className="text-center text-sm text-muted-foreground">
-					Already have an account?{" "}
+					{say("Already have an account?")}{" "}
 					<Link
 						to="/login"
 						className="font-medium text-foreground underline-offset-4 hover:underline"
 					>
-						Sign in
+						{say("Sign in")}
 					</Link>
 				</p>
 			</AuthPage>
@@ -124,12 +140,11 @@ function JoinPage() {
 		<AuthPage
 			agreeing
 			title="Make your account"
-			description={
-				<>
-					For <span className="text-foreground">{email}</span>. You will sign in with this address
-					and the password you choose.
-				</>
-			}
+			description={sayWith(
+				say,
+				"For {email}. You will sign in with this address and the password you choose.",
+				{ email: <span className="text-foreground">{email}</span> },
+			)}
 		>
 			<NewAccountForm
 				action="Make my account"

@@ -2,10 +2,13 @@ import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-rout
 import { useEffect, useState } from "react";
 import { AuthPage } from "#/components/auth-page";
 import { LiveButton } from "#/components/live-button";
+import { Translated } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import { type InvitationForYou, roleName, workspaceFailure } from "#/lib/workspace";
@@ -23,10 +26,20 @@ export const Route = createFileRoute("/invitations/$id")({
 		}
 		return { email: session.user.email };
 	},
+	loader: () => getLoginCopy(),
 	component: InvitationPage,
 });
 
 function InvitationPage() {
+	return (
+		<Translated copy={Route.useLoaderData()}>
+			<Invitation />
+		</Translated>
+	);
+}
+
+function Invitation() {
+	const say = useSay();
 	const { id } = Route.useParams();
 	const { email } = Route.useRouteContext();
 	const router = useRouter();
@@ -34,7 +47,7 @@ function InvitationPage() {
 	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	useDocumentTitle("Invitation");
+	useDocumentTitle(sayText(say, "Invitation"));
 
 	useEffect(() => {
 		authClient
@@ -73,16 +86,14 @@ function InvitationPage() {
 		return (
 			<AuthPage
 				title="That invitation is not here"
-				description={
-					<>
-						It may have expired or been withdrawn, or you have already answered it, or it may be for
-						another address. You are signed in as{" "}
-						<span className="break-all text-foreground">{email}</span>.
-					</>
-				}
+				description={sayWith(
+					say,
+					"It may have expired or been withdrawn, or you have already answered it, or it may be for another address. You are signed in as {email}.",
+					{ email: <span className="break-all text-foreground">{email}</span> },
+				)}
 			>
 				<Button asChild variant="outline" className="w-full">
-					<Link to="/workspaces">Your workspaces</Link>
+					<Link to="/workspaces">{say("Your workspaces")}</Link>
 				</Button>
 			</AuthPage>
 		);
@@ -93,10 +104,10 @@ function InvitationPage() {
 			<AuthPage title="Invitation">
 				{state === "failed" ? (
 					<p role="alert" className="text-sm text-destructive">
-						This invitation could not be loaded.
+						{say("This invitation could not be loaded.")}
 					</p>
 				) : (
-					<p className="text-sm text-muted-foreground">Loading…</p>
+					<p className="text-sm text-muted-foreground">{say("Loading…")}</p>
 				)}
 			</AuthPage>
 		);
@@ -105,35 +116,35 @@ function InvitationPage() {
 	return (
 		<AuthPage
 			title="You have been invited"
-			description={
-				<>
-					{invitation.inviter ? (
-						<span className="break-all text-foreground">{invitation.inviter}</span>
-					) : (
-						"Someone"
-					)}{" "}
-					invited you to a workspace, as {roleName(invitation.role).toLowerCase()}.
-				</>
-			}
+			description={sayWith(
+				say,
+				invitation.inviter
+					? "{inviter} invited you to a workspace, as {role}."
+					: "Someone invited you to a workspace, as {role}.",
+				{
+					inviter: <span className="break-all text-foreground">{invitation.inviter}</span>,
+					role: say(roleName(invitation.role).toLowerCase()),
+				},
+			)}
 		>
 			<p className="rounded-lg border p-4 text-sm font-medium break-words">
 				{invitation.workspace}
 			</p>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
 				<LiveButton disabled={pending} onClick={() => answer("/organization/accept-invitation")}>
-					Join workspace
+					{say("Join workspace")}
 				</LiveButton>
 				<LiveButton
 					variant="ghost"
 					disabled={pending}
 					onClick={() => answer("/organization/reject-invitation")}
 				>
-					Decline
+					{say("Decline")}
 				</LiveButton>
 			</div>
 		</AuthPage>
