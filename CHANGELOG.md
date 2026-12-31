@@ -7,6 +7,27 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.22.0] - 2026-12-31
+
+Mails and sign-in pages now speak Turkish to people whose browser does.
+
+### Added
+
+- **Turkish mails.** Sign-up codes, password resets, invitations, and mails about a changed password or address, too
+  many password tries and a deleted account come in Turkish when the request was made in Turkish. Without a known
+  language they stay English. ([#270](https://github.com/gateweavehq/id/pull/270),
+  [#271](https://github.com/gateweavehq/id/pull/271))
+- **Turkish pages.** Choosing a password, joining, invitations and both two-factor pages follow the browser's
+  language.
+
+### Known limits
+
+- The account page, the workspace pages and the legal footer are still in English.
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.21.1] - 2026-12-31
 
 Messages on the sign-in, invitation and security pages now say what is true at that moment.
