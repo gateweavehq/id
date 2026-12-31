@@ -31,7 +31,8 @@ export function comparableName(name: string): string {
 export const keptName = pipe(
 	string(),
 	minLength(1, "Enter a name."),
-	maxLength(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`),
+	// Written out, as the page looks its translation up by these words. A test holds them to the limit.
+	maxLength(NAME_LIMIT, "Enter a name of at most 60 characters."),
 	check((name: string) => name === name.trim(), "A name cannot start or end with a space."),
 	check((name: string) => !name.includes("://"), "A name cannot hold a link."),
 	check((name: string) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters."),
@@ -63,7 +64,8 @@ export const appName = workspaceName;
 export const groupName = pipe(
 	string(),
 	minLength(1, "Enter a name."),
-	maxLength(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`),
+	// Written out, as the page looks its translation up by these words. A test holds them to the limit.
+	maxLength(NAME_LIMIT, "Enter a name of at most 60 characters."),
 	check((name: string) => name === name.trim(), "A name cannot start or end with a space."),
 	check((name: string) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters."),
 	check((name: string) => comparableName(name) !== "", "A name needs a letter or a digit."),
@@ -76,7 +78,8 @@ export const workspaceSlug = pipe(
 		"An address can hold lowercase letters, digits and single hyphens.",
 	),
 	minLength(2, "Enter an address of at least 2 characters."),
-	maxLength(SLUG_LIMIT, `Enter an address of at most ${SLUG_LIMIT} characters.`),
+	// Written out, as the page looks its translation up by these words. A test holds them to the limit.
+	maxLength(SLUG_LIMIT, "Enter an address of at most 40 characters."),
 );
 
 /** The address a name would have, for someone who has not chosen one. */
@@ -293,6 +296,31 @@ const FAILURES: Record<string, string> = {
 		"Sign in with a passkey, or with your password and a code from your authenticator, then try this again. As you are signed in now, this workspace's apps would turn you away too.",
 	SESSION_NOT_FRESH: "You signed in a while ago. Sign out and sign in again, then try this again.",
 };
+
+/** Answers of the server that carry a value, by their English, and the words a page looks up for them. */
+const ANSWERS_WITH_A_VALUE: [RegExp, string][] = [
+	[/^(?<uri>.+) is not a URL$/s, "{uri} is not a URL"],
+	[/^(?<uri>.+) has a fragment$/s, "{uri} has a fragment"],
+	[/^(?<uri>.+) holds a name or a password$/s, "{uri} holds a name or a password"],
+	[/^(?<uri>.+) must use https$/s, "{uri} must use https"],
+	[/^(?<uri>.+) has a host that ends in a dot$/s, "{uri} has a host that ends in a dot"],
+	[
+		/^Used by (?<apps>.+)\. Change who can use it first\.$/s,
+		"Used by {apps}. Change who can use it first.",
+	],
+];
+
+/**
+ * What went wrong, in the page's language. The server and its library answer in English; an answer
+ * with a value in it is found by its shape, and any other is looked up as it is, or shown as it came.
+ */
+export function sayFailure(failure: string, t: Phrase = inEnglish): string {
+	for (const [shape, words] of ANSWERS_WITH_A_VALUE) {
+		const values = shape.exec(failure)?.groups;
+		if (values) return t(words, values);
+	}
+	return t(failure);
+}
 
 /** What to tell someone whose request failed. The plugin's own words speak of organizations. */
 export function workspaceFailure(error: { code?: string | undefined; message?: string }): string {

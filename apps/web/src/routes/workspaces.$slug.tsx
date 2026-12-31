@@ -4,6 +4,7 @@ import * as v from "valibot";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { Notice } from "#/components/notice";
+import { Translated, useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -11,13 +12,16 @@ import { WorkspaceApps } from "#/components/workspace-apps";
 import { WorkspaceGroups } from "#/components/workspace-groups";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { sayWith, usePhrase, useSay } from "#/lib/say";
 import { getAuthOptions, getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import {
 	can,
 	INVITED_ROLES,
 	roleName,
+	sayFailure,
 	WORKSPACE_ROLES,
 	type WorkspaceDetails,
 	type WorkspaceMember,
@@ -33,7 +37,10 @@ export const Route = createFileRoute("/workspaces/$slug")({
 			throw redirect({ to: "/login", search: { redirect: `/workspaces/${params.slug}` } });
 		}
 	},
-	loader: () => getAuthOptions(),
+	loader: async () => {
+		const [options, copy] = await Promise.all([getAuthOptions(), getLoginCopy()]);
+		return { ...options, copy };
+	},
 	component: WorkspacePage,
 });
 
@@ -51,11 +58,23 @@ async function send(path: string, body: object): Promise<string | null> {
 }
 
 function WorkspacePage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<Workspace />
+		</Translated>
+	);
+}
+
+function Workspace() {
+	const t = usePhrase();
+	const locale = useLocale();
+	// English is how the document is already marked.
+	const lang = locale === "en" ? undefined : locale;
 	const { slug } = Route.useParams();
 	const [details, setDetails] = useState<WorkspaceDetails | null>(null);
 	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
 	const legal = useLegalLinks();
-	useDocumentTitle(details?.workspace.name ?? "Workspace");
+	useDocumentTitle(details?.workspace.name ?? t("Workspace"));
 
 	const load = useCallback(async () => {
 		const result = await authClient.$fetch<WorkspaceDetails>(
@@ -75,41 +94,41 @@ function WorkspacePage() {
 
 	if (state === "missing") {
 		return (
-			<main>
+			<main lang={lang}>
 				<Notice
-					title="That workspace is not here"
+					title={t("That workspace is not here")}
 					action={
 						<Button asChild variant="outline">
-							<Link to="/workspaces">Your workspaces</Link>
+							<Link to="/workspaces">{t("Your workspaces")}</Link>
 						</Button>
 					}
 				>
-					It does not exist, or you are not a member of it.
+					{t("It does not exist, or you are not a member of it.")}
 				</Notice>
 			</main>
 		);
 	}
 
 	return (
-		<main className="mx-auto max-w-lg space-y-10 p-6 pt-24">
+		<main lang={lang} className="mx-auto max-w-lg space-y-10 p-6 pt-24">
 			<header className="space-y-1">
 				<Link
 					to="/workspaces"
 					className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 				>
-					Workspaces
+					{t("Workspaces")}
 				</Link>
 				<h1 className="text-xl font-semibold tracking-tight break-words">
-					{details?.workspace.name ?? "Workspace"}
+					{details?.workspace.name ?? t("Workspace")}
 				</h1>
 			</header>
 
 			{state === "failed" && (
 				<p role="alert" className="text-sm text-destructive">
-					This workspace could not be loaded.
+					{t("This workspace could not be loaded.")}
 				</p>
 			)}
-			{state === "loading" && <p className="text-sm text-muted-foreground">Loading…</p>}
+			{state === "loading" && <p className="text-sm text-muted-foreground">{t("Loading…")}</p>}
 
 			{details && (
 				<>
@@ -139,6 +158,7 @@ interface SectionProps {
 }
 
 function RenameWorkspace({ details, reload }: SectionProps) {
+	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 	const [saved, setSaved] = useState(false);
 	const [pending, setPending] = useState(false);
@@ -170,11 +190,11 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 	return (
 		<section aria-labelledby="name-heading" className="space-y-4">
 			<h2 id="name-heading" className="text-sm font-semibold">
-				Name
+				{t("Name")}
 			</h2>
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
 				<div className="space-y-2">
-					<Label htmlFor="workspace-name">Workspace name</Label>
+					<Label htmlFor="workspace-name">{t("Workspace name")}</Label>
 					<Input
 						id="workspace-name"
 						name="name"
@@ -185,16 +205,16 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				{saved && (
 					<p role="status" className="text-sm text-muted-foreground">
-						Saved.
+						{t("Saved.")}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
-					Save
+					{t("Save")}
 				</LiveButton>
 			</form>
 		</section>
@@ -202,6 +222,7 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 }
 
 function Members({ details, reload }: SectionProps) {
+	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 
 	async function run(path: string, body: object) {
@@ -214,11 +235,11 @@ function Members({ details, reload }: SectionProps) {
 	return (
 		<section aria-labelledby="members-heading" className="space-y-4">
 			<h2 id="members-heading" className="text-sm font-semibold">
-				Members
+				{t("Members")}
 			</h2>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{sayFailure(error, t)}
 				</p>
 			)}
 			<ul className="divide-y rounded-lg border text-sm">
@@ -239,6 +260,7 @@ function MemberRow({
 	details: WorkspaceDetails;
 	run: (path: string, body: object) => Promise<void>;
 }) {
+	const t = usePhrase();
 	const { you } = details;
 	const [askingToRemove, setAskingToRemove] = useState(false);
 	const isYou = member.id === you.memberId;
@@ -256,14 +278,14 @@ function MemberRow({
 			<div className="min-w-0">
 				<p className="font-medium break-words">
 					{member.name}
-					{isYou && <span className="font-normal text-muted-foreground"> (you)</span>}
+					{isYou && <span className="font-normal text-muted-foreground"> {t("(you)")}</span>}
 				</p>
 				<p className="break-all text-xs text-muted-foreground">{member.email}</p>
 			</div>
 			<div className="flex shrink-0 items-center gap-2">
 				{roles.length > 1 ? (
 					<select
-						aria-label={`Role of ${member.name}`}
+						aria-label={t("Role of {name}", { name: member.name })}
 						className={SELECT}
 						value={member.role}
 						onChange={(event) =>
@@ -275,12 +297,12 @@ function MemberRow({
 					>
 						{roles.map((role) => (
 							<option key={role} value={role}>
-								{roleName(role)}
+								{t(roleName(role))}
 							</option>
 						))}
 					</select>
 				) : (
-					<span className="text-xs text-muted-foreground">{roleName(member.role)}</span>
+					<span className="text-xs text-muted-foreground">{t(roleName(member.role))}</span>
 				)}
 				{canRemove &&
 					(askingToRemove ? (
@@ -288,23 +310,23 @@ function MemberRow({
 							<Button
 								variant="destructive"
 								size="sm"
-								aria-label={`Yes, remove ${member.name}`}
+								aria-label={t("Yes, remove {name}", { name: member.name })}
 								onClick={() => run("/organization/remove-member", { memberIdOrEmail: member.id })}
 							>
-								Yes, remove
+								{t("Yes, remove")}
 							</Button>
 							<Button variant="ghost" size="sm" onClick={() => setAskingToRemove(false)}>
-								Keep
+								{t("Keep")}
 							</Button>
 						</>
 					) : (
 						<Button
 							variant="ghost"
 							size="sm"
-							aria-label={`Remove ${member.name}`}
+							aria-label={t("Remove {name}", { name: member.name })}
 							onClick={() => setAskingToRemove(true)}
 						>
-							Remove
+							{t("Remove")}
 						</Button>
 					))}
 			</div>
@@ -313,6 +335,8 @@ function MemberRow({
 }
 
 function Invitations({ details, reload }: SectionProps) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const { email: canSendEmail } = Route.useLoaderData();
 	const [error, setError] = useState<string | null>(null);
 	const [sent, setSent] = useState<string | null>(null);
@@ -338,8 +362,11 @@ function Invitations({ details, reload }: SectionProps) {
 		}
 		setSent(
 			canSendEmail
-				? `An invitation is on its way to ${email}.`
-				: `${email} is invited. Tell them yourself: this server does not send email. It waits for them under Workspaces once they have an account here, which only the person who runs this server can give them.`,
+				? t("An invitation is on its way to {email}.", { email })
+				: t(
+						"{email} is invited. Tell them yourself: this server does not send email. It waits for them under Workspaces once they have an account here, which only the person who runs this server can give them.",
+						{ email },
+					),
 		);
 		formElement.reset();
 		await reload();
@@ -356,14 +383,15 @@ function Invitations({ details, reload }: SectionProps) {
 	return (
 		<section aria-labelledby="invite-heading" className="space-y-4">
 			<h2 id="invite-heading" className="text-sm font-semibold">
-				Invite someone
+				{t("Invite someone")}
 			</h2>
 			{!details.mayInvite && (
 				<p className="text-sm text-muted-foreground">
-					Sign-up is closed on this server, and the person who runs it is not an admin of this
-					workspace, so it cannot invite anyone for now.
+					{t(
+						"Sign-up is closed on this server, and the person who runs it is not an admin of this workspace, so it cannot invite anyone for now.",
+					)}
 					{details.invitations.length > 0 &&
-						" Its open invitations no longer allow a new account. People who have one can still join."}
+						` ${t("Its open invitations no longer allow a new account. People who have one can still join.")}`}
 				</p>
 			)}
 			<form
@@ -372,22 +400,22 @@ function Invitations({ details, reload }: SectionProps) {
 				className="space-y-4 rounded-lg border p-4"
 			>
 				<div className="space-y-2">
-					<Label htmlFor="invite-email">Their email</Label>
+					<Label htmlFor="invite-email">{t("Their email")}</Label>
 					<Input id="invite-email" name="email" type="email" autoComplete="off" required />
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="invite-role">Role</Label>
+					<Label htmlFor="invite-role">{t("Role")}</Label>
 					<select id="invite-role" name="role" defaultValue="member" className={`${SELECT} w-full`}>
 						{INVITED_ROLES.map((role) => (
 							<option key={role} value={role}>
-								{roleName(role)}
+								{t(roleName(role))}
 							</option>
 						))}
 					</select>
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				{sent && (
@@ -396,12 +424,12 @@ function Invitations({ details, reload }: SectionProps) {
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
-					{canSendEmail ? "Send invitation" : "Invite"}
+					{canSendEmail ? t("Send invitation") : t("Invite")}
 				</LiveButton>
 			</form>
 
 			{details.invitations.length > 0 && (
-				<ul aria-label="Open invitations" className="divide-y rounded-lg border text-sm">
+				<ul aria-label={t("Open invitations")} className="divide-y rounded-lg border text-sm">
 					{details.invitations.map((invitation) => (
 						<li
 							key={invitation.id}
@@ -410,17 +438,20 @@ function Invitations({ details, reload }: SectionProps) {
 							<div className="min-w-0">
 								<p className="font-medium break-all">{invitation.email}</p>
 								<p className="text-xs text-muted-foreground">
-									{roleName(invitation.role)}, until {formatDay(invitation.expiresAt)}
+									{t("{role}, until {day}", {
+										role: t(roleName(invitation.role)),
+										day: formatDay(invitation.expiresAt, locale),
+									})}
 								</p>
 							</div>
 							<Button
 								variant="ghost"
 								size="sm"
 								className="shrink-0"
-								aria-label={`Withdraw the invitation to ${invitation.email}`}
+								aria-label={t("Withdraw the invitation to {email}", { email: invitation.email })}
 								onClick={() => withdraw(invitation.id)}
 							>
-								Withdraw
+								{t("Withdraw")}
 							</Button>
 						</li>
 					))}
@@ -436,6 +467,8 @@ function Invitations({ details, reload }: SectionProps) {
  * finds out by being turned away from their own apps.
  */
 function RequireTwoFactor({ details, reload }: SectionProps) {
+	const t = usePhrase();
+	const say = useSay();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const { requireTwoFactor: required } = details.workspace;
@@ -459,47 +492,61 @@ function RequireTwoFactor({ details, reload }: SectionProps) {
 	return (
 		<section aria-labelledby="two-factor-heading" className="space-y-4">
 			<h2 id="two-factor-heading" className="text-sm font-semibold">
-				Two-factor sign-in
+				{t("Two-factor sign-in")}
 			</h2>
 			<div className="space-y-4 rounded-lg border p-4">
 				<p role="status" className="text-sm font-medium">
 					{required
-						? "Required: this workspace's apps only admit people who signed in with a second factor."
-						: "Not required: any way of signing in gets a member into this workspace's apps."}
+						? t(
+								"Required: this workspace's apps only admit people who signed in with a second factor.",
+							)
+						: t("Not required: any way of signing in gets a member into this workspace's apps.")}
 				</p>
 				<div className="space-y-2 text-sm text-muted-foreground">
 					<p>
-						A passkey counts, and so does a password followed by a code from an authenticator app or
-						a recovery code. Signing in with GitHub does not count by itself, because this server
-						cannot see whether GitHub asked for a second factor.
+						{t(
+							"A passkey counts, and so does a password followed by a code from an authenticator app or a recovery code. Signing in with GitHub does not count by itself, because this server cannot see whether GitHub asked for a second factor.",
+						)}
 					</p>
 					<p>
 						{required
-							? "Turning it off lets a password alone back in."
-							: "Once it is on, members signed in any other way are asked to sign in again before they reach an app, and an app stays signed in only for as long as the sign-in behind it lasts here."}
+							? t("Turning it off lets a password alone back in.")
+							: t(
+									"Once it is on, members signed in any other way are asked to sign in again before they reach an app, and an app stays signed in only for as long as the sign-in behind it lasts here.",
+								)}
 					</p>
 					{!twoFactors && (
 						<p>
-							You are signed in without a second factor yourself, so you cannot change this now:{" "}
+							{t(
+								"You are signed in without a second factor yourself, so you cannot change this now:",
+							)}{" "}
 							{required
-								? "whoever holds a session like this one must not be able to turn it off."
-								: "these apps would turn you away too."}{" "}
-							Sign in with a passkey, or with your password and a code, and come back. You can set
-							either up on{" "}
-							<Link to="/account" className="underline underline-offset-4 hover:text-foreground">
-								your account page
-							</Link>
-							.
+								? t("whoever holds a session like this one must not be able to turn it off.")
+								: t("these apps would turn you away too.")}{" "}
+							{sayWith(
+								say,
+								"Sign in with a passkey, or with your password and a code, and come back. You can set either up on {link}.",
+								{
+									link: (
+										<Link
+											to="/account"
+											className="underline underline-offset-4 hover:text-foreground"
+										>
+											{t("your account page")}
+										</Link>
+									),
+								},
+							)}
 						</p>
 					)}
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<LiveButton variant="outline" size="sm" disabled={pending || !twoFactors} onClick={change}>
-					{required ? "Stop requiring it" : "Require two-factor sign-in"}
+					{required ? t("Stop requiring it") : t("Require two-factor sign-in")}
 				</LiveButton>
 			</div>
 		</section>
@@ -507,6 +554,7 @@ function RequireTwoFactor({ details, reload }: SectionProps) {
 }
 
 function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
+	const t = usePhrase();
 	const router = useRouter();
 	const [asked, setAsked] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -525,11 +573,11 @@ function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
 	return (
 		<section aria-labelledby="leave-heading" className="space-y-3">
 			<h2 id="leave-heading" className="text-sm font-semibold">
-				Leave this workspace
+				{t("Leave this workspace")}
 			</h2>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{sayFailure(error, t)}
 				</p>
 			)}
 			{asked ? (
@@ -537,18 +585,18 @@ function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
 					<Button
 						variant="destructive"
 						size="sm"
-						aria-label={`Yes, leave ${details.workspace.name}`}
+						aria-label={t("Yes, leave {name}", { name: details.workspace.name })}
 						onClick={leave}
 					>
-						Yes, leave
+						{t("Yes, leave")}
 					</Button>
 					<Button variant="ghost" size="sm" onClick={() => setAsked(false)}>
-						Stay
+						{t("Stay")}
 					</Button>
 				</div>
 			) : (
 				<Button variant="outline" size="sm" onClick={() => setAsked(true)}>
-					Leave
+					{t("Leave")}
 				</Button>
 			)}
 		</section>
@@ -556,6 +604,7 @@ function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
 }
 
 function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
+	const t = usePhrase();
 	const router = useRouter();
 	const [typed, setTyped] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -578,15 +627,16 @@ function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
 	return (
 		<section aria-labelledby="delete-heading" className="space-y-4">
 			<h2 id="delete-heading" className="text-sm font-semibold">
-				Delete this workspace
+				{t("Delete this workspace")}
 			</h2>
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border border-destructive/40 p-4">
 				<p className="text-sm text-muted-foreground">
-					This cannot be undone. Everyone loses their place in it, and its open invitations stop
-					working.
+					{t(
+						"This cannot be undone. Everyone loses their place in it, and its open invitations stop working.",
+					)}
 				</p>
 				<div className="space-y-2">
-					<Label htmlFor="delete-confirm">Type its name to confirm</Label>
+					<Label htmlFor="delete-confirm">{t("Type its name to confirm")}</Label>
 					<Input
 						id="delete-confirm"
 						value={typed}
@@ -596,7 +646,7 @@ function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<LiveButton
@@ -605,7 +655,7 @@ function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
 					size="sm"
 					disabled={pending || typed !== name}
 				>
-					Delete workspace
+					{t("Delete workspace")}
 				</LiveButton>
 			</form>
 		</section>
