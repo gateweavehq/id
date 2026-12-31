@@ -1,3 +1,4 @@
+import { inEnglish, type Phrase } from "./phrase";
 import { SECOND_FACTOR_MISSING } from "./sign-in-method";
 import { roleName } from "./workspace";
 
@@ -78,7 +79,10 @@ export interface AuditActivity {
 }
 
 /** What a workspace's event keeps in `detail`, read with care: the log outlives what wrote it. */
-function workspaceDetail(detail: string | null): { workspace: string; role: string | undefined } {
+function workspaceDetail(
+	detail: string | null,
+	t: Phrase,
+): { workspace: string; role: string | undefined } {
 	let parsed: { workspace?: unknown; role?: unknown } = {};
 	try {
 		parsed = JSON.parse(detail ?? "{}");
@@ -86,8 +90,8 @@ function workspaceDetail(detail: string | null): { workspace: string; role: stri
 		// Words without the name are still better than nothing.
 	}
 	return {
-		workspace: typeof parsed?.workspace === "string" ? parsed.workspace : "a workspace",
-		role: typeof parsed?.role === "string" ? roleName(parsed.role).toLowerCase() : undefined,
+		workspace: typeof parsed?.workspace === "string" ? parsed.workspace : t("a workspace"),
+		role: typeof parsed?.role === "string" ? t(roleName(parsed.role).toLowerCase()) : undefined,
 	};
 }
 
@@ -101,7 +105,11 @@ function requiredIn(detail: string | null): boolean {
 }
 
 /** What an app's event keeps in `detail`: its name is all that is left once it is deleted. */
-function appDetail(detail: string | null, app: string | null): { app: string; workspace?: string } {
+function appDetail(
+	detail: string | null,
+	app: string | null,
+	t: Phrase,
+): { app: string; workspace?: string } {
 	let parsed: { workspace?: unknown; name?: unknown } = {};
 	try {
 		parsed = JSON.parse(detail ?? "{}");
@@ -109,7 +117,7 @@ function appDetail(detail: string | null, app: string | null): { app: string; wo
 		// Words without the names are still better than nothing.
 	}
 	return {
-		app: typeof parsed?.name === "string" ? parsed.name : (app ?? "an app"),
+		app: typeof parsed?.name === "string" ? parsed.name : (app ?? t("an app")),
 		...(typeof parsed?.workspace === "string" && { workspace: parsed.workspace }),
 	};
 }
@@ -127,7 +135,10 @@ function groupsNamedIn(detail: string | null): string[] | undefined {
 }
 
 /** What a group's event keeps in `detail`. The group may be gone, and the workspace with it. */
-function groupDetail(detail: string | null): {
+function groupDetail(
+	detail: string | null,
+	t: Phrase,
+): {
 	group: string;
 	name: string | undefined;
 	was: string;
@@ -139,202 +150,264 @@ function groupDetail(detail: string | null): {
 	} catch {
 		// Words without the name are still better than nothing.
 	}
+	const called = (name: unknown) =>
+		typeof name === "string" ? t("the group {name}", { name }) : t("a group");
 	return {
-		group: typeof parsed?.group === "string" ? `the group ${parsed.group}` : "a group",
+		group: called(parsed?.group),
 		name: typeof parsed?.group === "string" ? parsed.group : undefined,
-		was: typeof parsed?.was === "string" ? `the group ${parsed.was}` : "a group",
-		workspace: workspaceDetail(detail).workspace,
+		was: called(parsed?.was),
+		workspace: workspaceDetail(detail, t).workspace,
 	};
 }
 
 const SIGNED_IN_WITH: Record<string, string> = {
-	password: "a password",
-	passkey: "a passkey",
-	github: "GitHub",
-	code: "a code sent by email",
-	totp: "an authenticator app",
-	recovery_code: "a recovery code",
+	password: "Signed in with a password",
+	passkey: "Signed in with a passkey",
+	github: "Signed in with GitHub",
+	code: "Signed in with a code sent by email",
+	totp: "Signed in with an authenticator app",
+	recovery_code: "Signed in with a recovery code",
+};
+
+const SIGN_IN_FAILED_WITH: Record<string, string> = {
+	password: "A sign-in with a password failed",
+	passkey: "A sign-in with a passkey failed",
+	github: "A sign-in with GitHub failed",
+	code: "A sign-in with a code sent by email failed",
+	totp: "A sign-in with an authenticator app failed",
+	recovery_code: "A sign-in with a recovery code failed",
 };
 
 /** A person's own event, in their words. A type this build has not heard of says so plainly. */
-export function describeActivity({ type, app, detail, byOther, other }: AuditActivity): string {
-	const theApp = app ?? "an app";
-	const someone = other ?? "Someone";
+export function describeActivity(
+	{ type, app, detail, byOther, other }: AuditActivity,
+	t: Phrase = inEnglish,
+): string {
+	const theApp = app ?? t("an app");
+	const someone = other ?? t("Someone");
+	const somebody = other ?? t("someone");
+	const provider = () => (detail === "github" ? "GitHub" : (detail ?? t("a sign-in provider")));
 	switch (type as AuditEventType) {
 		case "account_created":
-			return "Created this account";
+			return t("Created this account");
 		case "account_deleted":
-			return "Deleted this account";
+			return t("Deleted this account");
 		case "sign_in":
-			return detail && SIGNED_IN_WITH[detail]
-				? `Signed in with ${SIGNED_IN_WITH[detail]}`
-				: "Signed in";
+			return t((detail && SIGNED_IN_WITH[detail]) || "Signed in");
 		case "sign_in_failed":
-			return detail && SIGNED_IN_WITH[detail]
-				? `A sign-in with ${SIGNED_IN_WITH[detail]} failed`
-				: "A sign-in failed";
+			return t((detail && SIGN_IN_FAILED_WITH[detail]) || "A sign-in failed");
 		case "two_factor_asked":
-			return "Entered the right password, and was asked for a code";
+			return t("Entered the right password, and was asked for a code");
 		case "app_sign_in":
-			return `Signed in to ${theApp}`;
+			return t("Signed in to {app}", { app: theApp });
 		case "refused":
 			return detail?.endsWith(SECOND_FACTOR_MISSING)
-				? `Was refused entry to ${theApp}, whose workspace asks for two-factor sign-in`
-				: `Was refused entry to ${theApp}`;
+				? t("Was refused entry to {app}, whose workspace asks for two-factor sign-in", {
+						app: theApp,
+					})
+				: t("Was refused entry to {app}", { app: theApp });
 		case "consent_granted":
-			return `Allowed ${theApp} to see this account`;
+			return t("Allowed {app} to see this account", { app: theApp });
 		case "consent_denied":
-			return `Turned down ${theApp}`;
+			return t("Turned down {app}", { app: theApp });
 		case "consent_revoked":
-			return `Stopped allowing ${appDetail(detail, app).app} to see this account`;
+			return t("Stopped allowing {app} to see this account", {
+				app: appDetail(detail, app, t).app,
+			});
 		case "token_revoked":
-			return `Ended ${theApp}'s access`;
+			return t("Ended {app}'s access", { app: theApp });
 		case "sessions_revoked":
-			if (detail === "single") return "Signed out one browser";
-			if (detail === "others") return "Signed out other browsers";
-			if (detail === "everywhere") return "Signed out everywhere";
-			return "Ended browser sessions";
+			if (detail === "single") return t("Signed out one browser");
+			if (detail === "others") return t("Signed out other browsers");
+			if (detail === "everywhere") return t("Signed out everywhere");
+			return t("Ended browser sessions");
 		case "password_changed":
-			if (detail === "first") return "Added a password";
+			if (detail === "first") return t("Added a password");
 			if (detail === "link")
-				return "A new password was chosen with a link from this server's owner";
-			return detail === "removed" ? "Removed the password" : "Changed the password";
+				return t("A new password was chosen with a link from this server's owner");
+			return detail === "removed" ? t("Removed the password") : t("Changed the password");
 		case "password_refused":
 			// What happened, and not who did it: the row under it asks whether it was them.
-			return "A wrong password was entered on the account page";
+			return t("A wrong password was entered on the account page");
 		case "password_link_made":
-			if (byOther) return `${someone} made a link to choose a new password for this account`;
-			return `Made a link to choose a new password for ${other ?? "someone"}`;
+			if (byOther) {
+				return t("{who} made a link to choose a new password for this account", { who: someone });
+			}
+			return t("Made a link to choose a new password for {who}", { who: somebody });
 		case "email_change_asked":
-			return detail ? `Asked to change the address to ${detail}` : "Asked to change the address";
-		case "email_changed":
-			return detail ? `Changed the address from ${detail}` : "Changed the address";
+			return detail
+				? t("Asked to change the address to {address}", { address: detail })
+				: t("Asked to change the address");
+		case "email_changed": {
+			// Stored as "old@example.org to new@example.org". An address holds no space.
+			const [from, to] = detail?.split(" to ") ?? [];
+			if (from && to) return t("Changed the address from {from} to {to}", { from, to });
+			return from
+				? t("Changed the address from {address}", { address: from })
+				: t("Changed the address");
+		}
 		case "passkey_added":
-			return "Added a passkey";
+			return t("Added a passkey");
 		case "passkey_removed":
 			return detail === "operator"
-				? "Your passkeys were removed for you, at your request"
-				: "Removed a passkey";
+				? t("Your passkeys were removed for you, at your request")
+				: t("Removed a passkey");
 		case "factor_confirmed":
 			return detail === "passkey"
-				? "Confirmed it was you with a passkey"
-				: "Confirmed it was you with an authenticator app";
+				? t("Confirmed it was you with a passkey")
+				: t("Confirmed it was you with an authenticator app");
 		case "factor_confirm_failed":
 			return detail === "passkey"
-				? "A confirmation with a passkey failed"
-				: "A confirmation with an authenticator app failed";
+				? t("A confirmation with a passkey failed")
+				: t("A confirmation with an authenticator app failed");
 		case "two_factor_enabled":
-			return "Turned on two-factor sign-in";
+			return t("Turned on two-factor sign-in");
 		case "two_factor_disabled":
 			return detail === "operator"
-				? "Two-factor sign-in was turned off for you, at your request"
-				: "Turned off two-factor sign-in";
+				? t("Two-factor sign-in was turned off for you, at your request")
+				: t("Turned off two-factor sign-in");
 		case "recovery_codes_replaced":
-			return "Replaced the recovery codes";
+			return t("Replaced the recovery codes");
 		case "provider_linked":
-			return `Connected ${detail === "github" ? "GitHub" : (detail ?? "a sign-in provider")}`;
+			return t("Connected {provider}", { provider: provider() });
 		case "provider_unlinked":
-			return `Disconnected ${detail === "github" ? "GitHub" : (detail ?? "a sign-in provider")}`;
+			return t("Disconnected {provider}", { provider: provider() });
 		case "app_added": {
-			const added = appDetail(detail, app);
-			return added.workspace ? `Added ${added.app} to ${added.workspace}` : `Added ${added.app}`;
+			const added = appDetail(detail, app, t);
+			return added.workspace
+				? t("Added {app} to {workspace}", { app: added.app, workspace: added.workspace })
+				: t("Added {app}", { app: added.app });
 		}
 		case "app_changed":
-			return `Changed the app ${appDetail(detail, app).app}`;
+			return t("Changed the app {app}", { app: appDetail(detail, app, t).app });
 		case "app_secret_replaced":
-			return `Replaced the secret of ${appDetail(detail, app).app}`;
+			return t("Replaced the secret of {app}", { app: appDetail(detail, app, t).app });
 		case "app_deleted":
-			return `Deleted the app ${appDetail(detail, app).app}`;
+			return t("Deleted the app {app}", { app: appDetail(detail, app, t).app });
 		case "app_groups_changed": {
-			const called = appDetail(detail, app).app;
+			const called = appDetail(detail, app, t).app;
 			const groups = groupsNamedIn(detail);
-			if (!groups) return `Changed who can use ${called}`;
+			if (!groups) return t("Changed who can use {app}", { app: called });
 			return groups.length > 0
-				? `Kept ${called} to ${groups.join(", ")}`
-				: `Opened ${called} to everyone in ${workspaceDetail(detail).workspace}`;
+				? t("Kept {app} to {groups}", { app: called, groups: groups.join(", ") })
+				: t("Opened {app} to everyone in {workspace}", {
+						app: called,
+						workspace: workspaceDetail(detail, t).workspace,
+					});
 		}
 		case "machine_client_added": {
-			const added = appDetail(detail, app);
+			const added = appDetail(detail, app, t);
 			return added.workspace
-				? `Added the machine client ${added.app} to ${added.workspace}`
-				: `Added the machine client ${added.app}`;
+				? t("Added the machine client {app} to {workspace}", {
+						app: added.app,
+						workspace: added.workspace,
+					})
+				: t("Added the machine client {app}", { app: added.app });
 		}
 		case "machine_client_deleted":
-			return `Deleted the machine client ${appDetail(detail, app).app}`;
+			return t("Deleted the machine client {app}", { app: appDetail(detail, app, t).app });
 		case "group_created": {
-			const { group, workspace } = groupDetail(detail);
-			return `Made ${group} in ${workspace}`;
+			const { group, workspace } = groupDetail(detail, t);
+			return t("Made {group} in {workspace}", { group, workspace });
 		}
 		case "group_renamed": {
-			const { name, was, workspace } = groupDetail(detail);
-			return name ? `Renamed ${was} to ${name} in ${workspace}` : `Renamed ${was} in ${workspace}`;
+			const { name, was, workspace } = groupDetail(detail, t);
+			return name
+				? t("Renamed {group} to {name} in {workspace}", { group: was, name, workspace })
+				: t("Renamed {group} in {workspace}", { group: was, workspace });
 		}
 		case "group_deleted": {
-			const { group, workspace } = groupDetail(detail);
-			return `Deleted ${group} from ${workspace}`;
+			const { group, workspace } = groupDetail(detail, t);
+			return t("Deleted {group} from {workspace}", { group, workspace });
 		}
 		case "group_member_added": {
-			const { group, workspace } = groupDetail(detail);
-			if (byOther) return `${someone} added you to ${group} in ${workspace}`;
+			const { group, workspace } = groupDetail(detail, t);
+			if (byOther) {
+				return t("{who} added you to {group} in {workspace}", { who: someone, group, workspace });
+			}
 			return other
-				? `Added ${other} to ${group} in ${workspace}`
-				: `Joined ${group} in ${workspace}`;
+				? t("Added {who} to {group} in {workspace}", { who: other, group, workspace })
+				: t("Joined {group} in {workspace}", { group, workspace });
 		}
 		case "group_member_removed": {
-			const { group, workspace } = groupDetail(detail);
-			if (byOther) return `${someone} took you out of ${group} in ${workspace}`;
+			const { group, workspace } = groupDetail(detail, t);
+			if (byOther) {
+				return t("{who} took you out of {group} in {workspace}", {
+					who: someone,
+					group,
+					workspace,
+				});
+			}
 			return other
-				? `Took ${other} out of ${group} in ${workspace}`
-				: `Left ${group} in ${workspace}`;
+				? t("Took {who} out of {group} in {workspace}", { who: other, group, workspace })
+				: t("Left {group} in {workspace}", { group, workspace });
 		}
 		case "workspace_created":
-			return `Created the workspace ${workspaceDetail(detail).workspace}`;
+			return t("Created the workspace {workspace}", {
+				workspace: workspaceDetail(detail, t).workspace,
+			});
 		case "workspace_renamed":
-			return `Renamed a workspace to ${workspaceDetail(detail).workspace}`;
+			return t("Renamed a workspace to {workspace}", {
+				workspace: workspaceDetail(detail, t).workspace,
+			});
 		case "workspace_deleted":
-			return `Deleted the workspace ${workspaceDetail(detail).workspace}`;
+			return t("Deleted the workspace {workspace}", {
+				workspace: workspaceDetail(detail, t).workspace,
+			});
 		case "workspace_two_factor_changed": {
-			const { workspace } = workspaceDetail(detail);
+			const { workspace } = workspaceDetail(detail, t);
 			return requiredIn(detail)
-				? `Required two-factor sign-in for the apps of ${workspace}`
-				: `Stopped requiring two-factor sign-in for the apps of ${workspace}`;
+				? t("Required two-factor sign-in for the apps of {workspace}", { workspace })
+				: t("Stopped requiring two-factor sign-in for the apps of {workspace}", { workspace });
 		}
 		case "member_invited": {
-			const { workspace, role } = workspaceDetail(detail);
-			return `Invited someone to ${workspace}${role ? ` as ${role}` : ""}`;
+			const { workspace, role } = workspaceDetail(detail, t);
+			return role
+				? t("Invited someone to {workspace} as {role}", { workspace, role })
+				: t("Invited someone to {workspace}", { workspace });
 		}
 		case "invitation_canceled":
-			return `Withdrew an invitation to ${workspaceDetail(detail).workspace}`;
+			return t("Withdrew an invitation to {workspace}", {
+				workspace: workspaceDetail(detail, t).workspace,
+			});
 		case "invitation_accepted":
-			return `Joined ${workspaceDetail(detail).workspace}`;
+			return t("Joined {workspace}", { workspace: workspaceDetail(detail, t).workspace });
 		case "invitation_declined":
-			return `Turned down an invitation to ${workspaceDetail(detail).workspace}`;
+			return t("Turned down an invitation to {workspace}", {
+				workspace: workspaceDetail(detail, t).workspace,
+			});
 		case "member_left":
-			return `Left ${workspaceDetail(detail).workspace}`;
+			return t("Left {workspace}", { workspace: workspaceDetail(detail, t).workspace });
 		case "member_role_changed": {
-			const { workspace, role = "something else" } = workspaceDetail(detail);
-			if (byOther) return `${someone} made you ${role} of ${workspace}`;
-			return other ? `Made ${other} ${role} of ${workspace}` : `Became ${role} of ${workspace}`;
+			const { workspace, role = t("something else") } = workspaceDetail(detail, t);
+			if (byOther) {
+				return t("{who} made you {role} of {workspace}", { who: someone, role, workspace });
+			}
+			return other
+				? t("Made {who} {role} of {workspace}", { who: other, role, workspace })
+				: t("Became {role} of {workspace}", { role, workspace });
 		}
 		case "member_removed": {
-			const { workspace } = workspaceDetail(detail);
-			if (byOther) return `${someone} removed you from ${workspace}`;
-			return `Removed ${other ?? "someone"} from ${workspace}`;
+			const { workspace } = workspaceDetail(detail, t);
+			if (byOther) return t("{who} removed you from {workspace}", { who: someone, workspace });
+			return t("Removed {who} from {workspace}", { who: somebody, workspace });
 		}
 		case "deployment_sign_up_changed":
-			return detail === "open" ? "Opened sign-up on this server" : "Closed sign-up on this server";
+			return detail === "open"
+				? t("Opened sign-up on this server")
+				: t("Closed sign-up on this server");
 		case "deployment_invitation_created":
-			return "Invited someone to this server";
+			return t("Invited someone to this server");
 		case "deployment_invitation_canceled":
-			return "Withdrew an invitation to this server";
+			return t("Withdrew an invitation to this server");
 		case "deployment_allow_added":
 			return detail === "domain"
-				? "Added a domain to this server's sign-up list"
-				: "Added an address to this server's sign-up list";
+				? t("Added a domain to this server's sign-up list")
+				: t("Added an address to this server's sign-up list");
 		case "deployment_allow_removed":
 			return detail === "domain"
-				? "Removed a domain from this server's sign-up list"
-				: "Removed an address from this server's sign-up list";
+				? t("Removed a domain from this server's sign-up list")
+				: t("Removed an address from this server's sign-up list");
 		default:
 			return type;
 	}

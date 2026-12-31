@@ -12,9 +12,12 @@ import { AccountSignIn } from "#/components/account-sign-in";
 import { AccountTwoFactor } from "#/components/account-two-factor";
 import { AccountWorkspaces } from "#/components/account-workspaces";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
+import { Translated, useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { usePhrase } from "#/lib/say";
 import { getAuthOptions, getSession, getWaysToSignIn, ownsThisServer } from "#/lib/session";
 import { isTwoFactor } from "#/lib/sign-in-method";
 import { useDocumentTitle } from "#/lib/title";
@@ -27,10 +30,11 @@ export const Route = createFileRoute("/account")({
 		return { session };
 	},
 	loader: async () => {
-		const [ways, options, owner] = await Promise.all([
+		const [ways, options, owner, copy] = await Promise.all([
 			getWaysToSignIn(),
 			getAuthOptions(),
 			ownsThisServer(),
+			getLoginCopy(),
 		]);
 		return {
 			ways,
@@ -40,6 +44,7 @@ export const Route = createFileRoute("/account")({
 			github: options.github,
 			apps: options.apps,
 			owner,
+			copy,
 		};
 	},
 	component: AccountPage,
@@ -55,6 +60,18 @@ const PARTS = [
 ] as const;
 
 function AccountPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<Account />
+		</Translated>
+	);
+}
+
+function Account() {
+	const t = usePhrase();
+	const locale = useLocale();
+	// English is how the document is already marked.
+	const lang = locale === "en" ? undefined : locale;
 	const { session } = Route.useRouteContext();
 	const data = Route.useLoaderData();
 	const router = useRouter();
@@ -63,18 +80,21 @@ function AccountPage() {
 	const [deleted, setDeleted] = useState(false);
 	const [signedOut, setSignedOut] = useState(false);
 	const [signingOut, setSigningOut] = useState(false);
-	useDocumentTitle(deleted ? "Account deleted" : signedOut ? "Signed out" : "Account");
+	useDocumentTitle(deleted ? t("Account deleted") : signedOut ? t("Signed out") : t("Account"));
 
 	if (signedOut) {
 		return (
-			<main className="mx-auto max-w-lg space-y-4 p-6 pt-24">
-				<h1 className="text-xl font-semibold tracking-tight">You are signed out everywhere</h1>
+			<main lang={lang} className="mx-auto max-w-lg space-y-4 p-6 pt-24">
+				<h1 className="text-xl font-semibold tracking-tight">
+					{t("You are signed out everywhere")}
+				</h1>
 				<p role="status" className="text-sm text-muted-foreground">
-					Every session of this account has ended, here and anywhere else. Apps you signed in to
-					with it are told, and some may keep you signed in for a while.
+					{t(
+						"Every session of this account has ended, here and anywhere else. Apps you signed in to with it are told, and some may keep you signed in for a while.",
+					)}
 				</p>
 				<Button asChild variant="outline" size="sm">
-					<a href="/login">Go to sign-in</a>
+					<a href="/login">{t("Go to sign-in")}</a>
 				</Button>
 				<LegalLinks links={legal} />
 			</main>
@@ -83,14 +103,15 @@ function AccountPage() {
 
 	if (deleted) {
 		return (
-			<main className="mx-auto max-w-lg space-y-4 p-6 pt-24">
-				<h1 className="text-xl font-semibold tracking-tight">Your account is deleted</h1>
+			<main lang={lang} className="mx-auto max-w-lg space-y-4 p-6 pt-24">
+				<h1 className="text-xl font-semibold tracking-tight">{t("Your account is deleted")}</h1>
 				<p role="status" className="text-sm text-muted-foreground">
-					Apps you signed in to keep what they already hold about you, and some may keep you signed
-					in for a while, so delete your account in each of them too.
+					{t(
+						"Apps you signed in to keep what they already hold about you, and some may keep you signed in for a while, so delete your account in each of them too.",
+					)}
 				</p>
 				<Button asChild variant="outline" size="sm">
-					<a href="/login">Go to sign-in</a>
+					<a href="/login">{t("Go to sign-in")}</a>
 				</Button>
 				<LegalLinks links={legal} />
 			</main>
@@ -107,10 +128,10 @@ function AccountPage() {
 		confirmedAt != null && Date.now() - new Date(confirmedAt).getTime() < 10 * 60 * 1000;
 
 	return (
-		<main className="mx-auto max-w-2xl p-6 pt-16 sm:pt-24">
+		<main lang={lang} className="mx-auto max-w-2xl p-6 pt-16 sm:pt-24">
 			<header className="flex items-start justify-between gap-4 pb-6">
 				<div className="min-w-0">
-					<h1 className="text-xl font-semibold tracking-tight">Your account</h1>
+					<h1 className="text-xl font-semibold tracking-tight">{t("Your account")}</h1>
 					<p className="break-words text-sm text-muted-foreground">{session.user.name}</p>
 					<p className="break-words text-sm text-muted-foreground">{session.user.email}</p>
 				</div>
@@ -130,13 +151,13 @@ function AccountPage() {
 						}
 					}}
 				>
-					Sign out
+					{t("Sign out")}
 				</Button>
 			</header>
 
 			{/* It stays at the top of the window. A phone scrolls it sideways rather than the page. */}
 			<nav
-				aria-label="On this page"
+				aria-label={t("On this page")}
 				className="sticky top-0 z-10 -mx-6 border-b bg-background px-6"
 			>
 				<ul className="flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -146,7 +167,7 @@ function AccountPage() {
 								href={`#${part.id}`}
 								className="flex h-11 items-center text-sm text-muted-foreground hover:text-foreground"
 							>
-								{part.title}
+								{t(part.title)}
 							</a>
 						</li>
 					))}
@@ -154,7 +175,7 @@ function AccountPage() {
 			</nav>
 
 			<div className="space-y-12 pt-8">
-				<AccountGroup id="profile" title="Profile">
+				<AccountGroup id="profile" title={t("Profile")}>
 					<AccountProfile
 						name={session.user.name}
 						email={session.user.email}
@@ -171,18 +192,20 @@ function AccountPage() {
 					/>
 					<AccountWorkspaces />
 					{data.owner && (
-						<AccountCard id="server-heading" title="This server">
+						<AccountCard id="server-heading" title={t("This server")}>
 							<div className={CARD_ACTION_ROW}>
-								<p className="text-muted-foreground">You run it. Who can make an account here.</p>
+								<p className="text-muted-foreground">
+									{t("You run it. Who can make an account here.")}
+								</p>
 								<Button asChild variant="outline" size="sm">
-									<Link to="/server">Open settings</Link>
+									<Link to="/server">{t("Open settings")}</Link>
 								</Button>
 							</div>
 						</AccountCard>
 					)}
 				</AccountGroup>
 
-				<AccountGroup id="sign-in" title="Sign-in">
+				<AccountGroup id="sign-in" title={t("Sign-in")}>
 					<AccountSignIn
 						has={{ ...data.ways, authenticator: twoFactorOn }}
 						offered={{
@@ -211,7 +234,7 @@ function AccountPage() {
 					)}
 				</AccountGroup>
 
-				<AccountGroup id="devices" title="Devices">
+				<AccountGroup id="devices" title={t("Devices")}>
 					{/* A changed password replaces this session, and with it what the list has to show. */}
 					<AccountSessions
 						key={session.session.id}
@@ -221,13 +244,13 @@ function AccountPage() {
 				</AccountGroup>
 
 				{data.apps && (
-					<AccountGroup id="apps" title="Apps">
+					<AccountGroup id="apps" title={t("Apps")}>
 						<AccountProducts />
 						<AccountApps />
 					</AccountGroup>
 				)}
 
-				<AccountGroup id="activity" title="Activity">
+				<AccountGroup id="activity" title={t("Activity")}>
 					<AccountActivity hasPassword={data.ways.password} />
 				</AccountGroup>
 

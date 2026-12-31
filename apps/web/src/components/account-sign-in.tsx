@@ -1,4 +1,5 @@
 import { AccountCard, CARD_ROW } from "#/components/account-section";
+import { usePhrase } from "#/lib/say";
 import { signInSummary, type WaysOffered, type WaysToSignIn } from "#/lib/sign-in-summary";
 
 /**
@@ -7,9 +8,10 @@ import { signInSummary, type WaysOffered, type WaysToSignIn } from "#/lib/sign-i
  * otherwise read as things left undone.
  */
 export function AccountSignIn({ has, offered }: { has: WaysToSignIn; offered: WaysOffered }) {
-	const { lead, ways } = signInSummary(has, offered);
+	const t = usePhrase();
+	const { lead, ways } = signInSummary(has, offered, t);
 	return (
-		<AccountCard id="sign-in-summary-heading" title="How you sign in">
+		<AccountCard id="sign-in-summary-heading" title={t("How you sign in")}>
 			<p className={CARD_ROW}>{lead}</p>
 			<dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 px-4 py-3">
 				{ways.map(({ name, state, on }) => (

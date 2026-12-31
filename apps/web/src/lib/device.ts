@@ -1,3 +1,5 @@
+import { inEnglish, type Phrase } from "./phrase";
+
 const BROWSERS: [RegExp, string][] = [
 	// These all say "Chrome" as well, and Chrome says "Safari", so the order matters.
 	[/\bEdg(e|A|iOS)?\//, "Edge"],
@@ -41,8 +43,21 @@ export function describeDevice(userAgent: string | null | undefined): string {
  * it is still "A browser", and where it says only the system, "A browser on Windows". It guesses at
  * nothing it does not find, and like the name above it is only a label.
  */
-export function describeBrowser(userAgent: string | null | undefined): string {
+export function describeBrowser(
+	userAgent: string | null | undefined,
+	t: Phrase = inEnglish,
+): string {
 	const browser = userAgent ? find(BROWSERS, userAgent) : undefined;
 	const system = userAgent ? find(SYSTEMS, userAgent) : undefined;
-	return `${browser ?? "A browser"}${system ? ` on ${system}` : ""}`;
+	if (!system) return browser ?? t("A browser");
+	return browser
+		? t("{browser} on {system}", { browser, system })
+		: t("A browser on {system}", { system });
+}
+
+/** A name `describeDevice` gave, which the activity log keeps in English, in the page's language. */
+export function sayDevice(device: string, t: Phrase): string {
+	if (device === "Unknown device") return t("Unknown device");
+	const [, browser, system] = /^(.+) on (.+)$/.exec(device) ?? [];
+	return browser && system ? t("{browser} on {system}", { browser, system }) : device;
 }

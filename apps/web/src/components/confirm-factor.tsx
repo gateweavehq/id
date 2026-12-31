@@ -7,6 +7,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { nothingHappened } from "#/lib/passkey-errors";
+import { usePhrase } from "#/lib/say";
 
 const COULD_NOT_CONFIRM = "That could not be confirmed. Try again, or sign out and sign in again.";
 
@@ -36,6 +37,7 @@ export function ConfirmFactor({
 	hasAuthenticator: boolean;
 	onConfirmed: () => Promise<void>;
 }) {
+	const t = usePhrase();
 	const [mode, setMode] = useState<"choosing" | "code">("choosing");
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -88,7 +90,7 @@ export function ConfirmFactor({
 		return (
 			<form onSubmit={withCode} onChange={() => setError(null)} className={`${CARD_ROW} space-y-3`}>
 				<div className="space-y-2">
-					<Label htmlFor="confirm-factor-code">The code your authenticator app shows</Label>
+					<Label htmlFor="confirm-factor-code">{t("The code your authenticator app shows")}</Label>
 					<Input
 						id="confirm-factor-code"
 						name="confirm-code"
@@ -102,12 +104,12 @@ export function ConfirmFactor({
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{t(error)}
 					</p>
 				)}
 				<div className="flex gap-2">
 					<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
-						{pending ? "Confirming…" : "Confirm"}
+						{pending ? t("Confirming…") : t("Confirm")}
 					</LiveButton>
 					<Button
 						type="button"
@@ -119,7 +121,7 @@ export function ConfirmFactor({
 							setError(null);
 						}}
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 				</div>
 			</form>
@@ -129,18 +131,19 @@ export function ConfirmFactor({
 	return (
 		<div className={`${CARD_ROW} space-y-3`}>
 			<p className="text-sm text-muted-foreground">
-				Confirm it is you, here, with a passkey or an authenticator code you already have — or sign
-				out and sign in again with one.
+				{t(
+					"Confirm it is you, here, with a passkey or an authenticator code you already have — or sign out and sign in again with one.",
+				)}
 			</p>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{t(error)}
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
 				{hasPasskey && (
 					<LiveButton variant="outline" size="sm" disabled={pending} onClick={withPasskey}>
-						{pending ? "Confirming…" : "Use a passkey"}
+						{pending ? t("Confirming…") : t("Use a passkey")}
 					</LiveButton>
 				)}
 				{hasAuthenticator && (
@@ -153,7 +156,7 @@ export function ConfirmFactor({
 							setError(null);
 						}}
 					>
-						Use an authenticator code
+						{t("Use an authenticator code")}
 					</Button>
 				)}
 			</div>

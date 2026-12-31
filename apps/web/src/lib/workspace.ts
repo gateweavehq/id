@@ -1,3 +1,4 @@
+import { inEnglish, type Phrase } from "./phrase";
 import { check, matching, maxLength, minLength, pipe, string } from "./schema";
 import { holdsWebAddress } from "./web-address";
 
@@ -263,17 +264,21 @@ export interface WorkspaceDetails {
 }
 
 /** How many workspaces someone is in and how many invitations they have, for their account page. */
-export function workspaceCounts(workspaces: number, invitations: number): string {
+export function workspaceCounts(
+	workspaces: number,
+	invitations: number,
+	t: Phrase = inEnglish,
+): string {
 	const belongs =
 		workspaces === 0
-			? "You are in no workspaces yet."
+			? t("You are in no workspaces yet.")
 			: workspaces === 1
-				? "You are in 1 workspace."
-				: `You are in ${workspaces} workspaces.`;
+				? t("You are in 1 workspace.")
+				: t("You are in {count} workspaces.", { count: workspaces });
 	if (invitations === 0) return belongs;
 	return invitations === 1
-		? `${belongs} 1 invitation is waiting for you.`
-		: `${belongs} ${invitations} invitations are waiting for you.`;
+		? `${belongs} ${t("1 invitation is waiting for you.")}`
+		: `${belongs} ${t("{count} invitations are waiting for you.", { count: invitations })}`;
 }
 
 const FAILURES: Record<string, string> = {

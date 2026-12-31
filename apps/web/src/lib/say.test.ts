@@ -13,6 +13,8 @@ const FROM_LIBRARIES = new Set([
 	en.login_email_not_verified,
 	en.login_too_many_requests,
 	en.login_passkey_failed,
+	en.account_password_too_long,
+	en.account_factor_not_on,
 ]);
 
 describe("sayIn", () => {
@@ -52,6 +54,15 @@ describe("the words of the pages around signing in", () => {
 		expect(Object.keys(tr)).toEqual(Object.keys(en));
 	});
 
+	it("are found by one English each, with the same places for values in both languages", () => {
+		const places = (words: string) => (words.match(/\{\w+\}/g) ?? []).sort();
+		const english = Object.values(en);
+		expect(english.filter((words, index) => english.indexOf(words) !== index)).toEqual([]);
+		for (const [key, words] of Object.entries(en)) {
+			expect(places((tr as Record<string, string>)[key] ?? ""), key).toEqual(places(words));
+		}
+	});
+
 	it("are found by the English the code has, so a change there has to be made here too", () => {
 		const src = resolve(import.meta.dirname, "..");
 		const code = readdirSync(src, { recursive: true, encoding: "utf8" })
@@ -59,7 +70,9 @@ describe("the words of the pages around signing in", () => {
 			.map((file) => readFileSync(join(src, file), "utf8"))
 			.join("\n");
 		const missing = Object.values(en).filter(
-			(words) => !FROM_LIBRARIES.has(words) && !code.includes(`"${words}"`),
+			// In single quotes where the words have double ones of their own.
+			(words) =>
+				!FROM_LIBRARIES.has(words) && !code.includes(`"${words}"`) && !code.includes(`'${words}'`),
 		);
 		expect(missing).toEqual([]);
 	});

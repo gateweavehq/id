@@ -383,7 +383,7 @@ export function passwordTriesSpentEmail({
 				`${email} adresine ait ${PRODUCT} hesabında oturum açmış biri son zamanlarda çok fazla parola denedi. Şimdilik, açık bir oturumdan girilen parola doğru olsa bile reddediliyor; bu yüzden hesap sayfanızdan parolanızı ve iki adımlı giriş ayarlarınızı değiştiremezsiniz. Giriş yapmak yine çalışır ve bu hak zamanla, azar azar kendiliğinden geri gelir.`,
 			],
 			footer:
-				'Bunu siz yapmadıysanız birinin elinde bir oturumunuzun kopyası olabilir. Hesap sayfanızda "Sign out of everything" seçeneğini seçin; bunun için parola istenmez. Parolanız varsa giriş sayfasından sıfırlayın. Sonra bu sunucuyu yöneten kişiye haber verin.',
+				'Bunu siz yapmadıysanız birinin elinde bir oturumunuzun kopyası olabilir. Hesap sayfanızda "Her yerden çıkış yap" seçeneğini seçin; bunun için parola istenmez. Parolanız varsa giriş sayfasından sıfırlayın. Sonra bu sunucuyu yöneten kişiye haber verin.',
 		});
 	}
 	return compose({

@@ -7,10 +7,13 @@ import {
 	ROW_BUTTON,
 	useLoaded,
 } from "#/components/account-section";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { formatDay, formatMoment } from "#/lib/dates";
 import { describeBrowser } from "#/lib/device";
+import type { Phrase } from "#/lib/phrase";
+import { usePhrase } from "#/lib/say";
 import { signedInWith } from "#/lib/sign-in-method";
 
 interface ActiveSession {
@@ -37,11 +40,10 @@ function inOrder(sessions: ActiveSession[], currentId: string): ActiveSession[] 
 }
 
 /** "Chrome on Windows · with a passkey". A session is a browser's, whatever device it is on. */
-function nameOf(session: ActiveSession): string {
+function nameOf(session: ActiveSession, t: Phrase): string {
 	const how = signedInWith(session.signInMethod);
-	return how
-		? `${describeBrowser(session.userAgent)} · ${how}`
-		: describeBrowser(session.userAgent);
+	const browser = describeBrowser(session.userAgent, t);
+	return how ? `${browser} · ${t(how)}` : browser;
 }
 
 const listSessions = () => authClient.listSessions();
@@ -65,6 +67,8 @@ export function AccountSessions({
 	currentId: string;
 	onSignedOut: () => void;
 }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const {
 		data: sessions,
 		failure,
@@ -167,7 +171,7 @@ export function AccountSessions({
 	return (
 		<AccountCard
 			id="sessions-heading"
-			title="Where you are signed in"
+			title={t("Where you are signed in")}
 			headingRef={heading}
 			aside={
 				others.length > 0 &&
@@ -179,14 +183,14 @@ export function AccountSessions({
 						disabled={ending !== null}
 						onClick={() => setAsking("others")}
 					>
-						Sign out other browsers
+						{t("Sign out other browsers")}
 					</Button>
 				)
 			}
 		>
 			{error && (
 				<p role="alert" className={`${CARD_ROW} text-destructive`}>
-					{error}
+					{t(error)}
 				</p>
 			)}
 			{/* In the page from the start, or a screen reader would not hear it arrive. */}
@@ -207,8 +211,10 @@ export function AccountSessions({
 				<div className={CARD_ACTION_ROW}>
 					<p id="sign-out-others-means">
 						{others.length === 1
-							? "This signs you out in 1 other browser. You stay signed in here."
-							: `This signs you out in ${others.length} other browsers. You stay signed in here.`}
+							? t("This signs you out in 1 other browser. You stay signed in here.")
+							: t("This signs you out in {count} other browsers. You stay signed in here.", {
+									count: others.length,
+								})}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
@@ -221,11 +227,11 @@ export function AccountSessions({
 									"others",
 									() => authClient.revokeOtherSessions(),
 									others.map(({ id }) => id),
-									"Your other browsers are signed out.",
+									t("Your other browsers are signed out."),
 								)
 							}
 						>
-							{ending === "others" ? "Signing out…" : "Yes, sign out other browsers"}
+							{ending === "others" ? t("Signing out…") : t("Yes, sign out other browsers")}
 						</Button>
 						<Button
 							variant="ghost"
@@ -235,47 +241,57 @@ export function AccountSessions({
 							autoFocus
 							onClick={cancel}
 						>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</div>
 			)}
 			{shown === null ? (
-				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
+				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>{t("Loading…")}</p>
 			) : (
 				<ul className="divide-y">
 					{inOrder(shown, currentId).map((session) => (
 						<li key={session.id} className="flex items-center justify-between gap-4 px-4 py-3">
 							<div className="min-w-0">
-								<p className="break-words font-medium">{nameOf(session)}</p>
+								<p className="break-words font-medium">{nameOf(session, t)}</p>
 								<p className="break-words text-xs text-muted-foreground">
-									Signed in {formatMoment(session.createdAt)}
-									{session.ipAddress && ` from ${session.ipAddress}`}
+									{session.ipAddress
+										? t("Signed in {when} from {ip}", {
+												when: formatMoment(session.createdAt, locale),
+												ip: session.ipAddress,
+											})
+										: t("Signed in {when}", { when: formatMoment(session.createdAt, locale) })}
 									{/* Not "last active": this moves about once a day, so a session in use now, a
 									    copied one too, can show yesterday. */}
-									{session.updatedAt && ` · Last renewed ${formatDay(session.updatedAt)}`}
+									{session.updatedAt &&
+										` · ${t("Last renewed {day}", { day: formatDay(session.updatedAt, locale) })}`}
 								</p>
 							</div>
 							{session.id === currentId ? (
-								<span className="shrink-0 text-xs text-muted-foreground">This browser</span>
+								<span className="shrink-0 text-xs text-muted-foreground">{t("This browser")}</span>
 							) : (
 								<Button
 									variant="ghost"
 									size="sm"
 									className={`shrink-0 ${ROW_BUTTON}`}
 									// Two rows can be the same browser, so the name says when as well.
-									aria-label={`Sign out ${describeBrowser(session.userAgent)}, signed in ${formatMoment(session.createdAt)}`}
+									aria-label={t("Sign out {browser}, signed in {when}", {
+										browser: describeBrowser(session.userAgent, t),
+										when: formatMoment(session.createdAt, locale),
+									})}
 									disabled={ending !== null}
 									onClick={() =>
 										end(
 											session.id,
 											() => authClient.revokeSession({ token: session.token }),
 											[session.id],
-											`${describeBrowser(session.userAgent)} is signed out.`,
+											t("{browser} is signed out.", {
+												browser: describeBrowser(session.userAgent, t),
+											}),
 										)
 									}
 								>
-									{ending === session.id ? "Signing out…" : "Sign out"}
+									{ending === session.id ? t("Signing out…") : t("Sign out")}
 								</Button>
 							)}
 						</li>
@@ -285,7 +301,7 @@ export function AccountSessions({
 			{asking === "everything" ? (
 				<div className={CARD_ACTION_ROW}>
 					<p id="sign-out-everything-means">
-						This signs you out everywhere, here too, and you will have to sign in again.
+						{t("This signs you out everywhere, here too, and you will have to sign in again.")}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
@@ -295,17 +311,17 @@ export function AccountSessions({
 							disabled={ending !== null}
 							onClick={signOutOfEverything}
 						>
-							{ending === "everything" ? "Signing out…" : "Yes, sign out of everything"}
+							{ending === "everything" ? t("Signing out…") : t("Yes, sign out of everything")}
 						</Button>
 						<Button variant="ghost" size="sm" disabled={ending !== null} autoFocus onClick={cancel}>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</div>
 			) : (
 				<div className={CARD_ACTION_ROW}>
 					<p className="text-muted-foreground">
-						Ends every session, this one too, in case someone has a copy of it.
+						{t("Ends every session, this one too, in case someone has a copy of it.")}
 					</p>
 					<Button
 						ref={everythingButton}
@@ -314,7 +330,7 @@ export function AccountSessions({
 						disabled={ending !== null}
 						onClick={() => setAsking("everything")}
 					>
-						Sign out of everything
+						{t("Sign out of everything")}
 					</Button>
 				</div>
 			)}

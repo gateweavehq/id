@@ -198,7 +198,7 @@ it("writes the mails started from the account page in the language of that page"
 	expect(status).toBe(429);
 	const spent = await mailTo(moved);
 	expect(spent.subject).toBe("Gateweave ID parolanız için çok fazla deneme yapıldı");
-	expect(spent.text).toContain("Sign out of everything");
+	expect(spent.text).toContain(`"${tr.account_sign_out_everything}"`);
 });
 
 it("writes the mail about a deleted account in the language of the page", async () => {
@@ -236,4 +236,13 @@ it("opens the pages those mails lead to in Turkish for a Turkish browser", async
 		expect(inEnglish, path).toContain('<main lang="en"');
 		expect(heading(inEnglish), path).toBe(english);
 	}
+
+	const account = await page("/account", "tr-TR", true);
+	expect(account).toContain('<main lang="tr"');
+	expect(heading(account)).toBe(tr.account_heading);
+	expect(account).toContain(`>${tr.account_details}<`);
+	// English is what the document already says it is, so the page adds nothing.
+	const inEnglish = await page("/account", "fr", true);
+	expect(heading(inEnglish)).toBe("Your account");
+	expect(inEnglish).not.toMatch(/<main[^>]* lang=/);
 });

@@ -31,7 +31,7 @@ test("the Turkish credential form signs in after hydration", async ({ page, cont
 	await page.getByLabel("Parola").fill(PERSON.password);
 	await submit.click();
 	await expect(page).toHaveURL(/\/account$/);
-	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Hesabınız" })).toBeVisible();
 	expect(problems).toEqual([]);
 });
 
