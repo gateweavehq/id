@@ -24,6 +24,7 @@ declare global {
 
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+// kept-promise-ok: only the browser fills this, from an effect and a submit; no Worker request does.
 let script: Promise<NonNullable<Window["turnstile"]>> | undefined;
 
 function loadTurnstile() {
