@@ -1,6 +1,6 @@
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
-import { and, asc, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import * as v from "valibot";
 import {
 	array,
@@ -24,6 +24,7 @@ import {
 } from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
+import { addedKey, isFull, madeWith } from "./added-key";
 import {
 	CLIENT_AUTH_METHODS,
 	hostOfUris,
@@ -44,7 +45,6 @@ import {
 // "Apps a workspace adds" in docs/architecture.md. The provider's own client API stays closed: it takes
 // fields from the caller that nothing here should, so these write a fixed row instead.
 
-const APPS_PER_WORKSPACE = 20;
 const REDIRECT_URIS_PER_APP = 5;
 
 /** Names people take on trust, which no workspace's app may wear. */
@@ -251,24 +251,20 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const { organizationId, name, redirectUris, clientAuth, requirePkce } = parseBody(
-						strictObject({ ...inWorkspace, ...details, ...library }),
+					const { organizationId, name, redirectUris, clientAuth, requirePkce, key } = parseBody(
+						strictObject({ ...inWorkspace, ...details, ...library, key: v.optional(addedKey) }),
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
 					// The secret it answers with gets at every member who agrees, so it outlasts a stolen cookie.
 					requireFreshSession(session, ctx);
+					// The same form sent again, after a lost answer or by a second press. The secret was
+					// in the first answer only.
+					const already = await madeWith(db, organizationId, key);
+					if (already) return { clientId: already, clientSecret: null };
 					const problem = problemWithWorkspaceAppUris(redirectUris, issuer);
 					if (problem) refuse(problem);
 					await requireFreeName(db, name);
-					const held = await db
-						.select({ apps: count() })
-						.from(schema.oauthClient)
-						.where(workspaceAppsIn(organizationId))
-						.get();
-					if ((held?.apps ?? 0) >= APPS_PER_WORKSPACE) {
-						refuse("This workspace has as many apps as it can hold. Delete one first.");
-					}
 
 					const { row, clientId, clientSecret } = workspaceAppRow({
 						workspace: organizationId,
@@ -278,13 +274,23 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 						clientAuth,
 						requirePkce,
 					});
-					const entries = Object.entries(row);
+					const entries = Object.entries({ ...row, added_key: key ?? null });
 					const columns = sql.raw(entries.map(([column]) => `"${column}"`).join(", "));
 					const values = sql.join(
 						entries.map(([, value]) => sql`${value}`),
 						sql`, `,
 					);
-					await db.run(sql`INSERT INTO "oauth_client" (${columns}) VALUES (${values})`);
+					try {
+						await db.run(sql`INSERT INTO "oauth_client" (${columns}) VALUES (${values})`);
+					} catch (error) {
+						// Two at once: the database let one in, and this is the other one's answer.
+						const made = await madeWith(db, organizationId, key);
+						if (made) return { clientId: made, clientSecret: null };
+						if (isFull(error)) {
+							refuse("This workspace has as many apps as it can hold. Delete one first.");
+						}
+						throw error;
+					}
 
 					log("app_added", ctx, session, organizationId, {
 						clientId,

@@ -639,5 +639,9 @@
 	"workspace_answer_not_here": "An app cannot send people back to this server.",
 	"workspace_name_space": "A name cannot start or end with a space.",
 	"workspace_name_gateweave": "A name cannot hold Gateweave.",
-	"workspace_name_letter": "A name needs a letter or a digit."
+	"workspace_name_letter": "A name needs a letter or a digit.",
+	"account_password_just_set": "A password was just set, in another tab or by a second press. Reload the page. If you typed two different ones, the first counts.",
+	"account_two_factor_being_turned_on": "Two-factor sign-in is already being turned on, in another tab or by a second press. Reload the page and start again.",
+	"workspace_answer_invitation_just_made": "An invitation to this address was just made. It is on its way.",
+	"workspace_app_added_before": "That app was added already. Its secret was shown only once, so make a new one with \"Replace secret\"."
 }

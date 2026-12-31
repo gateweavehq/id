@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import * as v from "valibot";
 import {
 	array,
 	check,
@@ -17,6 +18,7 @@ import type { AuditEventType } from "../../lib/audit-event";
 import { appName, can, type WorkspaceMachineClient } from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
+import { addedKey, isFull, keepKey, madeWith } from "./added-key";
 import { type RecordEvent, whereFrom } from "./audit";
 import {
 	noStore,
@@ -31,7 +33,6 @@ import {
 // redirect URIs, no user delegation, and no shared secret. The provider checks the assertions and
 // their replay table; this plugin owns who may create the rows and what fixed shape they have.
 
-const MACHINE_CLIENTS_PER_WORKSPACE = 20;
 const AUDIENCES_PER_CLIENT = 10;
 const SCOPES_PER_CLIENT = 20;
 export const MACHINE_TOKEN_SECONDS = 15 * 60;
@@ -362,36 +363,24 @@ export function workspaceMachineClientsPlugin({
 				async (ctx) => {
 					noStore(ctx);
 					const { session } = ctx.context;
-					const body = parseBody(strictObject({ ...inWorkspace, ...details }), ctx.body);
-					const { organizationId, name, ownerId, audiences, scopes } = body;
+					const body = parseBody(
+						strictObject({ ...inWorkspace, ...details, key: v.optional(addedKey) }),
+						ctx.body,
+					);
+					const { organizationId, name, ownerId, audiences, scopes, key } = body;
 					await requireMember(db, organizationId, session).then((member) =>
 						requireRight(can(member, "manageApps")),
 					);
 					// A machine client acts with nobody watching, so making one outlasts a stolen cookie.
 					requireFreshSession(session, ctx);
+					const already = await madeWith(db, organizationId, key);
+					if (already) return { clientId: already };
 					const owner = await ownerIsMember(db, organizationId, ownerId);
 					const jwks = publicJwks(body.jwks);
 					if (!jwks) {
 						throw APIError.from("BAD_REQUEST", {
 							code: "INVALID_REQUEST",
 							message: "Enter the public JWK Set, never the private key.",
-						});
-					}
-					const held = await db
-						.select({ clients: count() })
-						.from(schema.oauthClient)
-						.where(
-							and(
-								eq(schema.oauthClient.referenceId, organizationId),
-								eq(schema.oauthClient.tokenEndpointAuthMethod, "private_key_jwt"),
-							),
-						)
-						.get();
-					if ((held?.clients ?? 0) >= MACHINE_CLIENTS_PER_WORKSPACE) {
-						throw APIError.from("BAD_REQUEST", {
-							code: "INVALID_REQUEST",
-							message:
-								"This workspace has as many machine clients as it can hold. Delete one first.",
 						});
 					}
 
@@ -418,6 +407,10 @@ export function workspaceMachineClientsPlugin({
 							.onConflictDoNothing(),
 					);
 					statements.push(db.insert(schema.oauthClient).values(made.row));
+					if (key) {
+						// In the batch, so a key that is taken takes the whole client back with it.
+						statements.push(keepKey(db, made.clientId, key));
+					}
 					statements.push(
 						...made.audiences.map((identifier) =>
 							db
@@ -432,7 +425,20 @@ export function workspaceMachineClientsPlugin({
 						),
 					);
 					// One batch, so nobody can meet a client whose resources or links are only half written.
-					await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+					try {
+						await db.batch(statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]);
+					} catch (error) {
+						const first = await madeWith(db, organizationId, key);
+						if (first) return { clientId: first };
+						if (isFull(error)) {
+							throw APIError.from("BAD_REQUEST", {
+								code: "INVALID_REQUEST",
+								message:
+									"This workspace has as many machine clients as it can hold. Delete one first.",
+							});
+						}
+						throw error;
+					}
 					log("machine_client_added", ctx, session, organizationId, {
 						clientId: made.clientId,
 						name,

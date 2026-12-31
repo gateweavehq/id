@@ -22,6 +22,9 @@ const GUIDE = "https://github.com/gateweavehq/id/blob/main/docs/connect-an-app.m
 const TEXTAREA =
 	"block min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none";
 
+const ADDED_BEFORE =
+	'That app was added already. Its secret was shown only once, so make a new one with "Replace secret".';
+
 /** What was asked for, or what went wrong. */
 async function post<Answer>(
 	path: string,
@@ -585,6 +588,7 @@ export function WorkspaceApps({
 	const [pending, setPending] = useState(false);
 	const [revealed, setRevealed] = useState<Revealed | null>(null);
 	const { id: workspaceId, name: workspaceName } = details.workspace;
+	const sent = useRef<{ filled: string; key: string } | null>(null);
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -593,20 +597,33 @@ export function WorkspaceApps({
 		const name = String(form.get("name")).trim();
 		setPending(true);
 		setError(null);
-		const result = await post<{ clientId: string; clientSecret: string }>("/workspaces/apps/add", {
+		const app = {
 			organizationId: workspaceId,
 			name,
 			redirectUris: urisIn(String(form.get("redirectUris"))),
 			clientAuth: form.get("clientAuth"),
 			requirePkce: form.has("requirePkce"),
-		});
+		};
+		// One key for one filled form: sent again as it is, it adds nothing.
+		const filled = JSON.stringify(app);
+		if (sent.current?.filled !== filled) sent.current = { filled, key: crypto.randomUUID() };
+		const result = await post<{ clientId: string; clientSecret: string | null }>(
+			"/workspaces/apps/add",
+			{ ...app, key: sent.current.key },
+		);
 		setPending(false);
 		if (!result.ok) {
 			setError(result.failure);
 			return;
 		}
+		sent.current = null;
 		formElement.reset();
-		setRevealed({ name, ...result.data, issuer: window.location.origin });
+		const { clientId, clientSecret } = result.data;
+		if (clientSecret) {
+			setRevealed({ name, clientId, clientSecret, issuer: window.location.origin });
+		} else {
+			setError(ADDED_BEFORE);
+		}
 		await reload();
 	}
 

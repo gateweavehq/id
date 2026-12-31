@@ -293,6 +293,29 @@ describe("machine clients", () => {
 		expect(await refused.json()).toMatchObject({ error: "invalid_client" });
 	});
 
+	it("makes one for one filled form, also when it is sent twice at once", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const signing = await newKey();
+		const once = { ownerId: await memberIdOf(owner, workspace), key: crypto.randomUUID() };
+		const both = await Promise.all([
+			addMachine(owner, workspace, signing, once),
+			addMachine(owner, workspace, signing, once),
+		]);
+		expect(both.map(({ response }) => response.status)).toEqual([200, 200]);
+		expect(both[0].clientId).toBeTruthy();
+		expect(both[1].clientId).toBe(both[0].clientId);
+		const again = await addMachine(owner, workspace, signing, once);
+		expect(again.clientId).toBe(both[0].clientId);
+		// Another form is another client.
+		const other = await addMachine(owner, workspace, await newKey(), {
+			...once,
+			key: crypto.randomUUID(),
+		});
+		expect(other.response.status).toBe(200);
+		expect(other.clientId).not.toBe(both[0].clientId);
+	});
+
 	it("keeps a workspace machine client when its named owner deletes their account", async () => {
 		const owner = await newPerson();
 		const workspace = await newWorkspace(owner);
