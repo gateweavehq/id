@@ -13,7 +13,15 @@ import {
 	string,
 } from "#/lib/schema";
 import type { AuditEventType } from "../../lib/audit-event";
-import { appName, can, comparableName, type WorkspaceApp } from "../../lib/workspace";
+import { holdsWebAddress } from "../../lib/web-address";
+import {
+	appName,
+	can,
+	comparableName,
+	keptName,
+	NAME_WITH_LINK,
+	type WorkspaceApp,
+} from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
 import {
@@ -296,9 +304,11 @@ export function workspaceAppsPlugin({ db, issuer, record }: AppsConfig): BetterA
 					noStore(ctx);
 					const { session } = ctx.context;
 					const { organizationId, clientId, name, redirectUris, clientAuth, requirePkce } =
-						parseBody(strictObject({ ...anApp, ...details, ...library }), ctx.body);
+						// An app may keep a name from before addresses in names were refused.
+						parseBody(strictObject({ ...anApp, ...details, name: keptName, ...library }), ctx.body);
 					await requireManager(db, organizationId, session);
 					const app = await requireApp(db, organizationId, clientId);
+					if (name !== app.name && holdsWebAddress(name)) refuse(NAME_WITH_LINK);
 					// It takes away what protects the members who use the app, so a stolen cookie should not.
 					if (requirePkce === false && app.requirePkce !== false) requireFreshSession(session, ctx);
 					const problem = problemWithWorkspaceAppUris(redirectUris, issuer);
