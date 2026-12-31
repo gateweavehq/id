@@ -12,6 +12,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { type DeleteAccountCheck, onlyOwnerWords, RUNS_THE_SERVER } from "#/lib/delete-account";
+import { usePhrase } from "#/lib/say";
 import { workspaceFailure } from "#/lib/workspace";
 
 const NOT_CHECKED = "This could not be checked just now. Please try again.";
@@ -41,6 +42,7 @@ export function AccountDelete({
 	hasPassword: boolean;
 	onDeleted: () => void;
 }) {
+	const t = usePhrase();
 	const [step, setStep] = useState<Step>({ name: "resting" });
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -99,21 +101,26 @@ export function AccountDelete({
 	return (
 		<AccountCard
 			id="delete-heading"
-			title="Delete account"
+			title={t("Delete account")}
 			level={2}
 			danger
-			aside={<span className="text-xs font-medium text-destructive">Cannot be undone</span>}
+			aside={<span className="text-xs font-medium text-destructive">{t("Cannot be undone")}</span>}
 		>
 			{step.name === "held" && (
 				<div className={CARD_FORM}>
-					<p className="font-medium">This account cannot be deleted yet.</p>
-					{step.by.runsServer && <p className="text-muted-foreground">{RUNS_THE_SERVER.message}</p>}
+					<p className="font-medium">{t("This account cannot be deleted yet.")}</p>
+					{step.by.runsServer && (
+						<p className="text-muted-foreground">{t(RUNS_THE_SERVER.message)}</p>
+					)}
 					{step.by.onlyOwnerOf.length > 0 && (
 						<>
 							<p className="text-muted-foreground">
-								{onlyOwnerWords(step.by.onlyOwnerOf.map(({ name }) => name))}
+								{onlyOwnerWords(
+									step.by.onlyOwnerOf.map(({ name }) => name),
+									t,
+								)}
 							</p>
-							<ul aria-label="Workspaces that need another owner" className="space-y-1">
+							<ul aria-label={t("Workspaces that need another owner")} className="space-y-1">
 								{step.by.onlyOwnerOf.map((workspace) => (
 									<li key={workspace.slug}>
 										<Link
@@ -121,7 +128,7 @@ export function AccountDelete({
 											params={{ slug: workspace.slug }}
 											className="break-words font-medium underline underline-offset-4"
 										>
-											Open {workspace.name}
+											{t("Open {name}", { name: workspace.name })}
 										</Link>
 									</li>
 								))}
@@ -130,7 +137,7 @@ export function AccountDelete({
 					)}
 					{/* Nothing here deletes anything, so this is all there is to press. */}
 					<Button type="button" variant="outline" size="sm" autoFocus onClick={close}>
-						Close
+						{t("Close")}
 					</Button>
 				</div>
 			)}
@@ -139,16 +146,21 @@ export function AccountDelete({
 				// A mistake is about what was typed, so it goes once that changes.
 				<form onSubmit={onSubmit} onChange={() => setError(null)} className={CARD_FORM}>
 					<p className="text-sm text-muted-foreground">
-						This removes your account and takes you out of your workspaces. It cannot be undone.
+						{t(
+							"This removes your account and takes you out of your workspaces. It cannot be undone.",
+						)}
 					</p>
 					<ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
 						<li>
-							Apps you signed in to keep what they already hold about you, and some may keep you
-							signed in for a while, so delete your account in each of them too.
+							{t(
+								"Apps you signed in to keep what they already hold about you, and some may keep you signed in for a while, so delete your account in each of them too.",
+							)}
 						</li>
-						<li>Workspaces keep the apps you added to them.</li>
-						<li>Invitations you sent that nobody has taken stop working.</li>
-						<li>The record of what happened on this account stays for 90 days, then goes.</li>
+						<li>{t("Workspaces keep the apps you added to them.")}</li>
+						<li>{t("Invitations you sent that nobody has taken stop working.")}</li>
+						<li>
+							{t("The record of what happened on this account stays for 90 days, then goes.")}
+						</li>
 					</ul>
 					{hasPassword ? (
 						<>
@@ -162,7 +174,7 @@ export function AccountDelete({
 								hidden
 							/>
 							<div className="space-y-2">
-								<Label htmlFor="delete-password">Your password</Label>
+								<Label htmlFor="delete-password">{t("Your password")}</Label>
 								<Input
 									id="delete-password"
 									name="password"
@@ -175,7 +187,7 @@ export function AccountDelete({
 						</>
 					) : (
 						<div className="space-y-2">
-							<Label htmlFor="delete-address">Type your email address to confirm</Label>
+							<Label htmlFor="delete-address">{t("Type your email address to confirm")}</Label>
 							<Input
 								id="delete-address"
 								name="address"
@@ -188,15 +200,15 @@ export function AccountDelete({
 					)}
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{error}
+							{t(error)}
 						</p>
 					)}
 					<div className="flex flex-wrap gap-2">
 						<LiveButton type="submit" variant="destructive" size="sm" disabled={pending}>
-							{pending ? "Deleting…" : "Delete my account"}
+							{pending ? t("Deleting…") : t("Delete my account")}
 						</LiveButton>
 						<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={close}>
-							Keep it
+							{t("Keep it")}
 						</Button>
 					</div>
 				</form>
@@ -206,11 +218,11 @@ export function AccountDelete({
 				<>
 					{error && (
 						<p role="alert" className="px-4 py-3 text-destructive">
-							{error}
+							{t(error)}
 						</p>
 					)}
 					<div className={CARD_ACTION_ROW}>
-						<p className="text-muted-foreground">Remove this account for good.</p>
+						<p className="text-muted-foreground">{t("Remove this account for good.")}</p>
 						{/* Not disabled while it checks, which would take the focus from whoever pressed it. */}
 						<LiveButton
 							ref={opener}
@@ -221,7 +233,7 @@ export function AccountDelete({
 								if (step.name === "resting") open();
 							}}
 						>
-							{step.name === "checking" ? "Checking…" : "Delete account"}
+							{step.name === "checking" ? t("Checking…") : t("Delete account")}
 						</LiveButton>
 					</div>
 				</>

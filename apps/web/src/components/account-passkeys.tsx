@@ -11,12 +11,14 @@ import {
 } from "#/components/account-section";
 import { ConfirmFactor } from "#/components/confirm-factor";
 import { LiveButton } from "#/components/live-button";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
 import { nothingHappened, passkeyFailure } from "#/lib/passkey-errors";
+import { usePhrase } from "#/lib/say";
 import { TWO_FACTORS_TO_ADD_A_PASSKEY } from "#/lib/sign-in-method";
 
 /**
@@ -61,6 +63,7 @@ export function AccountPasskeys({
 	/** Whether this session confirmed a second factor within the last ten minutes. */
 	factorConfirmed: boolean;
 }) {
+	const t = usePhrase();
 	const hydrated = useHydrated();
 	const router = useRouter();
 	const {
@@ -103,21 +106,21 @@ export function AccountPasskeys({
 	return (
 		<AccountCard
 			id="passkeys-heading"
-			title="Passkeys"
+			title={t("Passkeys")}
 			headingRef={heading}
 			aside={
 				canAdd &&
 				canUsePasskeys &&
 				!signInFirst && (
 					<LiveButton variant="outline" size="sm" disabled={adding} onClick={add}>
-						{adding ? "Adding…" : "Add a passkey"}
+						{adding ? t("Adding…") : t("Add a passkey")}
 					</LiveButton>
 				)
 			}
 		>
 			{error && (
 				<p role="alert" className={`${CARD_ROW} text-destructive`}>
-					{error}
+					{t(error)}
 				</p>
 			)}
 			{failure && (
@@ -133,7 +136,7 @@ export function AccountPasskeys({
 			{canUsePasskeys && signInFirst && (
 				<>
 					<p className={`${CARD_ROW} text-muted-foreground`}>
-						{hasPasskeys ? TWO_FACTORS_TO_ADD_OR_REMOVE : TWO_FACTORS_TO_ADD_A_PASSKEY.message}
+						{t(hasPasskeys ? TWO_FACTORS_TO_ADD_OR_REMOVE : TWO_FACTORS_TO_ADD_A_PASSKEY.message)}
 					</p>
 					<ConfirmFactor
 						hasPasskey={hasPasskeys}
@@ -143,11 +146,12 @@ export function AccountPasskeys({
 				</>
 			)}
 			{passkeys === null ? (
-				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
+				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>{t("Loading…")}</p>
 			) : passkeys.length === 0 ? (
 				<p className={`${CARD_ROW} text-muted-foreground`}>
-					Sign in with your fingerprint, your face or your device's PIN, with nothing to type and
-					nothing a fake site could ask you for.
+					{t(
+						"Sign in with your fingerprint, your face or your device's PIN, with nothing to type and nothing a fake site could ask you for.",
+					)}
 				</p>
 			) : (
 				<ul className="divide-y">
@@ -182,9 +186,11 @@ function PasskeyRow({
 	onRemoved: () => void;
 	onError: (message: string | null) => void;
 }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const [mode, setMode] = useState<"showing" | "renaming" | "removing">("showing");
 	const [pending, setPending] = useState(false);
-	const name = passkey.name || "Passkey";
+	const name = passkey.name || t("Passkey");
 	// Each step takes the place of the button that opened it.
 	const renameButton = useFocusBack<HTMLButtonElement>(mode === "renaming");
 	const removeButton = useFocusBack<HTMLButtonElement>(mode === "removing");
@@ -222,7 +228,7 @@ function PasskeyRow({
 			<li className={CARD_ROW}>
 				<form onSubmit={rename} className="flex flex-col gap-2 sm:flex-row sm:items-end">
 					<div className="min-w-0 flex-1 space-y-1.5">
-						<Label htmlFor={`passkey-${passkey.id}`}>Name</Label>
+						<Label htmlFor={`passkey-${passkey.id}`}>{t("Name")}</Label>
 						<Input
 							id={`passkey-${passkey.id}`}
 							name="name"
@@ -235,7 +241,7 @@ function PasskeyRow({
 					</div>
 					<div className="flex gap-2">
 						<Button type="submit" size="sm" className={ROW_BUTTON} disabled={pending}>
-							{pending ? "Saving…" : "Save"}
+							{pending ? t("Saving…") : t("Save")}
 						</Button>
 						<Button
 							type="button"
@@ -245,7 +251,7 @@ function PasskeyRow({
 							disabled={pending}
 							onClick={() => setMode("showing")}
 						>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</form>
@@ -258,18 +264,18 @@ function PasskeyRow({
 			<div className="min-w-0">
 				<p className="break-words font-medium">{name}</p>
 				<p className="text-xs text-muted-foreground">
-					{passkey.createdAt && `Added ${formatDay(passkey.createdAt)}`}
-					{passkey.backedUp && " · Synced between your devices"}
+					{passkey.createdAt && t("Added {day}", { day: formatDay(passkey.createdAt, locale) })}
+					{passkey.backedUp && ` · ${t("Synced between your devices")}`}
 				</p>
 			</div>
 			{mode === "removing" ? (
 				<div className="flex shrink-0 items-center gap-2">
-					<span className="text-xs text-muted-foreground">Remove it?</span>
+					<span className="text-xs text-muted-foreground">{t("Remove it?")}</span>
 					<Button
 						variant="destructive"
 						size="sm"
 						className={ROW_BUTTON}
-						aria-label={`Remove ${name}`}
+						aria-label={t("Remove {name}", { name })}
 						disabled={pending}
 						onClick={() =>
 							run(
@@ -282,7 +288,7 @@ function PasskeyRow({
 							)
 						}
 					>
-						{pending ? "Removing…" : "Remove"}
+						{pending ? t("Removing…") : t("Remove")}
 					</Button>
 					<Button
 						variant="ghost"
@@ -293,7 +299,7 @@ function PasskeyRow({
 						autoFocus
 						onClick={() => setMode("showing")}
 					>
-						Keep
+						{t("Keep")}
 					</Button>
 				</div>
 			) : (
@@ -303,10 +309,10 @@ function PasskeyRow({
 						variant="ghost"
 						size="sm"
 						className={ROW_BUTTON}
-						aria-label={`Rename ${name}`}
+						aria-label={t("Rename {name}", { name })}
 						onClick={() => setMode("renaming")}
 					>
-						Rename
+						{t("Rename")}
 					</Button>
 					{mayRemove && (
 						<Button
@@ -314,10 +320,10 @@ function PasskeyRow({
 							variant="ghost"
 							size="sm"
 							className={ROW_BUTTON}
-							aria-label={`Remove ${name}`}
+							aria-label={t("Remove {name}", { name })}
 							onClick={() => setMode("removing")}
 						>
-							Remove
+							{t("Remove")}
 						</Button>
 					)}
 				</div>

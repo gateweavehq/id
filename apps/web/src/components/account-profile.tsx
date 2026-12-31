@@ -6,6 +6,7 @@ import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { usePhrase } from "#/lib/say";
 
 export function AccountProfile({
 	name,
@@ -17,6 +18,7 @@ export function AccountProfile({
 	/** Absent where this server cannot send the code. */
 	change?: EmailChange | undefined;
 }) {
+	const t = usePhrase();
 	const router = useRouter();
 	const [value, setValue] = useState(name);
 	const [error, setError] = useState<string | null>(null);
@@ -52,10 +54,10 @@ export function AccountProfile({
 	}
 
 	return (
-		<AccountCard id="details-heading" title="Your details">
+		<AccountCard id="details-heading" title={t("Your details")}>
 			<form onSubmit={onSubmit} className={CARD_FORM}>
 				<div className="space-y-2">
-					<Label htmlFor="email">Email</Label>
+					<Label htmlFor="email">{t("Email")}</Label>
 					<Input
 						id="email"
 						type="email"
@@ -65,11 +67,11 @@ export function AccountProfile({
 						aria-describedby="email-hint"
 					/>
 					<p id="email-hint" className="text-xs text-muted-foreground">
-						{change ? "You can change it below." : "Your address cannot be changed here."}
+						{change ? t("You can change it below.") : t("Your address cannot be changed here.")}
 					</p>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="name">Name</Label>
+					<Label htmlFor="name">{t("Name")}</Label>
 					<Input
 						id="name"
 						name="name"
@@ -88,16 +90,16 @@ export function AccountProfile({
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{t(error)}
 					</p>
 				)}
 				{saved && (
 					<p role="status" className="text-sm text-muted-foreground">
-						Saved.
+						{t("Saved.")}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" disabled={pending || next === name}>
-					{pending ? "Saving…" : "Save"}
+					{pending ? t("Saving…") : t("Save")}
 				</LiveButton>
 			</form>
 			{change && <AccountEmail {...change} />}

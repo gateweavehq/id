@@ -1,5 +1,6 @@
 import { type ReactNode, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
+import { usePhrase } from "#/lib/say";
 import { cn } from "#/lib/utils";
 
 /** A button in a row of a list. A finger needs more than a pointer does, so it is taller on a phone. */
@@ -90,10 +91,11 @@ export function LoadFailure({
 	loading: boolean;
 	onRetry: () => void;
 }) {
+	const t = usePhrase();
 	return (
 		<div className={CARD_ACTION_ROW}>
 			<p role="alert" className="text-destructive">
-				{message}
+				{t(message)}
 			</p>
 			{/* Not disabled while it tries, which would take the focus from whoever pressed it. */}
 			<Button
@@ -105,7 +107,7 @@ export function LoadFailure({
 					if (!loading) onRetry();
 				}}
 			>
-				{loading ? "Trying…" : "Try again"}
+				{loading ? t("Trying…") : t("Try again")}
 			</Button>
 		</div>
 	);

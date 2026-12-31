@@ -6,11 +6,14 @@ import {
 	ROW_BUTTON,
 	useLoaded,
 } from "#/components/account-section";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { byDay, concernOf, dayName, foldActivity, ifNotYou } from "#/lib/activity";
 import { type AuditActivity, describeActivity } from "#/lib/audit-event";
 import { authClient } from "#/lib/auth-client";
-import { DATE_LOCALE, formatClock } from "#/lib/dates";
+import { dateLocale, formatClock } from "#/lib/dates";
+import { sayDevice } from "#/lib/device";
+import { usePhrase } from "#/lib/say";
 import { cn } from "#/lib/utils";
 
 const NOT_LOADED = "Your activity could not be loaded";
@@ -30,6 +33,8 @@ const listActivity = () => authClient.$fetch<{ events: AuditActivity[] }>("/acco
  * that matters is not the fortieth of fifty alike.
  */
 export function AccountActivity({ hasPassword }: { hasPassword: boolean }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const { data, failure, loading, reload } = useLoaded(listActivity, NOT_LOADED);
 	const [shown, setShown] = useState(PAGE);
 	const heading = useRef<HTMLHeadingElement>(null);
@@ -43,7 +48,7 @@ export function AccountActivity({ hasPassword }: { hasPassword: boolean }) {
 	}, [shown]);
 
 	return (
-		<AccountCard id="activity-heading" title="Recent activity" headingRef={heading}>
+		<AccountCard id="activity-heading" title={t("Recent activity")} headingRef={heading}>
 			{failure && (
 				<LoadFailure
 					message={failure}
@@ -55,13 +60,13 @@ export function AccountActivity({ hasPassword }: { hasPassword: boolean }) {
 				/>
 			)}
 			{events === null ? (
-				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
+				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>{t("Loading…")}</p>
 			) : (
 				<>
 					{byDay(events.slice(0, shown)).map(({ day, events: thatDay }) => (
 						<div key={day.getTime()}>
 							<h4 className="px-4 pt-3 text-xs font-medium text-muted-foreground">
-								{dayName(day, now, DATE_LOCALE)}
+								{dayName(day, now, dateLocale(locale), t)}
 							</h4>
 							<ul>
 								{thatDay.map((event) => (
@@ -83,14 +88,16 @@ export function AccountActivity({ hasPassword }: { hasPassword: boolean }) {
 								className={ROW_BUTTON}
 								onClick={() => setShown(shown + PAGE)}
 							>
-								Show more
+								{t("Show more")}
 							</Button>
 						</div>
 					) : (
 						data &&
 						data.events.length >= MOST && (
 							<p className={`${CARD_ROW} text-xs text-muted-foreground`}>
-								These are the latest {MOST}. Anything older is not shown here.
+								{t("These are the latest {count}. Anything older is not shown here.", {
+									count: MOST,
+								})}
 							</p>
 						)
 					)}
@@ -110,6 +117,8 @@ function ActivityRow({
 	/** For the row that takes the focus when "Show more" brings it. */
 	rowRef: Ref<HTMLLIElement> | undefined;
 }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const concern = concernOf(event);
 	return (
 		<li
@@ -125,16 +134,16 @@ function ActivityRow({
 			)}
 		>
 			<p className={cn("font-medium", concern === "alarm" && "text-destructive")}>
-				{describeActivity(event)}
+				{describeActivity(event, t)}
 			</p>
 			<p className="break-words text-xs text-muted-foreground">
-				{formatClock(event.at)}
-				{event.device && ` · ${event.device}`}
+				{formatClock(event.at, locale)}
+				{event.device && ` · ${sayDevice(event.device, t)}`}
 				{event.ip && ` · ${event.ip}`}
 			</p>
 			{concern && (
 				<p className={cn("text-xs", concern === "alarm" ? "font-medium" : "text-muted-foreground")}>
-					{ifNotYou(concern, hasPassword)}
+					{ifNotYou(concern, hasPassword, t)}
 				</p>
 			)}
 		</li>

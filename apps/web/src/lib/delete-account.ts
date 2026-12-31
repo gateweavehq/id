@@ -1,6 +1,8 @@
 // What stands between someone and deleting their account, in the words the server refuses with and
 // the account page shows before it asks for anything.
 
+import { inEnglish, type Phrase } from "./phrase";
+
 export const RUNS_THE_SERVER = {
 	code: "RUNS_THE_SERVER",
 	message:
@@ -15,8 +17,13 @@ export interface DeleteAccountCheck {
 }
 
 /** Which workspaces need another owner first. "Of each" is for more than one. */
-export function onlyOwnerWords(names: string[]): string {
+export function onlyOwnerWords(names: string[], t: Phrase = inEnglish): string {
 	return names.length === 1
-		? `You are the only owner of ${names[0]}. Make someone else an owner, or delete it, first.`
-		: `You are the only owner of ${names.join(", ")}. Make someone else an owner of each, or delete it, first.`;
+		? t("You are the only owner of {names}. Make someone else an owner, or delete it, first.", {
+				names: names.join(""),
+			})
+		: t(
+				"You are the only owner of {names}. Make someone else an owner of each, or delete it, first.",
+				{ names: names.join(", ") },
+			);
 }

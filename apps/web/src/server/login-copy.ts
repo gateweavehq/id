@@ -4,16 +4,11 @@ import { preferredLanguage } from "./preferred-language";
 
 // A sentence with a value in it keeps `{email}` and the like where the value goes, in each language,
 // so that the page can put it where the translation has it. See `sayWith` in `lib/say`.
-const PLACES = {
-	email: "{email}",
-	inviter: "{inviter}",
-	role: "{role}",
-	workspace: "{workspace}",
-	app: "{app}",
-	host: "{host}",
-};
+const PLACES = new Proxy({} as Record<string, string>, {
+	get: (_, name) => `{${String(name)}}`,
+});
 
-type Message = (input: typeof PLACES, options: { locale: Locale }) => string;
+type Message = (input: Record<string, string>, options: { locale: Locale }) => string;
 
 /** The page's language, and its words in it by their English. See `lib/say`. */
 export function loginCopy(acceptLanguage: string | null) {

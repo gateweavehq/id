@@ -1,4 +1,5 @@
 import type { AuditActivity } from "./audit-event";
+import { inEnglish, type Phrase } from "./phrase";
 
 // How the account page arranges someone's activity. The log itself stays as it is: every row is
 // still there for whoever reads it another way.
@@ -68,15 +69,15 @@ export function concernOf(event: AuditActivity): Concern | undefined {
 }
 
 /** What to do if it was not them. An account with no password has none to change. */
-export function ifNotYou(concern: Concern, hasPassword: boolean): string {
+export function ifNotYou(concern: Concern, hasPassword: boolean, t: Phrase = inEnglish): string {
 	if (concern === "alarm") {
 		return hasPassword
-			? "Not you? Change your password now and sign out of everything."
-			: "Not you? Sign out of everything.";
+			? t("Not you? Change your password now and sign out of everything.")
+			: t("Not you? Sign out of everything.");
 	}
 	return hasPassword
-		? "Not you? If this keeps happening, change your password."
-		: "Not you? If this keeps happening, sign out of everything.";
+		? t("Not you? If this keeps happening, change your password.")
+		: t("Not you? If this keeps happening, sign out of everything.");
 }
 
 export interface ActivityDay {
@@ -102,11 +103,11 @@ export function byDay(events: AuditActivity[]): ActivityDay[] {
 }
 
 /** "Today", "Yesterday", or the date, with its year once that is not this one. */
-export function dayName(day: Date, now: Date, locale?: string): string {
+export function dayName(day: Date, now: Date, locale?: string, t: Phrase = inEnglish): string {
 	const today = startOfDay(now);
-	if (day.getTime() === today.getTime()) return "Today";
+	if (day.getTime() === today.getTime()) return t("Today");
 	const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
-	if (day.getTime() === yesterday.getTime()) return "Yesterday";
+	if (day.getTime() === yesterday.getTime()) return t("Yesterday");
 	return day.toLocaleDateString(locale, {
 		weekday: "long",
 		month: "long",

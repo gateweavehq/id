@@ -1,8 +1,17 @@
-import { createContext, createElement, Fragment, type ReactNode, useContext } from "react";
+import {
+	createContext,
+	createElement,
+	Fragment,
+	type ReactNode,
+	useCallback,
+	useContext,
+} from "react";
+import { fill, type Phrase } from "./phrase";
 
-// Pages are written in English, and the pages around signing in are shown in Turkish too. What it shares with
-// other pages, and what the server answers, is looked up by its English words where it is shown. Words
-// without a translation, and every page that has no provider, stay as they are.
+// Pages are written in English. Those around signing in and the account page are shown in Turkish
+// too. What they share with other pages, and what the server answers, is looked up by its English
+// words where it is shown. Words without a translation, and every page that has no provider, stay as
+// they are.
 
 export type Say = (words: ReactNode) => ReactNode;
 
@@ -17,6 +26,12 @@ export const SayProvider = SayContext.Provider;
 
 export function useSay(): Say {
 	return useContext(SayContext);
+}
+
+/** `say` for words that must be text, with their values filled in. See `lib/phrase`. */
+export function usePhrase(): Phrase {
+	const say = useSay();
+	return useCallback<Phrase>((words, values) => fill(sayText(say, words), values), [say]);
 }
 
 /** Words that must stay text, such as a document's title. */

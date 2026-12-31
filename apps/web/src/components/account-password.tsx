@@ -12,6 +12,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { usePhrase } from "#/lib/say";
 
 const NOT_SAVED = "Your password could not be saved. Please try again.";
 
@@ -31,6 +32,7 @@ function failureOf(error: object & { message?: string | undefined }): string {
  * since most visits to this page are not about the password.
  */
 export function AccountPassword({ email, hasPassword }: { email: string; hasPassword: boolean }) {
+	const t = usePhrase();
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -79,11 +81,11 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 	}
 
 	return (
-		<AccountCard id="password-heading" title="Password">
+		<AccountCard id="password-heading" title={t("Password")}>
 			{/* In the page from the start, and outside what opens and closes, or a screen reader would
 			    not hear it arrive: a region that appears with its words in it is often not announced. */}
 			<p aria-live="polite" className={notice ? `${CARD_ROW} text-muted-foreground` : "sr-only"}>
-				{notice}
+				{notice && t(notice)}
 			</p>
 			{open ? (
 				// A mistake is about what was typed, so it goes once that changes.
@@ -99,7 +101,7 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 					/>
 					{hasPassword && (
 						<div className="space-y-2">
-							<Label htmlFor="current">Current password</Label>
+							<Label htmlFor="current">{t("Current password")}</Label>
 							<Input
 								id="current"
 								name="current"
@@ -111,7 +113,7 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 						</div>
 					)}
 					<div className="space-y-2">
-						<Label htmlFor="password">New password</Label>
+						<Label htmlFor="password">{t("New password")}</Label>
 						<Input
 							id="password"
 							name="password"
@@ -124,12 +126,12 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 						/>
 						<p id="password-hint" className="text-xs text-muted-foreground">
 							{hasPassword
-								? "At least 8 characters. Changing it signs you out on your other devices."
-								: "At least 8 characters."}
+								? t("At least 8 characters. Changing it signs you out on your other devices.")
+								: t("At least 8 characters.")}
 						</p>
 					</div>
 					<div className="space-y-2">
-						<Label htmlFor="confirm">Repeat it</Label>
+						<Label htmlFor="confirm">{t("Repeat it")}</Label>
 						<Input
 							id="confirm"
 							name="confirm"
@@ -141,12 +143,12 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 					</div>
 					{error && (
 						<p role="alert" className="text-sm text-destructive">
-							{error}
+							{t(error)}
 						</p>
 					)}
 					<div className="flex flex-wrap gap-2">
 						<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
-							{pending ? "Saving…" : "Save password"}
+							{pending ? t("Saving…") : t("Save password")}
 						</LiveButton>
 						<Button
 							type="button"
@@ -158,7 +160,7 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 								setError(null);
 							}}
 						>
-							Cancel
+							{t("Cancel")}
 						</Button>
 					</div>
 				</form>
@@ -166,8 +168,8 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 				<div className={CARD_ACTION_ROW}>
 					<p className="text-muted-foreground">
 						{hasPassword
-							? "You have a password. Changing it signs you out on your other devices."
-							: "This account has no password."}
+							? t("You have a password. Changing it signs you out on your other devices.")
+							: t("This account has no password.")}
 					</p>
 					<LiveButton
 						ref={opener}
@@ -178,7 +180,7 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 							setOpen(true);
 						}}
 					>
-						{hasPassword ? "Change password" : "Add password"}
+						{hasPassword ? t("Change password") : t("Add password")}
 					</LiveButton>
 				</div>
 			)}

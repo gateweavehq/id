@@ -7,6 +7,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { usePhrase } from "#/lib/say";
 
 export interface EmailChange {
 	hasPassword: boolean;
@@ -35,6 +36,7 @@ export function AccountEmail({
 	hasAuthenticator,
 	factorConfirmed,
 }: EmailChange) {
+	const t = usePhrase();
 	const router = useRouter();
 	const [step, setStep] = useState<"closed" | "address" | "code" | "done">("closed");
 	const [to, setTo] = useState("");
@@ -87,11 +89,11 @@ export function AccountEmail({
 			<div className={`${CARD_ROW} space-y-2`}>
 				{step === "done" && (
 					<p role="status" className="text-sm text-muted-foreground">
-						Your address was changed. Every other session is signed out.
+						{t("Your address was changed. Every other session is signed out.")}
 					</p>
 				)}
 				<Button variant="outline" size="sm" onClick={() => setStep("address")}>
-					Change email address
+					{t("Change email address")}
 				</Button>
 			</div>
 		);
@@ -99,7 +101,7 @@ export function AccountEmail({
 
 	const alert = error && (
 		<p role="alert" className="text-sm text-destructive">
-			{error}
+			{t(error)}
 		</p>
 	);
 
@@ -123,11 +125,13 @@ export function AccountEmail({
 		return (
 			<form key="code" onSubmit={confirm} className={CARD_FORM}>
 				<p role="status" className="text-sm text-muted-foreground">
-					Enter the code sent to {to}. Your address stays as it is until you do. No code arrives at
-					an address that already has an account.
+					{t(
+						"Enter the code sent to {to}. Your address stays as it is until you do. No code arrives at an address that already has an account.",
+						{ to },
+					)}
 				</p>
 				<div className="space-y-2">
-					<Label htmlFor="email-code">Code</Label>
+					<Label htmlFor="email-code">{t("Code")}</Label>
 					<Input
 						id="email-code"
 						name="email-code"
@@ -142,10 +146,10 @@ export function AccountEmail({
 				{alert}
 				<div className="flex gap-2">
 					<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
-						{pending ? "Changing…" : "Change address"}
+						{pending ? t("Changing…") : t("Change address")}
 					</LiveButton>
 					<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
-						Cancel
+						{t("Cancel")}
 					</Button>
 				</div>
 			</form>
@@ -155,12 +159,12 @@ export function AccountEmail({
 	return (
 		<form key="address" onSubmit={ask} className={CARD_FORM}>
 			<div className="space-y-2">
-				<Label htmlFor="new-email">New email address</Label>
+				<Label htmlFor="new-email">{t("New email address")}</Label>
 				<Input id="new-email" name="new-email" type="email" autoComplete="email" required />
 			</div>
 			{hasPassword && (
 				<div className="space-y-2">
-					<Label htmlFor="email-password">Your password</Label>
+					<Label htmlFor="email-password">{t("Your password")}</Label>
 					<Input
 						id="email-password"
 						name="email-password"
@@ -173,10 +177,10 @@ export function AccountEmail({
 			{alert}
 			<div className="flex gap-2">
 				<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
-					{pending ? "Sending…" : "Send a code"}
+					{pending ? t("Sending…") : t("Send a code")}
 				</LiveButton>
 				<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
-					Cancel
+					{t("Cancel")}
 				</Button>
 			</div>
 		</form>

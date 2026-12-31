@@ -7,10 +7,12 @@ import {
 	useFocusBack,
 	useLoaded,
 } from "#/components/account-section";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { type AllowedApp, scopeWords, type UsedProduct } from "#/lib/allowed-app";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
+import { usePhrase } from "#/lib/say";
 
 const PRODUCTS_NOT_LOADED = "The products you use could not be loaded";
 const NOT_LOADED = "The apps you allowed could not be loaded";
@@ -25,15 +27,17 @@ const listAllowed = () => authClient.$fetch<{ apps: AllowedApp[] }>("/account/al
  * loads in the browser, as the sessions above it do, so that dates read in their own time zone.
  */
 export function AccountProducts() {
+	const t = usePhrase();
+	const locale = useLocale();
 	const { data, failure, loading, reload } = useLoaded(listProducts, PRODUCTS_NOT_LOADED);
 	const heading = useRef<HTMLHeadingElement>(null);
 	const products = data?.products ?? null;
 
 	return (
 		// Not "Gateweave products": a server someone else runs lists whatever apps it registered here.
-		<AccountCard id="products-heading" title="Products you use" headingRef={heading}>
+		<AccountCard id="products-heading" title={t("Products you use")} headingRef={heading}>
 			<p className={`${CARD_ROW} text-xs text-muted-foreground`}>
-				These are part of this service, so they do not ask first.
+				{t("These are part of this service, so they do not ask first.")}
 			</p>
 			{failure && (
 				<LoadFailure
@@ -45,11 +49,12 @@ export function AccountProducts() {
 				/>
 			)}
 			{products === null ? (
-				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
+				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>{t("Loading…")}</p>
 			) : products.length === 0 ? (
 				<p className={`${CARD_ROW} text-muted-foreground`}>
-					You have not signed in to a product with this account in the last 90 days. The ones you
-					sign in to are listed here, with a way back to each.
+					{t(
+						"You have not signed in to a product with this account in the last 90 days. The ones you sign in to are listed here, with a way back to each.",
+					)}
 				</p>
 			) : (
 				<ul aria-labelledby="products-heading" className="divide-y">
@@ -62,13 +67,13 @@ export function AccountProducts() {
 								<p className="break-words font-medium">{product.name}</p>
 								<p className="break-words text-xs text-muted-foreground">
 									{product.host && `${product.host} · `}
-									Last signed in {formatDay(product.lastSignIn)}
+									{t("Last signed in {day}", { day: formatDay(product.lastSignIn, locale) })}
 								</p>
 							</div>
 							{product.openUrl && (
 								<Button asChild variant="outline" size="sm" className={ROW_BUTTON}>
-									<a href={product.openUrl} aria-label={`Open ${product.name}`}>
-										Open
+									<a href={product.openUrl} aria-label={t("Open {name}", { name: product.name })}>
+										{t("Open")}
 									</a>
 								</Button>
 							)}
@@ -86,6 +91,7 @@ export function AccountProducts() {
  * dates read in their own time zone.
  */
 export function AccountApps() {
+	const t = usePhrase();
 	const { data, failure, loading, reload } = useLoaded(listAllowed, NOT_LOADED);
 	const [error, setError] = useState<string | null>(null);
 	const [takenBack, setTakenBack] = useState<string | null>(null);
@@ -93,10 +99,10 @@ export function AccountApps() {
 	const apps = data?.apps ?? null;
 
 	return (
-		<AccountCard id="apps-heading" title="Other apps you allowed" headingRef={heading}>
+		<AccountCard id="apps-heading" title={t("Other apps you allowed")} headingRef={heading}>
 			{error && (
 				<p role="alert" className={`${CARD_ROW} text-destructive`}>
-					{error}
+					{t(error)}
 				</p>
 			)}
 			{failure && (
@@ -110,15 +116,16 @@ export function AccountApps() {
 			)}
 			{/* In the page from the start, or a screen reader would not hear it arrive. */}
 			<p role="status" className={takenBack ? `${CARD_ROW} text-muted-foreground` : "sr-only"}>
-				{takenBack && `${takenBack} can no longer see your account.`}
+				{takenBack && t("{name} can no longer see your account.", { name: takenBack })}
 			</p>
 			{apps === null ? (
-				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>Loading…</p>
+				!failure && <p className={`${CARD_ROW} text-muted-foreground`}>{t("Loading…")}</p>
 			) : apps.length === 0 ? (
 				!takenBack && (
 					<p className={`${CARD_ROW} text-muted-foreground`}>
-						An app added by one of your workspaces asks before it can see your account. The ones you
-						allow are listed here, where you can take them back.
+						{t(
+							"An app added by one of your workspaces asks before it can see your account. The ones you allow are listed here, where you can take them back.",
+						)}
 					</p>
 				)
 			) : (
@@ -151,11 +158,13 @@ function AppRow({
 	onTakenBack: (name: string) => Promise<void>;
 	onError: (message: string | null) => void;
 }) {
+	const t = usePhrase();
+	const locale = useLocale();
 	const [asking, setAsking] = useState(false);
 	const [pending, setPending] = useState(false);
 	// The question takes the button's place, so the button gets the focus back when it returns.
 	const opener = useFocusBack<HTMLButtonElement>(asking);
-	const name = app.name || "This app";
+	const name = app.name || t("This app");
 	const scopes = scopeWords(app.scopes);
 	const consequence = `take-back-${app.clientId}`;
 
@@ -186,12 +195,17 @@ function AppRow({
 			<div className="min-w-0">
 				<p className="break-words font-medium">{name}</p>
 				<p className="break-words text-xs text-muted-foreground">
-					Added by an admin of {app.workspace}
+					{t("Added by an admin of {workspace}", { workspace: app.workspace })}
 					{app.host && ` · ${app.host}`}
 				</p>
 			</div>
 			{scopes.length > 0 && (
-				<ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+				// What an app was allowed is the consent page's own words, which stay in English wherever
+				// they are shown.
+				<ul
+					lang={locale && locale !== "en" ? "en" : undefined}
+					className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground"
+				>
 					{scopes.map((words) => (
 						<li key={words}>{words}</li>
 					))}
@@ -200,8 +214,9 @@ function AppRow({
 			{asking ? (
 				<div className="space-y-2">
 					<p id={consequence} className="text-xs text-muted-foreground">
-						It stops getting anything from your account at once, and has to ask you again next time.
-						What it has already seen stays with it, and so does any session it keeps for you.
+						{t(
+							"It stops getting anything from your account at once, and has to ask you again next time. What it has already seen stays with it, and so does any session it keeps for you.",
+						)}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						{/* Buttons do not wrap, and an admin can give an app a long name. */}
@@ -209,12 +224,12 @@ function AppRow({
 							variant="destructive"
 							size="sm"
 							className={ROW_BUTTON}
-							aria-label={`Yes, take back ${name}`}
+							aria-label={t("Yes, take back {name}", { name })}
 							aria-describedby={consequence}
 							disabled={pending}
 							onClick={takeBack}
 						>
-							{pending ? "Taking back…" : "Yes, take back"}
+							{pending ? t("Taking back…") : t("Yes, take back")}
 						</Button>
 						<Button
 							variant="ghost"
@@ -225,25 +240,26 @@ function AppRow({
 							autoFocus
 							onClick={() => setAsking(false)}
 						>
-							Keep it
+							{t("Keep it")}
 						</Button>
 					</div>
 				</div>
 			) : (
 				<div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 					<p className="text-xs text-muted-foreground">
-						Allowed {formatDay(app.allowedAt)}
-						{app.lastSignIn && ` · Last signed in ${formatDay(app.lastSignIn)}`}
+						{t("Allowed {day}", { day: formatDay(app.allowedAt, locale) })}
+						{app.lastSignIn &&
+							` · ${t("Last signed in {day}", { day: formatDay(app.lastSignIn, locale) })}`}
 					</p>
 					<Button
 						ref={opener}
 						variant="outline"
 						size="sm"
 						className={ROW_BUTTON}
-						aria-label={`Take back ${name}`}
+						aria-label={t("Take back {name}", { name })}
 						onClick={() => setAsking(true)}
 					>
-						Take back
+						{t("Take back")}
 					</Button>
 				</div>
 			)}

@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import en from "../../../messages/en.json";
+import tr from "../../../messages/tr.json";
 import {
 	accountExistsEmail,
 	passwordResetEmail,
@@ -32,16 +34,19 @@ describe("passwordTriesSpentEmail", () => {
 	});
 });
 
-// The mail sends a worried person to one button, so it names it as the button does.
+// The mail sends a worried person to one button, so it names it as the page shows it in the mail's
+// own language.
 describe.each(["en", "tr"] as const)("passwordTriesSpentEmail in %s", (language) => {
 	it("names the account page's button by its words", () => {
 		const button = readFileSync(
 			new URL("../../components/account-sessions.tsx", import.meta.url),
 			"utf8",
 		);
-		const words = "Sign out of everything";
-		expect(button).toMatch(new RegExp(`>\\s*${words}\\s*</Button>`));
-		expect(passwordTriesSpentEmail({ email: "ada@example.com", language }).text).toContain(words);
+		expect(button).toMatch(/>\s*\{t\("Sign out of everything"\)\}\s*<\/Button>/);
+		const words = { en, tr }[language].account_sign_out_everything;
+		expect(passwordTriesSpentEmail({ email: "ada@example.com", language }).text).toContain(
+			`"${words}"`,
+		);
 	});
 });
 
