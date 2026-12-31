@@ -34,6 +34,7 @@ export const Route = createFileRoute("/account")({
 		]);
 		return {
 			ways,
+			email: options.email,
 			passkeys: options.passkeys,
 			addPasskeys: options.addPasskeys,
 			github: options.github,
@@ -154,7 +155,20 @@ function AccountPage() {
 
 			<div className="space-y-12 pt-8">
 				<AccountGroup id="profile" title="Profile">
-					<AccountProfile name={session.user.name} email={session.user.email} />
+					<AccountProfile
+						name={session.user.name}
+						email={session.user.email}
+						change={
+							data.email && data.passkeys
+								? {
+										hasPassword: data.ways.password,
+										hasPasskey: (data.ways.passkeys ?? 0) > 0,
+										hasAuthenticator: twoFactorOn,
+										factorConfirmed,
+									}
+								: undefined
+						}
+					/>
 					<AccountWorkspaces />
 					{data.owner && (
 						<AccountCard id="server-heading" title="This server">

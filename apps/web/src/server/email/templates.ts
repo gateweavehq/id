@@ -137,6 +137,64 @@ export function passwordChangedEmail({ email }: { email: string }): Message {
 	});
 }
 
+/** To the new address, for the code that shows its mailbox is the person's. */
+export function emailChangeCodeEmail({
+	code,
+	minutes,
+	email,
+}: {
+	code: string;
+	minutes: number;
+	email: string;
+}): Message {
+	return compose({
+		subject: `${code} is your code to confirm your new ${PRODUCT} address`,
+		heading: "Confirm your new address",
+		body: [
+			`Enter this code on your account page to use ${email} for your ${PRODUCT} account. It works for ${minutes} minutes.`,
+		],
+		code,
+		footer: "If you did not ask for this, ignore it: nothing changes without the code.",
+	});
+}
+
+/** To the address an account has, when a change is asked for. */
+export function emailChangeAskedEmail({ from, to }: { from: string; to: string }): Message {
+	return compose({
+		subject: `Someone asked to change your ${PRODUCT} address`,
+		heading: "A change of your address was asked for",
+		body: [
+			`Someone signed in to the ${PRODUCT} account for ${from} asked to change its address to ${to}. Nothing changes unless the code sent there is entered.`,
+		],
+		footer:
+			"If this was not you, reset your password from the sign-in page now, which signs everyone else out, and tell whoever runs this server.",
+	});
+}
+
+/** To the address an account has left. */
+export function emailChangedEmail({ from, to }: { from: string; to: string }): Message {
+	return compose({
+		subject: `Your ${PRODUCT} address was changed`,
+		heading: "Your address was changed",
+		body: [
+			`The ${PRODUCT} account for ${from} now has the address ${to}. Every other session of the account is signed out.`,
+		],
+		footer: "If this was not you, tell whoever runs this server.",
+	});
+}
+
+/** To an address with an account, when another account asked to move to it. */
+export function emailChangeTakenEmail(): Message {
+	return compose({
+		subject: `Someone tried to move a ${PRODUCT} account to your address`,
+		heading: "You already have an account",
+		body: [
+			`Someone tried to move a ${PRODUCT} account to this address, but it already has one, so there is no code to enter and nothing changed.`,
+		],
+		footer: "If this was not you, you can ignore it.",
+	});
+}
+
 /** To someone whose tries at their password ran out, which may not have been them. */
 export function passwordTriesSpentEmail({ email }: { email: string }): Message {
 	return compose({

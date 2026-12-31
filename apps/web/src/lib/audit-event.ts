@@ -18,6 +18,8 @@ export const AUDIT_EVENT_TYPES = [
 	"password_changed",
 	"password_refused",
 	"password_link_made",
+	"email_change_asked",
+	"email_changed",
 	"passkey_added",
 	"passkey_removed",
 	"factor_confirmed",
@@ -203,6 +205,10 @@ export function describeActivity({ type, app, detail, byOther, other }: AuditAct
 		case "password_link_made":
 			if (byOther) return `${someone} made a link to choose a new password for this account`;
 			return `Made a link to choose a new password for ${other ?? "someone"}`;
+		case "email_change_asked":
+			return detail ? `Asked to change the address to ${detail}` : "Asked to change the address";
+		case "email_changed":
+			return detail ? `Changed the address from ${detail}` : "Changed the address";
 		case "passkey_added":
 			return "Added a passkey";
 		case "passkey_removed":

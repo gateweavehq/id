@@ -22,6 +22,7 @@ import {
 	resetIdentifierForStorage,
 	SIGN_UP_CLOSED,
 } from "./deployment";
+import { emailChange } from "./email-change";
 import { workspaceMachineClientsPlugin } from "./machine-clients";
 import { OIDC_CLOSED_PATHS, type OidcConfig, oidcPlugins } from "./oidc";
 import { PASSKEY_CLOSED_PATHS, passkeyPlugins } from "./passkeys";
@@ -66,6 +67,8 @@ export interface AuthConfig {
 	allowPasswordTry?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Whether someone signed in as this person may try to confirm a factor again. Unlimited without it. */
 	allowConfirmationTry?: ((userId: string) => Promise<boolean>) | undefined;
+	/** Whether this person may ask to change their address again. Unlimited without it. */
+	allowEmailChange?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Whether this person may be emailed about those tries running out. Never without it. */
 	allowSpentTriesEmail?: ((userId: string) => Promise<boolean>) | undefined;
 	/** Puts Cloudflare Turnstile in front of the paths bots go for. Off without it. */
@@ -304,6 +307,10 @@ export function createAuth(config: AuthConfig) {
 							baseURL: config.baseURL,
 						}),
 					]
+				: []),
+			// It sends a code, and an account with a second factor confirms it above first.
+			...(mailer && config.baseURL
+				? [emailChange({ db: config.db, mailer, record, allow: config.allowEmailChange })]
 				: []),
 			auditLog(config.db, record),
 			deleteAccountPlugin({ db: config.db, mailer, record }),

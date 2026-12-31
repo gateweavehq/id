@@ -5,6 +5,7 @@ import { mailer } from "../email";
 import { queueLogout } from "../logouts";
 import {
 	allowConfirmationTry,
+	allowEmailChange,
 	allowInvitation,
 	allowPasswordTry,
 	allowSignUpCode,
@@ -82,6 +83,7 @@ function buildAuth() {
 		allowInvitation,
 		allowPasswordTry,
 		allowConfirmationTry,
+		allowEmailChange,
 		allowSpentTriesEmail,
 		turnstileSecretKey: turnstile?.secretKey,
 		turnstileTestMode:

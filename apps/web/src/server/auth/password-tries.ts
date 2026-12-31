@@ -8,6 +8,7 @@ import { sessionOf } from "./session-of";
 /** Where someone with a session shows a password, and what the request calls it. */
 const PASSWORD_FIELDS: Record<string, string> = {
 	"/account/delete": "password",
+	"/account/email/request": "password",
 	"/change-password": "currentPassword",
 	"/deployment/password-link": "password",
 	"/two-factor/disable": "password",
