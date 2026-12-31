@@ -233,3 +233,28 @@ describe("the account page's words", () => {
 		expect(workspaceCounts(2, 1)).toBe("You are in 2 workspaces. 1 invitation is waiting for you.");
 	});
 });
+
+describe("what the server and its libraries answer", () => {
+	it("names both addresses of a change", () => {
+		const event = {
+			id: "1",
+			at: new Date(),
+			type: "email_changed",
+			app: null,
+			ip: null,
+			device: null,
+			detail: "old@example.org to new@example.org",
+		};
+		expect(describeActivity(event, inTurkish)).toBe(
+			"Adresi değiştirdiniz: old@example.org → new@example.org",
+		);
+		expect(describeActivity(event)).toBe(
+			"Changed the address from old@example.org to new@example.org",
+		);
+	});
+
+	it("has Turkish for a password that is too long and for a stale two-factor form", () => {
+		expect(turkish.get("Password too long")).toContain("128");
+		expect(turkish.get("Two factor isn't enabled")).toBeDefined();
+	});
+});

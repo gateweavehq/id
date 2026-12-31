@@ -238,10 +238,14 @@ export function describeActivity(
 			return detail
 				? t("Asked to change the address to {address}", { address: detail })
 				: t("Asked to change the address");
-		case "email_changed":
-			return detail
-				? t("Changed the address from {address}", { address: detail })
+		case "email_changed": {
+			// Stored as "old@example.org to new@example.org". An address holds no space.
+			const [from, to] = detail?.split(" to ") ?? [];
+			if (from && to) return t("Changed the address from {from} to {to}", { from, to });
+			return from
+				? t("Changed the address from {address}", { address: from })
 				: t("Changed the address");
+		}
 		case "passkey_added":
 			return t("Added a passkey");
 		case "passkey_removed":

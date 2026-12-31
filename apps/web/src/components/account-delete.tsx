@@ -87,6 +87,10 @@ export function AccountDelete({
 				body: hasPassword ? { password: String(form.get("password")) } : {},
 			});
 			if (result.error) {
+				// Another owner left meanwhile: ask again, and say what holds it up as at the start.
+				if ("code" in result.error && result.error.code === "ONLY_OWNER_OF_WORKSPACES") {
+					return await open();
+				}
 				setError(workspaceFailure(result.error));
 				return;
 			}

@@ -13,6 +13,8 @@ const FROM_LIBRARIES = new Set([
 	en.login_email_not_verified,
 	en.login_too_many_requests,
 	en.login_passkey_failed,
+	en.account_password_too_long,
+	en.account_factor_not_on,
 ]);
 
 describe("sayIn", () => {
