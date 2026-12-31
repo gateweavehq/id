@@ -9,6 +9,8 @@ export function safeRedirect(value: string | null | undefined): string | null {
 	try {
 		const url = new URL(value, BASE);
 		if (url.origin !== BASE) return null;
+		// Dot segments can leave a path that starts with "//", which a browser reads as another host.
+		if (url.pathname.startsWith("//")) return null;
 		return url.pathname + url.search + url.hash;
 	} catch {
 		return null;
