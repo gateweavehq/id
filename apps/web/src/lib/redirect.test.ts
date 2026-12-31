@@ -20,6 +20,18 @@ describe("safeRedirect", () => {
 		}
 	});
 
+	it("refuses a path whose dot segments resolve to another site", () => {
+		for (const value of [
+			"/.//evil.example",
+			"/x/..//evil.example",
+			"/%2e%2e//evil.example",
+			"/./\\evil.example",
+		]) {
+			expect(safeRedirect(value), value).toBeNull();
+		}
+		expect(safeRedirect("/account/../welcome")).toBe("/welcome");
+	});
+
 	it("refuses a missing value", () => {
 		expect(safeRedirect(undefined)).toBeNull();
 		expect(safeRedirect("")).toBeNull();
