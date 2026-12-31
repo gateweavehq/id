@@ -10,6 +10,7 @@ import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getAuthOptions, getSession, hasPassword, ownsThisServer } from "#/lib/session";
 import { signUpWords } from "#/lib/sign-up-words";
 import { useDocumentTitle } from "#/lib/title";
@@ -42,7 +43,10 @@ interface Settings {
 }
 
 async function send(path: string, body: object) {
-	const result = await authClient.$fetch<Record<string, unknown>>(path, { method: "POST", body });
+	const result = await requestOrNull(
+		authClient.$fetch<Record<string, unknown>>(path, { method: "POST", body }),
+	);
+	if (!result) return { failure: REQUEST_NOT_SENT, data: null };
 	return result.error
 		? { failure: workspaceFailure(result.error), data: null }
 		: { failure: null, data: result.data };
@@ -56,10 +60,14 @@ function ServerPage() {
 	useDocumentTitle("This server");
 
 	const load = useCallback(async () => {
-		const result = await authClient.$fetch<Settings>("/deployment/get");
-		if (result.error)
+		const result = await requestOrNull(authClient.$fetch<Settings>("/deployment/get"));
+		if (!result) setError(REQUEST_NOT_SENT);
+		else if (result.error)
 			setError(result.error.message ?? "This server's settings could not be loaded");
-		else setSettings(result.data);
+		else {
+			setError(null);
+			setSettings(result.data);
+		}
 	}, []);
 
 	useEffect(() => {
@@ -181,6 +189,7 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 			return;
 		}
 		if (typeof data?.link === "string") setLink(data.link);
+		else if (data?.sent === false) setError("Invited, but the email could not be sent.");
 		else setSent(`An invitation is on its way to ${email}.`);
 		formElement.reset();
 		await reload();

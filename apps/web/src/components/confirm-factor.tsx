@@ -10,6 +10,11 @@ import { nothingHappened } from "#/lib/passkey-errors";
 
 const COULD_NOT_CONFIRM = "That could not be confirmed. Try again, or sign out and sign in again.";
 
+/** Past the limit a right code is refused too, so only the server's own words are true. */
+function refusal(error: { status: number; message?: string | undefined }): string {
+	return (error.status === 429 && error.message) || COULD_NOT_CONFIRM;
+}
+
 /**
  * Showing a second factor without leaving the page, for someone whose sign-in used only one. The
  * server writes the confirmation onto this session for ten minutes when it succeeds, and the paths
@@ -42,13 +47,13 @@ export function ConfirmFactor({
 			const options = await authClient.$fetch("/account/confirm-factor/passkey-options", {
 				method: "POST",
 			});
-			if (options.error) return setError(COULD_NOT_CONFIRM);
+			if (options.error) return setError(refusal(options.error));
 			const response = await startAuthentication({ optionsJSON: options.data as never });
 			const verified = await authClient.$fetch("/account/confirm-factor/passkey", {
 				method: "POST",
 				body: { response },
 			});
-			if (verified.error) return setError(COULD_NOT_CONFIRM);
+			if (verified.error) return setError(refusal(verified.error));
 			await onConfirmed();
 		} catch (failure) {
 			// Closing the browser's window is a person changing their mind, not a failure to explain.
@@ -70,7 +75,7 @@ export function ConfirmFactor({
 				method: "POST",
 				body: { code },
 			});
-			if (result.error) return setError(COULD_NOT_CONFIRM);
+			if (result.error) return setError(refusal(result.error));
 			await onConfirmed();
 		} catch {
 			setError(COULD_NOT_CONFIRM);

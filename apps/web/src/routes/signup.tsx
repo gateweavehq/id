@@ -133,7 +133,10 @@ function SignUp() {
 		setNotice(null);
 		const failure = await sendCode(person.email);
 		if (failure) setError(failure);
-		else setNotice("A new code is on its way. The last one no longer works.");
+		else
+			setNotice(
+				"If another code can be sent, it is on its way. If none comes, use the last one or wait an hour.",
+			);
 	}
 
 	if (!options.email && options.signUp === "unclaimed") {
@@ -204,8 +207,8 @@ function SignUp() {
 				description={sayWith(
 					say,
 					options.signUp === "by-invitation"
-						? "If {email} has an invitation, we sent it a code that works for 10 minutes. If it already has an account, the email says so instead, and you can sign in. If nothing comes, ask whoever runs this server to invite you."
-						: "We sent a code to {email}. It works for 10 minutes. If that address already has an account, the email says so instead, and you can sign in.",
+						? "If {email} has an invitation and a code can be sent to it, it is on its way. The code works for 10 minutes. If the address already has an account, the email says so instead, and you can sign in. If none comes, use the last one or wait an hour, or ask whoever runs this server to invite you."
+						: "If a code can be sent to {email}, it is on its way. It works for 10 minutes. If that address already has an account, the email says so instead, and you can sign in. If none comes, use the last one or wait an hour.",
 					{ email: <span className="text-foreground">{person.email}</span> },
 				)}
 			>

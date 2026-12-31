@@ -5,6 +5,7 @@ import { NewAccountForm } from "#/components/new-account-form";
 import { Button } from "#/components/ui/button";
 import { authClient } from "#/lib/auth-client";
 import { carriesASignature } from "#/lib/oauth-flow";
+import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -38,21 +39,23 @@ function JoinPage() {
 			setInvitation({ status: "gone" });
 			return;
 		}
-		authClient
-			.$fetch<{ email: string }>("/deployment/invitations/read", {
+		requestOrNull(
+			authClient.$fetch<{ email: string }>("/deployment/invitations/read", {
 				method: "POST",
 				body: { token },
-			})
-			.then((result) => {
-				if (result.data) setInvitation({ status: "ready", token, email: result.data.email });
-				else if (result.error.status === 404) setInvitation({ status: "gone" });
-				else {
-					setInvitation({
-						status: "failed",
-						message: result.error.message ?? "Your invitation could not be read. Try again.",
-					});
-				}
-			});
+			}),
+		).then((result) => {
+			if (!result) setInvitation({ status: "failed", message: REQUEST_NOT_SENT });
+			else if (result.data) {
+				setInvitation({ status: "ready", token, email: result.data.email });
+			} else if (result.error.status === 404) setInvitation({ status: "gone" });
+			else {
+				setInvitation({
+					status: "failed",
+					message: result.error.message ?? "Your invitation could not be read. Try again.",
+				});
+			}
+		});
 	}, []);
 
 	if (session) {

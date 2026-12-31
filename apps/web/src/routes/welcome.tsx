@@ -7,7 +7,14 @@ import { LiveButton } from "#/components/live-button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
-import { asksForNewAccount, flowSearch, inFlow, onItsWay, welcomeIsDone } from "#/lib/oauth-flow";
+import {
+	asksForNewAccount,
+	flowSearch,
+	inFlow,
+	onItsWay,
+	type Search,
+	welcomeIsDone,
+} from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
@@ -45,13 +52,16 @@ export const Route = createFileRoute("/welcome")({
 	component: WelcomePage,
 });
 
-/** Tells the provider this person is done here, and it takes them on to the app. */
-async function carryOn() {
-	const { data, error } = await authClient.$fetch("/oauth2/continue", {
-		method: "POST",
-		body: { created: true },
-	});
-	return onItsWay(data) ? null : (error ?? {});
+/**
+ * Tells the provider this person is done here, and it takes them on to the app. Returns what to say
+ * if it did not.
+ */
+async function carryOn(search: Search): Promise<ReactNode> {
+	const result = await requestOrNull(
+		authClient.$fetch("/oauth2/continue", { method: "POST", body: { created: true } }),
+	);
+	if (!result) return REQUEST_NOT_SENT;
+	return onItsWay(result.data) ? null : failureMessage(result.error ?? {}, search);
 }
 
 /** Someone with nothing left to do here, whom the provider sent on the way to an app. */
@@ -61,9 +71,7 @@ function CarryingOn() {
 	useDocumentTitle("Signing you in");
 
 	useEffect(() => {
-		carryOn().then((failure) => {
-			if (failure) setError(failureMessage(failure, search));
-		});
+		carryOn(search).then(setError);
 	}, [search]);
 
 	return (
@@ -114,10 +122,10 @@ function PasswordForm() {
 			return;
 		}
 		if (inFlow(search)) {
-			const failure = await carryOn();
+			const failure = await carryOn(search);
 			if (failure) {
 				setPending(false);
-				setError(failureMessage(failure, search));
+				setError(failure);
 			}
 			return;
 		}
