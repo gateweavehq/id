@@ -242,6 +242,15 @@ describe("a server that already holds twins", () => {
 		await run("ALTER TABLE oauth_client DROP COLUMN added_key");
 		const owner = await newPerson();
 		const organizationId = await newWorkspace(owner.cookie);
+		const accounts = async () =>
+			(
+				await id.db
+					.prepare("SELECT id, password FROM account WHERE user_id = ?")
+					.bind(owner.userId)
+					.all<{ id: string; password: string }>()
+			).results;
+		const first = await accounts();
+		expect(first).toHaveLength(1);
 		await run(
 			`INSERT INTO account (id, account_id, provider_id, user_id, password, updated_at) SELECT 'later', account_id, provider_id, user_id, 'other', 1 FROM account WHERE user_id = '${owner.userId}'`,
 		);
@@ -261,9 +270,7 @@ describe("a server that already holds twins", () => {
 
 		const ids = async (query: string) =>
 			(await id.db.prepare(query).all<{ id: string }>()).results.map((row) => row.id);
-		expect(await ids(`SELECT id FROM account WHERE user_id = '${owner.userId}'`)).not.toContain(
-			"later",
-		);
+		expect(await accounts()).toEqual(first);
 		expect(await ids(`SELECT id FROM two_factor WHERE user_id = '${owner.userId}'`)).toEqual([
 			"soon",
 		]);

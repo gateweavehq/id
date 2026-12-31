@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import * as v from "valibot";
 import {
@@ -18,7 +18,7 @@ import type { AuditEventType } from "../../lib/audit-event";
 import { appName, can, type WorkspaceMachineClient } from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
-import { addedKey, isFull, madeWith } from "./added-key";
+import { addedKey, isFull, keepKey, madeWith } from "./added-key";
 import { type RecordEvent, whereFrom } from "./audit";
 import {
 	noStore,
@@ -408,13 +408,8 @@ export function workspaceMachineClientsPlugin({
 					);
 					statements.push(db.insert(schema.oauthClient).values(made.row));
 					if (key) {
-						// Not in the provider's schema, which is generated. In the batch, so a key that is
-						// taken takes the whole client back with it.
-						statements.push(
-							db.run(
-								sql`UPDATE "oauth_client" SET "added_key" = ${key} WHERE "client_id" = ${made.clientId}`,
-							),
-						);
+						// In the batch, so a key that is taken takes the whole client back with it.
+						statements.push(keepKey(db, made.clientId, key));
 					}
 					statements.push(
 						...made.audiences.map((identifier) =>
