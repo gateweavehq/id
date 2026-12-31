@@ -5,12 +5,15 @@ import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
 import { SignInProgress } from "#/components/sign-in-progress";
+import { Translated } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { flowSearch, inFlow, onItsWay, type Search } from "#/lib/oauth-flow";
 import { safeRedirect } from "#/lib/redirect";
+import { type Say, sayText, useSay } from "#/lib/say";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
@@ -29,6 +32,7 @@ export const Route = createFileRoute("/two-factor")({
 		if (inFlow(search)) return;
 		if (await getSession()) throw redirect({ href: safeRedirect(search.redirect) ?? "/account" });
 	},
+	loader: () => getLoginCopy(),
 	component: TwoFactorPage,
 });
 
@@ -40,6 +44,7 @@ function codeOf(error: object): string | undefined {
 function refusal(
 	error: object & { message?: string | undefined },
 	search: Search & { redirect?: string | undefined },
+	say: Say,
 ): ReactNode {
 	switch (codeOf(error)) {
 		case "INVALID_CODE":
@@ -53,13 +58,13 @@ function refusal(
 		case "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE":
 			return (
 				<>
-					This sign-in has run out.{" "}
+					{say("This sign-in has run out.")}{" "}
 					<Link
 						to="/login"
 						search={{ redirect: search.redirect, ...flowSearch(search) }}
 						className="font-medium underline underline-offset-4"
 					>
-						Sign in again
+						{say("Sign in again")}
 					</Link>
 				</>
 			);
@@ -69,6 +74,15 @@ function refusal(
 }
 
 function TwoFactorPage() {
+	return (
+		<Translated copy={Route.useLoaderData()}>
+			<TwoFactor />
+		</Translated>
+	);
+}
+
+function TwoFactor() {
+	const say = useSay();
 	const search = Route.useSearch();
 	const next = safeRedirect(search.redirect) ?? "/account";
 	const router = useRouter();
@@ -77,7 +91,7 @@ function TwoFactorPage() {
 	// A right code leaves this page, and the button stays off until it has: see `lib/sign-in-latch`.
 	const latch = useSignInLatch();
 	const busy = useSignInBusy(latch);
-	useDocumentTitle("Enter your code");
+	useDocumentTitle(sayText(say, "Enter your code"));
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
@@ -100,7 +114,7 @@ function TwoFactorPage() {
 			return;
 		}
 		if (result.error) {
-			setError(refusal(result.error, search));
+			setError(refusal(result.error, search, say));
 			element.reset();
 			attempt.release();
 			return;
@@ -129,7 +143,7 @@ function TwoFactorPage() {
 			{/* A new key, so that one kind of code does not stay in the field for the other. */}
 			<form key={recovery ? "recovery" : "totp"} onSubmit={onSubmit} className="space-y-4">
 				<div className="space-y-2">
-					<Label htmlFor="code">{recovery ? "Recovery code" : "Code"}</Label>
+					<Label htmlFor="code">{say(recovery ? "Recovery code" : "Code")}</Label>
 					{recovery ? (
 						<Input id="code" name="code" autoComplete="off" spellCheck={false} autoFocus required />
 					) : (
@@ -147,11 +161,11 @@ function TwoFactorPage() {
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{say(error)}
 					</p>
 				)}
 				<LiveButton type="submit" className="w-full" disabled={busy}>
-					Continue
+					{say("Continue")}
 				</LiveButton>
 				<SignInProgress latch={latch} />
 			</form>
@@ -162,7 +176,7 @@ function TwoFactorPage() {
 				className="w-full"
 				onClick={() => switchTo(!recovery)}
 			>
-				{recovery ? "Use your authenticator app" : "I can't use my authenticator app"}
+				{say(recovery ? "Use your authenticator app" : "I can't use my authenticator app")}
 			</Button>
 		</AuthPage>
 	);

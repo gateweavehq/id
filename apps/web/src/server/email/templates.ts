@@ -213,7 +213,25 @@ export function serverInvitationEmail({
 }
 
 /** To whoever changed their password, so that someone who did not hears of it. */
-export function passwordChangedEmail({ email }: { email: string }): Message {
+export function passwordChangedEmail({
+	email,
+	language,
+}: {
+	email: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} parolanız değiştirildi`,
+			heading: "Parolanız değiştirildi",
+			body: [
+				`${email} adresine ait ${PRODUCT} hesabının parolası, hesapta açık olan bir oturumdan değiştirildi. Bu hesabın diğer tüm oturumları kapatıldı.`,
+			],
+			footer:
+				"Bunu siz yapmadıysanız giriş sayfasından parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
+		});
+	}
 	return compose({
 		subject: `Your ${PRODUCT} password was changed`,
 		heading: "Your password was changed",
@@ -230,11 +248,26 @@ export function emailChangeCodeEmail({
 	code,
 	minutes,
 	email,
+	language,
 }: {
 	code: string;
 	minutes: number;
 	email: string;
+	language?: Language;
 }): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${code} yeni ${PRODUCT} adresinizi doğrulama kodunuz`,
+			heading: "Yeni adresinizi doğrulayın",
+			body: [
+				`${PRODUCT} hesabınız için ${email} adresini kullanmak üzere bu kodu hesap sayfanıza girin. Kod ${minutes} dakika geçerlidir.`,
+			],
+			code,
+			footer:
+				"Bunu siz istemediyseniz bu e-postayı dikkate almayın: kod girilmeden hiçbir şey değişmez.",
+		});
+	}
 	return compose({
 		subject: `${code} is your code to confirm your new ${PRODUCT} address`,
 		heading: "Confirm your new address",
@@ -247,7 +280,27 @@ export function emailChangeCodeEmail({
 }
 
 /** To the address an account has, when a change is asked for. */
-export function emailChangeAskedEmail({ from, to }: { from: string; to: string }): Message {
+export function emailChangeAskedEmail({
+	from,
+	to,
+	language,
+}: {
+	from: string;
+	to: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `Birisi ${PRODUCT} adresinizi değiştirmek istedi`,
+			heading: "Adresinizin değiştirilmesi istendi",
+			body: [
+				`${from} adresine ait ${PRODUCT} hesabında oturum açmış biri, adresin ${to} olarak değiştirilmesini istedi. Oraya gönderilen kod girilmeden hiçbir şey değişmez.`,
+			],
+			footer:
+				"Bunu siz yapmadıysanız hemen giriş sayfasından parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
+		});
+	}
 	return compose({
 		subject: `Someone asked to change your ${PRODUCT} address`,
 		heading: "A change of your address was asked for",
@@ -260,7 +313,26 @@ export function emailChangeAskedEmail({ from, to }: { from: string; to: string }
 }
 
 /** To the address an account has left. */
-export function emailChangedEmail({ from, to }: { from: string; to: string }): Message {
+export function emailChangedEmail({
+	from,
+	to,
+	language,
+}: {
+	from: string;
+	to: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} adresiniz değiştirildi`,
+			heading: "Adresiniz değiştirildi",
+			body: [
+				`${from} adresine ait ${PRODUCT} hesabının adresi artık ${to}. Hesabın diğer tüm oturumları kapatıldı.`,
+			],
+			footer: "Bunu siz yapmadıysanız bu sunucuyu yöneten kişiye haber verin.",
+		});
+	}
 	return compose({
 		subject: `Your ${PRODUCT} address was changed`,
 		heading: "Your address was changed",
@@ -272,7 +344,18 @@ export function emailChangedEmail({ from, to }: { from: string; to: string }): M
 }
 
 /** To an address with an account, when another account asked to move to it. */
-export function emailChangeTakenEmail(): Message {
+export function emailChangeTakenEmail({ language }: { language?: Language } = {}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `Birisi bir ${PRODUCT} hesabını adresinize taşımak istedi`,
+			heading: "Zaten bir hesabınız var",
+			body: [
+				`Birisi bir ${PRODUCT} hesabını bu adrese taşımaya çalıştı, ancak bu adresin zaten bir hesabı var; bu yüzden girilecek bir kod yok ve hiçbir şey değişmedi.`,
+			],
+			footer: "Bunu siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.",
+		});
+	}
 	return compose({
 		subject: `Someone tried to move a ${PRODUCT} account to your address`,
 		heading: "You already have an account",
@@ -284,7 +367,25 @@ export function emailChangeTakenEmail(): Message {
 }
 
 /** To someone whose tries at their password ran out, which may not have been them. */
-export function passwordTriesSpentEmail({ email }: { email: string }): Message {
+export function passwordTriesSpentEmail({
+	email,
+	language,
+}: {
+	email: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} parolanız için çok fazla deneme yapıldı`,
+			heading: "Parolanız için çok fazla deneme yapıldı",
+			body: [
+				`${email} adresine ait ${PRODUCT} hesabında oturum açmış biri son zamanlarda çok fazla parola denedi. Şimdilik, açık bir oturumdan girilen parola doğru olsa bile reddediliyor; bu yüzden hesap sayfanızdan parolanızı ve iki adımlı giriş ayarlarınızı değiştiremezsiniz. Giriş yapmak yine çalışır ve bu hak zamanla, azar azar kendiliğinden geri gelir.`,
+			],
+			footer:
+				'Bunu siz yapmadıysanız birinin elinde bir oturumunuzun kopyası olabilir. Hesap sayfanızda "Sign out of everything" seçeneğini seçin; bunun için parola istenmez. Parolanız varsa giriş sayfasından sıfırlayın. Sonra bu sunucuyu yöneten kişiye haber verin.',
+		});
+	}
 	return compose({
 		subject: `Too many tries at your ${PRODUCT} password`,
 		heading: "Too many tries at your password",
@@ -297,7 +398,26 @@ export function passwordTriesSpentEmail({ email }: { email: string }): Message {
 }
 
 /** Nothing here can be undone, so it says what is left to do, and what it means if it was not them. */
-export function accountDeletedEmail({ email }: { email: string }): Message {
+export function accountDeletedEmail({
+	email,
+	language,
+}: {
+	email: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} hesabınız silindi`,
+			heading: "Hesabınız silindi",
+			body: [
+				`${email} adresine ait ${PRODUCT} hesabı, hesapta açık olan bir oturumdan silindi. Geri getirilemez.`,
+				"Bu hesapla giriş yaptığınız uygulamalar, hakkınızda tuttukları bilgileri saklamaya devam eder ve bazıları bir süre daha oturumunuzu açık tutabilir; bu yüzden her birindeki hesabınızı da silin.",
+			],
+			footer:
+				"Bunu siz yapmadıysanız parolanız veya yakın tarihli bir oturumunuz başkasının elindeydi. Bu sunucuyu yöneten kişiye haber verin.",
+		});
+	}
 	return compose({
 		subject: `Your ${PRODUCT} account was deleted`,
 		heading: "Your account was deleted",

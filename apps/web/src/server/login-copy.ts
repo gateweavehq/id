@@ -4,7 +4,14 @@ import { preferredLanguage } from "./preferred-language";
 
 // A sentence with a value in it keeps `{email}` and the like where the value goes, in each language,
 // so that the page can put it where the translation has it. See `sayWith` in `lib/say`.
-const PLACES = { email: "{email}", inviter: "{inviter}", role: "{role}" };
+const PLACES = {
+	email: "{email}",
+	inviter: "{inviter}",
+	role: "{role}",
+	workspace: "{workspace}",
+	app: "{app}",
+	host: "{host}",
+};
 
 type Message = (input: typeof PLACES, options: { locale: Locale }) => string;
 

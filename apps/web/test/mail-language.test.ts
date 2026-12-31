@@ -142,6 +142,72 @@ it("writes both invitations in the language of the inviter's page", async () => 
 	expect(toServer.text).toContain(`Hesabınızı oluşturun: ${origin}/join#`);
 });
 
+it("writes the mails started from the account page in the language of that page", async () => {
+	const address = "hesap@example.com";
+	const { cookie: first } = await signUp(address);
+	await signUp("dolu@example.com");
+	const cookieOf = (response: Response) =>
+		response.headers
+			.getSetCookie()
+			.map((each) => each.split(";")[0])
+			.join("; ");
+
+	const changed = await post(
+		"/change-password",
+		{ currentPassword: PASSWORD, newPassword: `${PASSWORD}-2` },
+		"tr",
+		first,
+	);
+	expect(changed.status).toBe(200);
+	const cookie = cookieOf(changed);
+	expect((await mailTo(address)).subject).toBe("Gateweave ID parolanız değiştirildi");
+
+	const password = `${PASSWORD}-2`;
+	const taken = await post(
+		"/account/email/request",
+		{ email: "dolu@example.com", password },
+		"tr",
+		cookie,
+	);
+	expect(taken.status).toBe(200);
+	expect((await mailTo(address)).subject).toBe("Birisi Gateweave ID adresinizi değiştirmek istedi");
+	expect((await mailTo("dolu@example.com")).subject).toBe(
+		"Birisi bir Gateweave ID hesabını adresinize taşımak istedi",
+	);
+
+	const moved = "yeni-adres@example.com";
+	expect(
+		(await post("/account/email/request", { email: moved, password }, "tr", cookie)).status,
+	).toBe(200);
+	await mailTo(address);
+	const code = await mailTo(moved);
+	expect(code.subject).toContain("yeni Gateweave ID adresinizi doğrulama kodunuz");
+	const otp = /\b\d{6}\b/.exec(code.subject)?.[0];
+	expect((await post("/account/email/confirm", { code: otp }, "tr", cookie)).status).toBe(200);
+	expect((await mailTo(address)).subject).toBe("Gateweave ID adresiniz değiştirildi");
+
+	const wrong = () =>
+		post(
+			"/change-password",
+			{ currentPassword: "not-the-password", newPassword: PASSWORD },
+			"tr",
+			cookie,
+		);
+	let status = 0;
+	for (let tries = 0; tries < 20 && status !== 429; tries++) status = (await wrong()).status;
+	expect(status).toBe(429);
+	const spent = await mailTo(moved);
+	expect(spent.subject).toBe("Gateweave ID parolanız için çok fazla deneme yapıldı");
+	expect(spent.text).toContain("Sign out of everything");
+});
+
+it("writes the mail about a deleted account in the language of the page", async () => {
+	const { cookie } = await signUp("silinen@example.com");
+	const gone = await post("/account/delete", { password: PASSWORD }, "tr", cookie);
+	expect(gone.status).toBe(200);
+	expect((await mailTo("silinen@example.com")).subject).toBe("Gateweave ID hesabınız silindi");
+});
+
 it("opens the pages those mails lead to in Turkish for a Turkish browser", async () => {
 	const { cookie } = await signUp("sayfa@example.com");
 	const page = async (path: string, language: string, signedIn = false) => {
@@ -159,6 +225,7 @@ it("opens the pages those mails lead to in Turkish for a Turkish browser", async
 
 	for (const [path, signedIn, turkish, english] of [
 		["/reset-password", false, tr.password_choose, "Choose a new password"],
+		["/two-factor", false, tr.factor_enter_code, "Enter your code"],
 		["/join", false, tr.join_heading, "Make your account"],
 		["/invitations/x", true, tr.invitation_heading, "Invitation"],
 	] as const) {

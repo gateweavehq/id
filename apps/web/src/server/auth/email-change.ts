@@ -12,6 +12,7 @@ import {
 	emailChangedEmail,
 	emailChangeTakenEmail,
 } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { secondFactorsOf } from "./another-factor";
 import { type RecordEvent, whereFrom } from "./audit";
 import { confirmationOf } from "./confirm-factor";
@@ -167,17 +168,23 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 						}),
 					]);
 
+					const language = preferredLanguage(ctx.headers?.get("accept-language"));
 					await send(ctx, {
 						to: user.email,
-						...emailChangeAskedEmail({ from: user.email, to: email }),
+						...emailChangeAskedEmail({ from: user.email, to: email, language }),
 					});
 					await send(
 						ctx,
 						taken
-							? { to: email, ...emailChangeTakenEmail() }
+							? { to: email, ...emailChangeTakenEmail({ language }) }
 							: {
 									to: email,
-									...emailChangeCodeEmail({ code, minutes: CODE_LIFETIME_MS / 60_000, email }),
+									...emailChangeCodeEmail({
+										code,
+										minutes: CODE_LIFETIME_MS / 60_000,
+										email,
+										language,
+									}),
 								},
 					);
 					record("email_change_asked", {
@@ -276,7 +283,11 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 					});
 					await send(ctx, {
 						to: user.email,
-						...emailChangedEmail({ from: user.email, to: email }),
+						...emailChangedEmail({
+							from: user.email,
+							to: email,
+							language: preferredLanguage(ctx.headers?.get("accept-language")),
+						}),
 					});
 					return ctx.json({ status: true });
 				},
