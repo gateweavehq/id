@@ -132,10 +132,13 @@ describe("the daily cron", () => {
 				.bind(rowId, expiresAt);
 		await id.db.batch([
 			addAssertion("expired-assertion", Date.now() - HOUR),
+			// The verifier rounds down to a second, so this one may still pass there.
+			addAssertion("just-ended-assertion", Date.now() - 1_000),
 			addAssertion("live-assertion", Date.now() + HOUR),
 		]);
 		await id.runCron();
 		expect(await has("oauth_client_assertion", "expired-assertion")).toBe(false);
+		expect(await has("oauth_client_assertion", "just-ended-assertion")).toBe(true);
 		expect(await has("oauth_client_assertion", "live-assertion")).toBe(true);
 	});
 

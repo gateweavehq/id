@@ -70,7 +70,14 @@ export async function pruneExpired(db: Database): Promise<void> {
 		// Refresh tokens first, because deleting one takes the access tokens made from it along.
 		() => pruneOlder(db, schema.oauthRefreshToken, schema.oauthRefreshToken.expiresAt, now),
 		() => pruneOlder(db, schema.oauthAccessToken, schema.oauthAccessToken.expiresAt, now),
-		() => pruneOlder(db, schema.oauthClientAssertion, schema.oauthClientAssertion.expiresAt, now),
+		// A minute later than its end: the verifier counts in whole seconds, so it takes an assertion a little longer.
+		() =>
+			pruneOlder(
+				db,
+				schema.oauthClientAssertion,
+				schema.oauthClientAssertion.expiresAt,
+				new Date(now.getTime() - 60_000),
+			),
 		() => pruneOlder(db, schema.invitation, schema.invitation.expiresAt, now),
 		() => pruneOlder(db, schema.deploymentInvitation, schema.deploymentInvitation.expiresAt, now),
 		() =>
