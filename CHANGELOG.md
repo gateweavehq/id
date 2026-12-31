@@ -7,6 +7,30 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.23.0] - 2026-12-31
+
+The account page speaks Turkish.
+
+### Added
+
+- **Turkish account page.** Profile, password, passkeys, two-factor sign-in, sessions, apps, activity, changing the
+  address and deleting the account are shown in Turkish to people who use ID in Turkish. What an app was allowed to see
+  and the workspace pages stay in English for now. ([#279](https://github.com/gateweavehq/id/pull/279))
+
+### Changed
+
+- **Mails and pages name a button the same way**, and the links to the terms and the privacy page are translated.
+  ([#275](https://github.com/gateweavehq/id/pull/275))
+
+### Fixed
+
+- **Sign-in addresses.** A return address whose `..` parts lead to another host is refused where it is first read. The
+  router already stopped it. ([#277](https://github.com/gateweavehq/id/pull/277))
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.22.1] - 2026-12-31
 
 Names of workspaces and apps no longer turn into links.
