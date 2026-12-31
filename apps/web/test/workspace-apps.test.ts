@@ -4350,3 +4350,39 @@ describe("a deployment with no provider", () => {
 		}
 	});
 });
+
+describe("an app named with a web address before names were checked", () => {
+	it("keeps its name through other changes, and can't be given another address", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const redirectUris = ["https://old.test/back"];
+		const add = (name: string) =>
+			api("/workspaces/apps/add", {
+				who: owner,
+				body: { organizationId: workspace.id, name, redirectUris },
+			});
+		const refused = await add("www.old.test");
+		expect(refused.status).toBe(400);
+		const added = await add("Old app");
+		expect(added.status).toBe(200);
+		const { clientId } = (await added.json()) as { clientId: string };
+		await id.db
+			.prepare("UPDATE oauth_client SET name = 'www.old.test' WHERE client_id = ?")
+			.bind(clientId)
+			.run();
+		const change = (name: string) =>
+			api("/workspaces/apps/change", {
+				who: owner,
+				body: {
+					organizationId: workspace.id,
+					clientId,
+					name,
+					redirectUris: ["https://old.test/other"],
+				},
+			});
+		expect((await change("www.old.test")).status).toBe(200);
+		const renamed = await change("www.other.test");
+		expect(renamed.status).toBe(400);
+		expect(await renamed.json()).toMatchObject({ message: "A name cannot hold a link." });
+	});
+});

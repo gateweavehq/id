@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { holdsWebAddress } from "../web-address";
 import { comparableName } from "../workspace";
 
 // The zod schemas of lib/workspace.ts as they were before the move to Valibot, kept only so that
@@ -25,7 +26,8 @@ export const workspaceName = z
 	.refine((name) => name === name.trim(), "A name cannot start or end with a space.")
 	.refine((name) => !name.includes("://"), "A name cannot hold a link.")
 	.refine((name) => !HIDDEN_CHARACTERS.test(name), "A name cannot hold control characters.")
-	.refine((name) => !comparableName(name).includes("gateweave"), "A name cannot hold Gateweave.");
+	.refine((name) => !comparableName(name).includes("gateweave"), "A name cannot hold Gateweave.")
+	.refine((name) => !holdsWebAddress(name), "A name cannot hold a link.");
 
 /** An app's name is shown to people when they are asked about it, so it follows the same rules. */
 export const appName = workspaceName;

@@ -1,4 +1,5 @@
 import { check, matching, maxLength, minLength, pipe, string } from "./schema";
+import { holdsWebAddress } from "./web-address";
 
 /** What a workspace is and who may do what in it. The server and the pages decide alike from here. */
 
@@ -25,12 +26,8 @@ export function comparableName(name: string): string {
 		.replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/**
- * A workspace's name goes into invitations, to addresses its members do not need to know. Letting it
- * hold a link or hidden characters would make those a way to send anyone anything from this domain,
- * and the same goes for sounding like the people who run it.
- */
-export const workspaceName = pipe(
+/** The rules every workspace and app name met before addresses were refused. */
+export const keptName = pipe(
 	string(),
 	minLength(1, "Enter a name."),
 	maxLength(NAME_LIMIT, `Enter a name of at most ${NAME_LIMIT} characters.`),
@@ -41,6 +38,18 @@ export const workspaceName = pipe(
 		(name: string) => !comparableName(name).includes("gateweave"),
 		"A name cannot hold Gateweave.",
 	),
+);
+
+export const NAME_WITH_LINK = "A name cannot hold a link.";
+
+/**
+ * A workspace's name goes into invitations, to addresses its members do not need to know. Letting it
+ * hold a link or hidden characters would make those a way to send anyone anything from this domain,
+ * and the same goes for sounding like the people who run it.
+ */
+export const workspaceName = pipe(
+	keptName,
+	check((name: string) => !holdsWebAddress(name), NAME_WITH_LINK),
 );
 
 /** An app's name is shown to people when they are asked about it, so it follows the same rules. */
