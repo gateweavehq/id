@@ -106,6 +106,8 @@ describe("a workspace's name", () => {
 		["a link", "Win at https://evil.test"],
 		["a www address", "Verify at www.evil.example"],
 		["a bare address", "evil.com"],
+		["a bare address that ends in a mark", "हिन्दी.com"],
+		["a school's address", "school.edu"],
 		["an address with a path", "go to evil.pizza/win"],
 		["a country address", "Log in: acme.co.uk"],
 		["a mail address", "help@acme.io"],

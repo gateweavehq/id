@@ -12,7 +12,7 @@ const ENDINGS = `
 	ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd
 	se sg sh si sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw
 	tz ua ug uk us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw
-	com net org info biz pro app dev xyz online site shop top link click live cloud tech store
+	com net org edu gov mil int info biz pro app dev xyz online site shop top link click live cloud tech store
 	website space fun icu vip win work world news page blog art club design digital email group
 	agency solutions services support help login today zip mov рф рус укр бел 中国 中國 公司 网络 香港
 	台灣 한국 भारत
@@ -26,9 +26,9 @@ const ADDRESS = new RegExp(
 		"://",
 		"(?<![\\p{L}\\p{N}])www\\.[\\p{L}\\p{N}]",
 		// A name, a dot and an ending.
-		`[\\p{L}\\p{N}]\\.(?:xn--[a-z0-9-]{2,}|(?:${ENDINGS})(?![\\p{L}\\p{N}-]))`,
+		`[\\p{L}\\p{M}\\p{N}]\\.(?:xn--[a-z0-9-]{2,}|(?:${ENDINGS})(?![\\p{L}\\p{N}-]))`,
 		// With a path, any ending of three letters or more.
-		"[\\p{L}\\p{N}]\\.\\p{L}{3,}/",
+		"[\\p{L}\\p{M}\\p{N}]\\.\\p{L}{3,}/",
 		// An IPv4 address, not a longer run of numbers.
 		"(?<![\\p{L}\\p{N}.])(?:\\d{1,3}\\.){3}\\d{1,3}(?![\\p{L}\\p{N}.])",
 	].join("|"),
