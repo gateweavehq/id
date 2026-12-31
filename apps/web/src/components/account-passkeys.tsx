@@ -234,9 +234,9 @@ function PasskeyRow({
 						/>
 					</div>
 					<div className="flex gap-2">
-						<Button type="submit" size="sm" className={ROW_BUTTON} disabled={pending}>
+						<LiveButton type="submit" size="sm" className={ROW_BUTTON} disabled={pending}>
 							{pending ? "Saving…" : "Save"}
-						</Button>
+						</LiveButton>
 						<Button
 							type="button"
 							variant="ghost"
