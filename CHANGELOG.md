@@ -7,6 +7,20 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.22.1] - 2026-12-31
+
+Names of workspaces and apps no longer turn into links.
+
+### Changed
+
+- **Names.** A new workspace or app name that holds a web address, such as `www.name.tld` or `name.tld`, is refused.
+  Names with an ordinary dot, such as "Dr. Smith" or "Node.js", still pass. An app that already has such a name can
+  still be changed. ([#273](https://github.com/gateweavehq/id/pull/273))
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.22.0] - 2026-12-31
 
 Mails and sign-in pages now speak Turkish to people whose browser does.
