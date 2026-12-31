@@ -18,8 +18,8 @@ test("the Turkish credential form signs in after hydration", async ({ page, cont
 		"/forgot-password",
 	);
 	await expect(page.getByRole("link", { name: "Hesap oluşturun" })).toBeVisible();
-	await expect(page.locator("footer")).toHaveAttribute("lang", "en");
-	await expect(page.getByRole("navigation", { name: "Legal" }).getByText("Terms")).toBeVisible();
+	const legal = page.getByRole("navigation", { name: "Yasal" });
+	await expect(legal.getByRole("link")).toHaveText(["Yasal bildirim", "Gizlilik", "Koşullar"]);
 
 	const submit = page.getByRole("button", { name: "Giriş yap", exact: true });
 	await expect(submit).toBeEnabled();
@@ -57,7 +57,11 @@ test("signing up asks for a code in Turkish, with the address where Turkish puts
 
 	await expect(page.getByRole("heading", { name: "Hesabınızı oluşturun" })).toBeVisible();
 	await expect(page).toHaveTitle("Hesabınızı oluşturun · Gateweave ID");
-	await expect(page.locator("footer")).toHaveAttribute("lang", "en");
+	await expect(page.getByRole("navigation", { name: "Yasal" }).getByRole("link")).toHaveText([
+		"Yasal bildirim",
+		"Gizlilik",
+		"Koşullar",
+	]);
 	await page.getByLabel("Ad", { exact: true }).fill("Ada Lovelace");
 	await page.getByLabel("E-posta").fill(email);
 	await page.getByRole("button", { name: "Bana bir kod gönder" }).click();

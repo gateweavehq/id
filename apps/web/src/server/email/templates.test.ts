@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
 	accountExistsEmail,
@@ -24,10 +25,23 @@ describe("passwordTriesSpentEmail", () => {
 		expect(email.subject).toBe("Too many tries at your Gateweave ID password");
 		expect(email.text).toContain("ada@example.com");
 		expect(email.text).toContain("even if it is the right one");
-		expect(email.text).toContain("Sign out everywhere");
+		expect(email.text).toContain("Sign out of everything");
 		// Someone who reads this may be under attack, and a link would teach them to follow one.
 		expect(email.text).not.toContain("http");
 		expect(email.html).not.toContain("href");
+	});
+});
+
+// The mail sends a worried person to one button, so it names it as the button does.
+describe.each(["en", "tr"] as const)("passwordTriesSpentEmail in %s", (language) => {
+	it("names the account page's button by its words", () => {
+		const button = readFileSync(
+			new URL("../../components/account-sessions.tsx", import.meta.url),
+			"utf8",
+		);
+		const words = "Sign out of everything";
+		expect(button).toMatch(new RegExp(`>\\s*${words}\\s*</Button>`));
+		expect(passwordTriesSpentEmail({ email: "ada@example.com", language }).text).toContain(words);
 	});
 });
 
