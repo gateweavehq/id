@@ -3,12 +3,15 @@ import { type FormEvent, useEffect, useState } from "react";
 import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { LiveButton } from "#/components/live-button";
+import { Translated } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, useSay } from "#/lib/say";
 import { optionalOrDropped, searchObject } from "#/lib/schema";
 import { getAuthOptions } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -33,12 +36,24 @@ export const Route = createFileRoute("/reset-password")({
 	},
 	// The token is in this page's URL, so it must not travel on as a referrer.
 	head: () => ({ meta: [{ name: "referrer", content: "no-referrer" }] }),
-	loader: () => getAuthOptions(),
+	loader: async () => {
+		const [options, copy] = await Promise.all([getAuthOptions(), getLoginCopy()]);
+		return { ...options, copy };
+	},
 	component: ResetPasswordPage,
 });
 
 function ResetPasswordPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<ResetPassword />
+		</Translated>
+	);
+}
+
+function ResetPassword() {
 	const options = Route.useLoaderData();
+	const say = useSay();
 	const { token: emailed, error: linkError } = Route.useSearch();
 	// Only the browser can read it, so until this has run there is nothing to say about the link.
 	const [passedOn, setPassedOn] = useState<string | null | undefined>(undefined);
@@ -49,7 +64,7 @@ function ResetPasswordPage() {
 	const [done, setDone] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
-	useDocumentTitle("Choose a new password");
+	useDocumentTitle(sayText(say, "Choose a new password"));
 
 	useEffect(() => {
 		const readFragment = () => {
@@ -104,7 +119,7 @@ function ResetPasswordPage() {
 				description="You were signed out on every device. Sign in with your new password."
 			>
 				<Button asChild className="w-full">
-					<Link to="/login">Sign in</Link>
+					<Link to="/login">{say("Sign in")}</Link>
 				</Button>
 			</AuthPage>
 		);
@@ -113,7 +128,7 @@ function ResetPasswordPage() {
 	if (token === undefined && !linkError) {
 		return (
 			<AuthPage title="Choose a new password">
-				<p className="text-sm text-muted-foreground">Reading your link…</p>
+				<p className="text-sm text-muted-foreground">{say("Reading your link…")}</p>
 			</AuthPage>
 		);
 	}
@@ -126,7 +141,7 @@ function ResetPasswordPage() {
 					description="It works once, for 24 hours. Ask whoever runs this server for another."
 				>
 					<Button asChild className="w-full">
-						<Link to="/login">Back to sign in</Link>
+						<Link to="/login">{say("Back to sign in")}</Link>
 					</Button>
 				</AuthPage>
 			);
@@ -137,7 +152,7 @@ function ResetPasswordPage() {
 				description="A reset link works once, for one hour. Ask for a new one."
 			>
 				<Button asChild className="w-full">
-					<Link to="/forgot-password">Send a new link</Link>
+					<Link to="/forgot-password">{say("Send a new link")}</Link>
 				</Button>
 			</AuthPage>
 		);
@@ -147,7 +162,7 @@ function ResetPasswordPage() {
 		<AuthPage title="Choose a new password">
 			<form key={token} onSubmit={onSubmit} className="space-y-4">
 				<div className="space-y-2">
-					<Label htmlFor="password">New password</Label>
+					<Label htmlFor="password">{say("New password")}</Label>
 					<Input
 						id="password"
 						name="password"
@@ -159,7 +174,7 @@ function ResetPasswordPage() {
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="confirm">Repeat it</Label>
+					<Label htmlFor="confirm">{say("Repeat it")}</Label>
 					<Input
 						id="confirm"
 						name="confirm"
@@ -171,11 +186,11 @@ function ResetPasswordPage() {
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{say(error)}
 					</p>
 				)}
 				<LiveButton type="submit" className="w-full" disabled={pending}>
-					Change password
+					{say("Change password")}
 				</LiveButton>
 			</form>
 		</AuthPage>

@@ -1,4 +1,5 @@
 import { roleName } from "../../lib/workspace";
+import type { Language } from "../preferred-language";
 import type { Email } from "./mailer";
 
 /** An email before it is addressed. */
@@ -6,7 +7,26 @@ export type Message = Omit<Email, "to">;
 
 const PRODUCT = "Gateweave ID";
 
-export function passwordResetEmail({ url }: { url: string }): Message {
+export function passwordResetEmail({
+	url,
+	language,
+}: {
+	url: string;
+	language?: Language;
+}): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} parolanızı sıfırlayın`,
+			heading: "Parolanızı sıfırlayın",
+			body: [
+				`Birisi ${PRODUCT} hesabınızın parolasının sıfırlanmasını istedi. Bunu siz istediyseniz aşağıdan yeni bir parola seçin. Bağlantı bir saat geçerlidir ve bir kez kullanılır.`,
+				"Parolayı sıfırladığınızda tüm cihazlarda oturumunuz kapanır.",
+			],
+			action: { label: "Yeni parola seçin", url },
+			footer: "Bunu siz istemediyseniz bu e-postayı dikkate almayın. Parolanız aynı kalır.",
+		});
+	}
 	return compose({
 		subject: `Reset your ${PRODUCT} password`,
 		heading: "Reset your password",
@@ -23,12 +43,27 @@ export function signUpCodeEmail({
 	code,
 	minutes,
 	email,
+	language,
 }: {
 	code: string;
 	minutes: number;
 	/** Whoever reads several addresses in one inbox should know which one this is about. */
 	email: string;
+	language?: Language;
 }): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${code} ${PRODUCT} kodunuz`,
+			heading: "Hesabınızı oluşturmayı tamamlayın",
+			body: [
+				`${email} için ${PRODUCT} hesabınızı oluşturmak üzere bu kodu girin. Kod ${minutes} dakika geçerlidir.`,
+			],
+			code,
+			footer:
+				"Bunu siz istemediyseniz bu e-postayı dikkate almayın. Kod girilmeden hiçbir şey olmaz.",
+		});
+	}
 	return compose({
 		subject: `${code} is your ${PRODUCT} code`,
 		heading: "Finish creating your account",
@@ -43,10 +78,25 @@ export function signUpCodeEmail({
 export function accountExistsEmail({
 	signInUrl,
 	resetUrl,
+	language,
 }: {
 	signInUrl: string;
 	resetUrl: string;
+	language?: Language;
 }): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `Zaten bir ${PRODUCT} hesabınız var`,
+			heading: "Zaten bir hesabınız var",
+			body: [
+				`Birisi bu adresle bir ${PRODUCT} hesabı oluşturmaya çalıştı, ancak bu adresin zaten bir hesabı var; bu yüzden girilecek bir kod yok.`,
+				`Parolanızı mı unuttunuz? Yeni bir parola seçin: ${resetUrl}`,
+			],
+			action: { label: "Giriş yapın", url: signInUrl },
+			footer: "Bunu siz yapmadıysanız bu e-postayı dikkate almayın. Hiçbir şey değişmedi.",
+		});
+	}
 	return compose({
 		subject: `You already have a ${PRODUCT} account`,
 		heading: "You already have an account",
@@ -72,6 +122,7 @@ export function workspaceInvitationEmail({
 	email,
 	days,
 	twoFactorSetupUrl,
+	language,
 }: {
 	url: string;
 	workspace: string;
@@ -81,7 +132,28 @@ export function workspaceInvitationEmail({
 	days: number;
 	/** Only set when this workspace requires a second factor to use its apps. */
 	twoFactorSetupUrl?: string;
+	language?: Language;
 }): Message {
+	if (language === "tr") {
+		const as = TURKISH_ROLES[roleName(role)] ?? role;
+		return compose({
+			language,
+			subject: `${PRODUCT} çalışma alanı daveti`,
+			heading: "Bir çalışma alanına davet edildiniz",
+			body: [
+				`${inviter} sizi ${PRODUCT} üzerindeki "${workspace}" çalışma alanına ${as} olarak davet etti.`,
+				`Kabul etmek için şu adresle giriş yapın veya hesap oluşturun: ${email}. Davet ${days} gün geçerlidir.`,
+				...(twoFactorSetupUrl
+					? [
+							`Bu çalışma alanına bağlı uygulamaları açmadan önce mevcut geçiş anahtarınızla ya da parolanız ve doğrulama uygulamanızdaki kodla giriş yapın. İkisi de yoksa katıldıktan sonra ${twoFactorSetupUrl} adresinde bir geçiş anahtarı ekleyin veya iki adımlı girişi açın, ardından yeniden giriş yapın. Yalnızca GitHub ile giriş bu koşulu karşılamaz.`,
+						]
+					: []),
+			],
+			action: { label: "Daveti görün", url },
+			footer:
+				"Bu kişiyi tanımıyorsanız bu e-postayı dikkate almayın. Siz kabul etmedikçe hiçbir şey olmaz.",
+		});
+	}
 	return compose({
 		subject: `An invitation to a ${PRODUCT} workspace`,
 		heading: "You have been invited to a workspace",
@@ -105,12 +177,28 @@ export function serverInvitationEmail({
 	inviter,
 	email,
 	days,
+	language,
 }: {
 	url: string;
 	inviter: string;
 	email: string;
 	days: number;
+	language?: Language;
 }): Message {
+	if (language === "tr") {
+		return compose({
+			language,
+			subject: `${PRODUCT} daveti`,
+			heading: "Davet edildiniz",
+			body: [
+				`${inviter} sizi ${new URL(url).host} adresindeki ${PRODUCT} sunucusunda şu adresle hesap oluşturmaya davet etti: ${email}.`,
+				`Bağlantı bir kez kullanılır ve ${days} gün geçerlidir.`,
+			],
+			action: { label: "Hesabınızı oluşturun", url },
+			footer:
+				"Bu kişiyi tanımıyorsanız bu e-postayı dikkate almayın. Siz bağlantıyı kullanmadıkça hiçbir şey olmaz.",
+		});
+	}
 	return compose({
 		subject: `An invitation to ${PRODUCT}`,
 		heading: "You have been invited",
@@ -222,7 +310,11 @@ export function accountDeletedEmail({ email }: { email: string }): Message {
 	});
 }
 
+/** By `roleName`'s English. */
+const TURKISH_ROLES: Record<string, string> = { Owner: "sahip", Admin: "yönetici", Member: "üye" };
+
 function compose({
+	language = "en",
 	subject,
 	heading,
 	body,
@@ -230,6 +322,7 @@ function compose({
 	action,
 	footer,
 }: {
+	language?: Language;
 	subject: string;
 	heading: string;
 	body: string[];
@@ -252,10 +345,10 @@ function compose({
 		: "";
 	const button = action
 		? `<p style="margin:24px 0"><a href="${escapeHtml(action.url)}" style="display:inline-block;padding:10px 16px;background:#171717;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600">${escapeHtml(action.label)}</a></p>
-<p style="margin:0 0 16px;font-size:13px;color:#525252">Or paste this link into your browser:<br><span style="word-break:break-all">${escapeHtml(action.url)}</span></p>`
+<p style="margin:0 0 16px;font-size:13px;color:#525252">${language === "tr" ? "Ya da bu bağlantıyı tarayıcınıza yapıştırın:" : "Or paste this link into your browser:"}<br><span style="word-break:break-all">${escapeHtml(action.url)}</span></p>`
 		: "";
 	const html = `<!doctype html>
-<html lang="en">
+<html lang="${language}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escapeHtml(subject)}</title></head>
 <body style="margin:0;padding:24px;background:#f5f5f5;color:#171717;font:15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
 <div style="max-width:480px;margin:0 auto;padding:32px;background:#ffffff;border:1px solid #e5e5e5;border-radius:8px">

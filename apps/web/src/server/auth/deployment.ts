@@ -10,6 +10,7 @@ import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { serverInvitationEmail } from "../email/templates";
+import { preferredLanguage } from "../preferred-language";
 import { type RecordEvent, whereFrom } from "./audit";
 import { ownPasswordField, requireOwnPassword } from "./own-password";
 import { noStore, parseBody, requireFreshSession } from "./workspace-access";
@@ -495,6 +496,7 @@ export function deploymentPlugin({
 								inviter: session.user.email,
 								email,
 								days: INVITATION_LIFETIME_DAYS,
+								language: preferredLanguage(ctx.headers?.get("accept-language")),
 							}),
 						});
 					} catch (error) {
