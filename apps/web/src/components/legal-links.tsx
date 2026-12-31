@@ -1,5 +1,6 @@
 import { getRouteApi } from "@tanstack/react-router";
 import { type LegalLinks as Links, legalEntries } from "#/lib/legal";
+import { sayText, useSay } from "#/lib/say";
 
 const root = getRouteApi("__root__");
 
@@ -16,13 +17,19 @@ const LEAVING = { target: "_blank", rel: "noreferrer" } as const;
  * where an account is made, by a form or a provider's button: terms bind only someone told of them.
  */
 export function LegalLinks({ links, agreeing }: { links: Links | undefined; agreeing?: boolean }) {
+	// In the page's language where it is translated (`Translated`); in English everywhere else.
+	const say = useSay();
+	const translated = sayText(say, "Privacy") !== "Privacy";
 	const entries = legalEntries(links);
 	if (entries.length === 0) return null;
 	return (
-		// In English everywhere, also on a page that is not.
-		<footer lang="en" className="space-y-1 text-center text-xs text-muted-foreground">
+		// A translated page's own `lang` holds for the link names.
+		<footer
+			lang={translated ? undefined : "en"}
+			className="space-y-1 text-center text-xs text-muted-foreground"
+		>
 			{agreeing && links?.terms && (
-				<p>
+				<p lang="en">
 					By continuing, you agree to the{" "}
 					<a href={links.terms} {...LEAVING} className="underline underline-offset-4">
 						Terms
@@ -30,7 +37,7 @@ export function LegalLinks({ links, agreeing }: { links: Links | undefined; agre
 					.
 				</p>
 			)}
-			<nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-3">
+			<nav aria-label={sayText(say, "Legal")} className="flex flex-wrap justify-center gap-x-3">
 				{entries.map(({ kind, label, href }) => (
 					<a
 						key={kind}
@@ -38,7 +45,7 @@ export function LegalLinks({ links, agreeing }: { links: Links | undefined; agre
 						{...LEAVING}
 						className="underline-offset-4 hover:text-foreground hover:underline"
 					>
-						{label}
+						{say(label)}
 					</a>
 				))}
 			</nav>

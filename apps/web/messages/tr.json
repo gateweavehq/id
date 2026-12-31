@@ -129,5 +129,9 @@
 	"factor_none_password": "Henüz ikisi de yok. Hesap sayfanızda bir geçiş anahtarı ekleyin veya iki adımlı girişi açın. Sonra {app} uygulamasına yeniden giriş yapın.",
 	"factor_none": "Henüz ikisi de yok. Hesap sayfanızda bir geçiş anahtarı ekleyin ya da bir parola seçip iki adımlı girişi açın. Sonra {app} uygulamasına yeniden giriş yapın.",
 	"factor_account": "Hesabınıza gidin",
-	"factor_back_to": "{host} adresine dön"
+	"factor_back_to": "{host} adresine dön",
+	"legal_nav": "Yasal",
+	"legal_notice": "Yasal bildirim",
+	"legal_privacy": "Gizlilik",
+	"legal_terms": "Koşullar"
 }

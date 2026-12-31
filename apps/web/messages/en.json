@@ -129,5 +129,9 @@
 	"factor_none_password": "You have neither yet. On your account page, add a passkey or turn on two-factor sign-in. Then sign in to {app} again.",
 	"factor_none": "You have neither yet. On your account page, add a passkey, or choose a password and then turn on two-factor sign-in. Then sign in to {app} again.",
 	"factor_account": "Go to your account",
-	"factor_back_to": "Back to {host}"
+	"factor_back_to": "Back to {host}",
+	"legal_nav": "Legal",
+	"legal_notice": "Legal notice",
+	"legal_privacy": "Privacy",
+	"legal_terms": "Terms"
 }

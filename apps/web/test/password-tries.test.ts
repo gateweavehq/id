@@ -253,7 +253,7 @@ describe("telling the person it has run out", () => {
 		expect((await tryAt(changing, person)).status).toBe(429);
 		const [email] = await untilTold(person.email);
 		expect(email?.text).toContain(person.email);
-		expect(email?.text).toContain("Sign out everywhere");
+		expect(email?.text).toContain("Sign out of everything");
 	});
 
 	it("emails them once, however long it goes on, and still writes down what it refused", async () => {
