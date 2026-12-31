@@ -64,6 +64,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - name: Check production secrets
         run: node apps/web/scripts/check-cloud-secrets.mjs
+      - name: Check production Turnstile keys
+        run: node scripts/check-production-turnstile.mjs
       # Builds, applies D1 migrations, then deploys (apps/web/scripts/deploy.mjs), as self-hosters do,
       # but with the `cloud` environment of wrangler.jsonc, which both the build and Wrangler read
       # from CLOUDFLARE_ENV.
