@@ -7,6 +7,25 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.21.1] - 2026-12-31
+
+Messages on the sign-in, invitation and security pages now say what is true at that moment.
+
+### Fixed
+
+- **Sign-up and password reset** no longer promise a mail that the send limit may have held back.
+  ([#268](https://github.com/gateweavehq/id/pull/268))
+- **A lost connection is said** on the reset, welcome, join and server pages, with what to check before trying again.
+- **A passkey or code past the limit** gives the real reason, not that it was wrong.
+- **An invitation whose mail failed** is shown as made but not sent.
+- **Turning off two-factor** explains why it is not possible with a passkey and a password sign-in.
+
+### If you run your own
+
+- No migration.
+- A production release stops when a Turnstile key is missing.
+  ([#266](https://github.com/gateweavehq/id/pull/266))
+
 ## [0.21.0] - 2026-12-31
 
 ### Added
