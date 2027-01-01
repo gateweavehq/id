@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useHydrated, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import * as v from "valibot";
 import { useFocusBack } from "#/components/account-section";
@@ -377,6 +377,7 @@ function MemberRow({
 						value={draft ?? member.role}
 						aria-busy={busy || undefined}
 						onKeyDown={(event) => {
+							if (busy) return;
 							if (STEPPING_KEYS.has(event.key)) stepping.current = true;
 							else if (event.key === ENTER_KEY && draft) {
 								event.preventDefault();
@@ -445,6 +446,7 @@ function MemberRow({
 
 function Invitations({ details, reload }: SectionProps) {
 	const t = usePhrase();
+	const hydrated = useHydrated();
 	const locale = useLocale();
 	const { email: canSendEmail } = Route.useLoaderData();
 	const [error, setError] = useState<string | null>(null);
@@ -554,7 +556,8 @@ function Invitations({ details, reload }: SectionProps) {
 									})}
 								</p>
 							</div>
-							{canSendEmail && details.mayInvite && (
+							{/* The link names this page's address, which only the browser knows. */}
+							{hydrated && canSendEmail && details.mayInvite && (
 								<InvitationLink invitation={invitation} origin={window.location.origin} />
 							)}
 							<Button

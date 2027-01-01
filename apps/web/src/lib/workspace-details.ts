@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
+import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server";
 import { serverFnText } from "./schema";
 import type { WorkspaceDetails } from "./workspace";
 
@@ -16,6 +16,8 @@ export const getWorkspaceDetails = createServerFn({ method: "GET" })
 	.validator(serverFnText(200))
 	.handler(async ({ data: slug }): Promise<FirstWorkspaceRead> => {
 		const { getAuth } = await import("#/server/auth");
+		// Whom a workspace holds is for its members only, so nothing on the way keeps it.
+		setResponseHeader("Cache-Control", "private, no-store");
 		try {
 			const details = await getAuth().api.getWorkspace({
 				query: { slug },

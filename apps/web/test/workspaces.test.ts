@@ -1546,6 +1546,23 @@ describe("a workspace's page", () => {
 		expect(html).not.toContain("Loading…");
 	});
 
+	it("arrives with its open invitations too, and no browser or network keeps it", async () => {
+		const owner = await newPerson("Uma Underhill");
+		const workspace = await newWorkspace(owner);
+		const guest = `${crypto.randomUUID()}@example.com`;
+		const invited = await api("/organization/invite-member", {
+			who: owner,
+			body: { email: guest, role: "member", organizationId: workspace.id },
+		});
+		expect(invited.status).toBe(200);
+		const page = await pageOf(workspace.slug, owner);
+		expect(page.status).toBe(200);
+		expect(page.headers.get("cache-control")).toContain("no-store");
+		const html = await page.text();
+		expect(html).toContain(`Withdraw the invitation to ${guest}`);
+		expect(html).toContain("Uma Underhill");
+	});
+
 	it("shows somebody who is not a member that it is not here, and none of it", async () => {
 		const owner = await newPerson("Sky Stone");
 		const workspace = await newWorkspace(owner);
