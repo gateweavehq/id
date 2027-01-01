@@ -17,13 +17,13 @@ const words = Object.fromEntries(
 ) as Record<string, string>;
 
 /** A page that failed to load, under a root that loaded the visit's language. */
-async function failedPage(locale: string, said: Record<string, string>) {
+async function failedPage(locale: string, said: Record<string, string>, message = "no") {
 	const root = createRootRoute({ loader: () => ({ copy: { locale, words: said } }) });
 	const page = createRoute({
 		getParentRoute: () => root,
 		path: "/",
 		loader: () => {
-			throw new Error("no");
+			throw new Error(message);
 		},
 		errorComponent: RouteError,
 		component: () => null,
@@ -43,6 +43,16 @@ describe("a page that failed to load", () => {
 		expect(html).toContain(tr.login_failed);
 		expect(html).toContain(tr.failed_load);
 		expect(html).not.toContain("Something went wrong");
+	});
+
+	it("opened before a release asks, in the visit's language, for a reload instead of a retry (WEB-366)", async () => {
+		const html = await failedPage("tr", words, "Server function info not found");
+		expect(html).toContain(tr.failed_new_title);
+		expect(html).toContain(tr.failed_new_reload);
+		expect(html).not.toContain(tr.failed_load);
+		const english = await failedPage("en", {}, "Server function info not found");
+		expect(english).toContain("Reload the page");
+		expect(english).not.toContain("Try again");
 	});
 
 	it("is unchanged in English", async () => {

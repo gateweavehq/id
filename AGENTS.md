@@ -63,6 +63,8 @@ Also: one Better Auth instance per isolate, built on first use (`getAuth()`).
   GitHub release of that commit with the same notes, which deploys `id.gateweave.com`.
 - To go back, revert through a pull request, then release again. Deploys apply D1 migrations and a
   revert does not undo them, so old code must be able to run on the new schema.
+- Pages stay open across a release. The server takes a new field one release before the page sends
+  it, and keeps a renamed server function for one release, so a page from before still works.
 
 ## What waits for the owner
 
