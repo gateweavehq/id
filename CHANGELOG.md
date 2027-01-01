@@ -7,6 +7,21 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.9] - 2027-01-01
+
+Notices about your own account always have room to go out.
+
+### Fixed
+
+- **A changed password or address, spent password tries and a deleted account** are told apart from the emails that others
+  can start for an address, so those never use up what a notice needs.
+
+All in [#308](https://github.com/gateweavehq/id/pull/308).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.8] - 2027-01-01
 
 Deleting a workspace names what goes, and changing your address keeps this browser signed in to its apps.
