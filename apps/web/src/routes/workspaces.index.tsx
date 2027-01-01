@@ -217,12 +217,21 @@ function NewWorkspace() {
 						maxLength={40}
 						autoCapitalize="none"
 						spellCheck={false}
-						aria-describedby="workspace-slug-hint"
+						aria-describedby={
+							name.trim() && !slug
+								? "workspace-slug-latin workspace-slug-hint"
+								: "workspace-slug-hint"
+						}
 						required
 					/>
 					<p id="workspace-slug-hint" className="text-xs text-muted-foreground">
 						{t("Lowercase letters, digits and hyphens. It is how pages here name the workspace.")}
 					</p>
+					{name.trim() && !slug ? (
+						<p id="workspace-slug-latin" className="text-xs text-muted-foreground">
+							{t("The address needs Latin letters or digits: type one here.")}
+						</p>
+					) : null}
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

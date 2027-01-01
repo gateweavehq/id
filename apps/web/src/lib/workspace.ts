@@ -82,15 +82,36 @@ export const workspaceSlug = pipe(
 	maxLength(SLUG_LIMIT, "Enter an address of at most 40 characters."),
 );
 
+const LATIN_LETTERS: Record<string, string> = {
+	ı: "i",
+	đ: "d",
+	Đ: "d",
+	ð: "d",
+	Ð: "d",
+	ß: "ss",
+	ẞ: "ss",
+	ø: "o",
+	Ø: "o",
+	ł: "l",
+	Ł: "l",
+	æ: "ae",
+	Æ: "ae",
+	œ: "oe",
+	Œ: "oe",
+	þ: "th",
+	Þ: "th",
+};
+
 /** The address a name would have, for someone who has not chosen one. */
 export function slugFrom(name: string): string {
 	return (
 		name
 			.normalize("NFKD")
 			.replace(/\p{M}/gu, "")
+			// Latin letters that do not come apart into a base letter and a mark: "Đặng" gave ang,
+			// "Straße" stra-e. After the marks, so that "Ǿ" is an ø too.
+			.replace(/[ıđĐðÐßẞøØłŁæÆœŒþÞ]/g, (letter) => LATIN_LETTERS[letter] ?? letter)
 			.toLowerCase()
-			// The one Turkish letter that does not come apart into a Latin letter and a mark.
-			.replaceAll("ı", "i")
 			.replace(/[^a-z0-9]+/g, "-")
 			.slice(0, SLUG_LIMIT)
 			.replace(/^-+|-+$/g, "")
