@@ -366,6 +366,48 @@ describe("machine clients", () => {
 		expect(String(payload.scope)).toBe("read");
 	});
 
+	it("names the client's workspace in the token", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const machine = await newMachine(owner, workspace);
+
+		const answer = await postToken(await assertionBody(machine, { resource: AUDIENCE }));
+		expect(answer.status).toBe(200);
+		const { access_token: token } = (await answer.json()) as { access_token: string };
+		expect(jwtPayload(token)).toMatchObject({ workspace_id: workspace.id, aud: AUDIENCE });
+	});
+
+	it("gives a machine no scope that is a person's, also one saved with it before", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const key = await newKey();
+		const ownerId = await memberIdOf(owner, workspace);
+		for (const scope of ["openid", "profile", "email", "offline_access"]) {
+			const refused = await addMachine(owner, workspace, key, { ownerId, scopes: ["read", scope] });
+			expect(refused.response.status).toBe(400);
+		}
+
+		for (const [saved, kept] of [
+			[["read", "openid", "email", "write"], "read write"],
+			[["email"], ""],
+		] as const) {
+			// Someone else each time: one person's machine clients are counted.
+			const other = await newPerson();
+			const theirs = await newWorkspace(other);
+			const machine = await newMachine(other, theirs);
+			// As a row written before these were refused.
+			await id.db
+				.prepare("UPDATE oauth_client SET client_credentials_scopes = ? WHERE client_id = ?")
+				.bind(JSON.stringify(saved), machine.clientId)
+				.run();
+			const answer = await postToken(await assertionBody(machine, { resource: AUDIENCE }));
+			expect(answer.status).toBe(200);
+			const body = (await answer.json()) as { access_token: string; scope: string };
+			expect(body.scope).toBe(kept);
+			expect(jwtPayload(body.access_token).scope).toBe(kept);
+		}
+	});
+
 	it("refuses a plain member and an owner outside the workspace", async () => {
 		const owner = await newPerson();
 		const workspace = await newWorkspace(owner);

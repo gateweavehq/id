@@ -324,6 +324,10 @@ Better Auth's two-factor plugin does the TOTP. ID differs from what it does by d
   `RateLimiter` holds each person's code for two minutes, and it is claimed before it is checked, because
   checking first would let two requests with one code both through. A wrong code claimed this way harms
   nothing: it gets the same answer as any wrong code, and a repeat of it costs no attempt.
+- **A code from a session only confirms a new authenticator.** Once two-factor is on,
+  `/two-factor/verify-totp` with a session is refused with 403. A sign-in's code is entered without one,
+  and showing a factor inside a session is `/account/confirm-factor/totp`, which counts tries per person
+  and takes each code once.
 - **No device is remembered.** The plugin offers 30 days without a code, which is a password alone for 30
   days.
 - **Nothing goes by email.** A mailbox already resets a password, so one mailbox would be both factors.
@@ -959,10 +963,18 @@ authenticate its next token request.
 The provider checks the assertion's signature against the registered public keys, its issuer, subject,
 audience and expiry, and spends each `jti` once. A token request must name exactly one audience linked
 to the client, so a token never stands for every API the client may call. Its scopes are the requested
-subset of the client's `client_credentials` scopes; asking for more is refused. Because the token acts
+subset of the client's `client_credentials` scopes; asking for more is refused. A machine client cannot
+have `openid`, `profile`, `email` or `offline_access`, and a token carries none of them even where a client
+was saved with one. Because the token acts
 for no person, the pairwise-subject rule for user access tokens does not apply. It is a JWT for that
 one audience and lives at most 15 minutes (`m2mAccessTokenExpiresIn` says 900 seconds, as do the
 resource rows this endpoint makes).
+
+**An API checks whose machine is asking.** An audience is a name the workspace chose, and ID does not check
+who runs the API behind it, so the audience alone does not say who a token came from. Each machine token has
+a `workspace_id` claim. An API that accepts these tokens checks it against the workspace it serves, besides
+the signature, issuer, audience, expiry and scopes. It can check `client_id` as well, to accept only the
+machine clients it knows.
 
 ### Groups
 
