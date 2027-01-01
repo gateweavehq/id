@@ -7,6 +7,24 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.11] - 2027-01-01
+
+Account work that stops half-way is finished in one step, or shown.
+
+### Fixed
+
+- **An account made from the owner's invitation**, or by claiming a new server, is written together with its password. A
+  stop between the two no longer leaves an account without one and the invitation used up.
+- **Signing out and a new password** end an app's access and refresh tokens together.
+- **Changing an address** ends the apps' tokens from other browsers in the same step, and the old mailbox is told first.
+- **A whole-account sign-out** whose apps cannot be read counts as a lost one on `/health/jobs`.
+
+All in [#313](https://github.com/gateweavehq/id/pull/313).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.10] - 2027-01-01
 
 Machine tokens name their workspace, and a second authenticator cannot be set up over the first.
