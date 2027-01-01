@@ -2,6 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { hasTurnstileTestKey } from "#/lib/turnstile-test-keys";
 import { createDb } from "../db";
 import { mailer } from "../email";
+import { legalLinks } from "../legal";
 import { loseLogout, queueAccountLogout, queueLogout, refusedLogout } from "../logouts";
 import {
 	allowConfirmationTry,
@@ -79,6 +80,7 @@ function buildAuth() {
 				? { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET }
 				: undefined,
 		mailer,
+		reach: legalLinks()?.notice,
 		runInBackground: waitUntil,
 		rateLimitStorage: authRateLimits,
 		allowSignUpCode,

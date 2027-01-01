@@ -1,5 +1,6 @@
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { useLegalLinks } from "#/components/legal-links";
 import { Notice } from "#/components/notice";
 import { InRootLanguage } from "#/components/root-language";
 import { Button } from "#/components/ui/button";
@@ -25,6 +26,9 @@ function RouteErrorNotice({ error }: ErrorComponentProps) {
 	const say = useSay();
 	const router = useRouter();
 	const reference = referenceIn(error);
+	// Where whoever runs this server can be reached, when it is set up: a reference alone leaves the
+	// person with nobody to give it to.
+	const notice = useLegalLinks()?.notice;
 	// A page opened before a release that calls code the server no longer has: the new version is
 	// loaded, once for this build; if that does not help, the page says so (WEB-366).
 	const olderBuild = isMissingCode(error);
@@ -65,6 +69,23 @@ function RouteErrorNotice({ error }: ErrorComponentProps) {
 						"If it keeps happening, whoever runs this server can find it in the log under the reference {reference}.",
 						{ reference: <code>{reference}</code> },
 					)}
+				</>
+			)}
+			{notice && (
+				<>
+					{" "}
+					{sayWith(say, "Whoever runs this server can be reached through their {link}.", {
+						link: (
+							<a
+								href={notice}
+								target="_blank"
+								rel="noreferrer"
+								className="underline underline-offset-4"
+							>
+								{say("Legal notice")}
+							</a>
+						),
+					})}
 				</>
 			)}
 		</Notice>

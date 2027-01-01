@@ -15,7 +15,7 @@ const passwordChanged = v.object({ user: v.object({ email: v.string() }) });
  * session whatever the request asks, since whoever knew the old password may be why it is changing
  * and may be the one asking. And it emails the person, which may be how they first hear of it.
  */
-export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
+export function passwordChange(mailer: Mailer | undefined, reach?: string): BetterAuthPlugin {
 	const matcher = ({ path }: { path?: string | undefined }) => path === CHANGE_PASSWORD;
 	return {
 		id: "password-change",
@@ -41,7 +41,7 @@ export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
 							.send({
 								to: email,
 								notice: true,
-								...passwordChangedEmail({ email, server: ctx.context.baseURL, language }),
+								...passwordChangedEmail({ email, server: ctx.context.baseURL, language, reach }),
 							})
 							.catch((error: unknown) => {
 								const kind = error instanceof Error ? error.name : "unknown";
