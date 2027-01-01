@@ -107,8 +107,8 @@ describe("the built Worker's job health", () => {
 describe("Turnstile in the job health", () => {
 	let clients = 0;
 	// Each from an address of its own, so that the rate limit stays out of the way.
-	const signIn = (worker: typeof id, token: string) =>
-		worker.fetch(`${origin}/api/auth/sign-in/email`, {
+	const signIn = (worker: typeof id, token: string, end = "") =>
+		worker.fetch(`${origin}/api/auth/sign-in/email${end}`, {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
@@ -135,6 +135,8 @@ describe("Turnstile in the job health", () => {
 			const said = await refused.text();
 			expect(said).toContain("not working right now");
 			await expect.poll(async () => (await state(wrong)).state).toBe("failed");
+			// The plugin also guards the address with a slash at its end.
+			expect((await signIn(wrong, TURNSTILE_TOKENS.good, "/")).status).toBe(503);
 			for (const text of [said, (await state(wrong)).answer]) {
 				expect(text).not.toContain(WRONG_TURNSTILE_SECRET);
 				expect(text).not.toContain("input-secret");
@@ -170,13 +172,15 @@ describe("Turnstile in the job health", () => {
 });
 
 describe("a sender that cannot be read", () => {
-	it("shows the code mail as failed", async () => {
+	it("shows both mail jobs as failed", async () => {
 		const broken = await startId(origin, { settings: { EMAIL_FROM: "not an address" } });
 		try {
 			const answer = await broken.fetch(`${origin}/health/jobs`);
 			expect(answer.status).toBe(503);
 			const { jobs } = (await answer.json()) as { jobs: object[] };
-			expect(jobs).toContainEqual({ name: "code-mail", ageMinutes: 0, state: "failed" });
+			for (const name of ["code-mail", "invitation-mail"]) {
+				expect(jobs).toContainEqual({ name, ageMinutes: 0, state: "failed" });
+			}
 		} finally {
 			await broken.dispose();
 		}

@@ -1146,7 +1146,7 @@ only in the log and the count.
 and goes only by what the email service accepted, not by what arrived. An address it refuses by itself, such as one
 that bounced, changes nothing. A failure older than 24 hours no longer shows, since a mail is sent only when
 someone asks: a lasting outage shows again with the next one. With `EMAIL_FROM` set to something that is no
-address, email is off and `code-mail` is failed. `invitation-mail` goes by the same rules, for the invitations to
+address, email is off and both mail jobs are failed. `invitation-mail` goes by the same rules, for the invitations to
 a workspace and to the server.
 
 `turnstile` is failed when Siteverify refuses the secret, answers with a fault of its own or does not answer. The

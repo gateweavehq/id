@@ -64,7 +64,8 @@ function blamesTheServer(details: unknown): boolean {
 }
 
 function isGuarded(request: Request, ctx: AuthContext, options: CaptchaOptions): boolean {
-	const path = new URL(request.url).pathname;
-	const base = new URL(ctx.baseURL).pathname;
+	// As the plugin reads it: it guards an address with a slash at its end too.
+	const path = new URL(request.url).pathname.replace(/\/+$/, "");
+	const base = new URL(ctx.baseURL).pathname.replace(/\/+$/, "");
 	return options.endpoints?.some((endpoint) => path === `${base}${endpoint}`) ?? false;
 }

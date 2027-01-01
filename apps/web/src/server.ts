@@ -14,11 +14,10 @@ const turnstile = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
 /** The jobs this deployment does not run, which `/health/jobs` leaves out. */
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
-	...(mailer || senderUnreadable ? [] : [CODE_MAIL]),
-	...(mailer ? [] : [INVITATION_MAIL]),
+	...(mailer || senderUnreadable ? [] : [CODE_MAIL, INVITATION_MAIL]),
 	...(turnstile ? [] : [TURNSTILE]),
 ]);
-const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL] : []);
+const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL, INVITATION_MAIL] : []);
 
 /**
  * A branch's Preview gets none of the Worker's bindings or secrets, and accounts can't be run safely
