@@ -1,6 +1,7 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { createIsomorphicFn, getGlobalStartContext } from "@tanstack/react-start";
 import { RouteError } from "./components/route-error";
+import { reloadOnMissingCode } from "./lib/new-build";
 import { parseSearch, stringifySearch } from "./lib/search";
 import { routeTree } from "./routeTree.gen";
 
@@ -33,6 +34,8 @@ export function getRouter() {
 		ssr: { nonce: requestNonce() },
 	});
 
+	// A release while the page is open: the page loads the new version once, not an error page.
+	if (typeof window !== "undefined") reloadOnMissingCode();
 	return router;
 }
 

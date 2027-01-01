@@ -1,8 +1,10 @@
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Notice } from "#/components/notice";
 import { InRootLanguage } from "#/components/root-language";
 import { Button } from "#/components/ui/button";
 import { referenceIn } from "#/lib/error-reference";
+import { isMissingCode, reloadOncePerBuild } from "#/lib/new-build";
 import { sayText, sayWith, useSay } from "#/lib/say";
 
 /**
@@ -23,6 +25,27 @@ function RouteErrorNotice({ error }: ErrorComponentProps) {
 	const say = useSay();
 	const router = useRouter();
 	const reference = referenceIn(error);
+	// A page opened before a release that calls code the server no longer has: the new version is
+	// loaded, once for this build; if that does not help, the page says so (WEB-366).
+	const olderBuild = isMissingCode(error);
+	useEffect(() => {
+		if (olderBuild) reloadOncePerBuild();
+	}, [olderBuild]);
+	if (olderBuild) {
+		return (
+			<Notice
+				heading="h1"
+				title={sayText(say, "A newer version is available")}
+				action={
+					<Button variant="outline" onClick={() => window.location.reload()}>
+						{say("Reload the page")}
+					</Button>
+				}
+			>
+				{say("This page was opened before the update. Reload it to continue.")}
+			</Notice>
+		);
+	}
 	return (
 		<Notice
 			heading="h1"
