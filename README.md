@@ -54,7 +54,7 @@ that run on Cloudflare, next to [Gateweave Track](https://github.com/gateweavehq
   reset a password, and see an account page with its recent activity.
 - **First-party apps.** Tokens for apps that a deployment registers itself. Gateweave's own products
   sign in through it, next to their own sign-in. When someone signs out of ID, an app that gave a
-  back-channel logout address is told, and a logout it missed is tried again from a queue for about 20
+  back-channel logout address is told, and a logout it missed is tried again from a queue for about 26
   hours.
 - **Workspaces.** People can make workspaces, invite each other and
   [connect their own apps](docs/connect-an-app.md), which only that workspace's members can use. Groups

@@ -50,7 +50,7 @@ close what it opened.
 
 ## Deploy from the command line
 
-Requirements: Node.js 24 (22+ works) and Bun 1.5.0.
+Requirements: Node.js 26 (22+ works) and Bun 1.5.0.
 
 ```sh
 git clone https://github.com/gateweavehq/id.git
@@ -282,7 +282,7 @@ Add `--client-auth client_secret_post` if the app's library sends its secret in 
 `--no-pkce` if it cannot do PKCE, in which case the app has to send a nonce and check it.
 
 Add `--backchannel-logout-uri` if the app has one, and signing out of ID then ends the session there. An app that
-is down when that happens gets it again for about 20 hours.
+is down when that happens gets it again for about 26 hours.
 
 If the app is a Worker too, give each a
 [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/#worker-to-worker-communication).
