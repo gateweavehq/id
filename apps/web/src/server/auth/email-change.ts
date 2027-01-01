@@ -268,19 +268,33 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 					const others = sessions.filter(({ id }) => id !== session.id).map(({ token }) => token);
 					if (others.length > 0) await ctx.context.internalAdapter.deleteSessions(others);
 					// Deleting a session leaves its tokens, without one. Only this session's stay.
-					for (const table of [schema.oauthRefreshToken, schema.oauthAccessToken]) {
-						await db
-							.update(table)
-							.set({ revoked: new Date() })
-							.where(
-								and(
-									eq(table.userId, user.id),
-									isNull(table.revoked),
-									or(isNull(table.sessionId), ne(table.sessionId, session.id)),
+					const { oauthAccessToken, oauthRefreshToken } = schema;
+					await db
+						.update(oauthAccessToken)
+						.set({ revoked: new Date() })
+						.where(
+							and(
+								eq(oauthAccessToken.userId, user.id),
+								isNull(oauthAccessToken.revoked),
+								or(isNull(oauthAccessToken.sessionId), ne(oauthAccessToken.sessionId, session.id)),
+							),
+						)
+						.run();
+					// Deleted, not marked as revoked, as revokeAppTokens does: the provider takes a revoked
+					// refresh token that comes back for a stolen one and ends every token the person has in
+					// that app, this browser's among them.
+					await db
+						.delete(oauthRefreshToken)
+						.where(
+							and(
+								eq(oauthRefreshToken.userId, user.id),
+								or(
+									isNull(oauthRefreshToken.sessionId),
+									ne(oauthRefreshToken.sessionId, session.id),
 								),
-							)
-							.run();
-					}
+							),
+						)
+						.run();
 
 					record("email_changed", {
 						userId: user.id,

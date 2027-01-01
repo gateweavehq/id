@@ -31,6 +31,7 @@ import {
 	workspaceFailure,
 	workspaceName,
 } from "#/lib/workspace";
+import { deleteTakes } from "#/lib/workspace-delete";
 
 export const Route = createFileRoute("/workspaces/$slug")({
 	beforeLoad: async ({ params, search }) => {
@@ -663,7 +664,8 @@ function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
 				<p className="text-sm text-muted-foreground">
 					{t(
 						"This cannot be undone. Everyone loses their place in it, and its open invitations stop working.",
-					)}
+					)}{" "}
+					{deleteTakes(details, t)}
 				</p>
 				<div className="space-y-2">
 					<Label htmlFor="delete-confirm">{t("Type its name to confirm")}</Label>

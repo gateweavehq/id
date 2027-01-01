@@ -173,7 +173,7 @@ export function AccountTwoFactor({
 					{step.action === "turn-off" && (
 						<p className="text-sm text-muted-foreground">
 							{t(
-								"Your password alone will sign you in, and your recovery codes stop working. Apps you were signed in to here will ask you to sign in again.",
+								"Your password alone will sign you in, and your recovery codes stop working. Some apps may ask you to sign in again.",
 							)}
 						</p>
 					)}
@@ -405,7 +405,7 @@ function RecoveryCodes({
 			{turnedOn && (
 				<p role="status" className="text-sm">
 					{t(
-						"Two-factor sign-in is on. Apps you were signed in to here will ask you to sign in again.",
+						"Two-factor sign-in is on. Some apps may ask you to sign in again. From your next sign-in with your password, a code is asked for too.",
 					)}
 				</p>
 			)}
