@@ -20,6 +20,7 @@ import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { usePhrase } from "#/lib/say";
 import { getAuthOptions, getSession, getWaysToSignIn, ownsThisServer } from "#/lib/session";
+import { forgetLoadedPages, loadAfresh } from "#/lib/session-end";
 import { isTwoFactor } from "#/lib/sign-in-method";
 import { useDocumentTitle } from "#/lib/title";
 
@@ -152,8 +153,7 @@ function Account() {
 								setSignOutFailed(true);
 								return;
 							}
-							await router.invalidate();
-							await router.navigate({ to: "/login" });
+							loadAfresh("/login");
 						} finally {
 							setSigningOut(false);
 						}
@@ -252,7 +252,10 @@ function Account() {
 					<AccountSessions
 						key={session.session.id}
 						currentId={session.session.id}
-						onSignedOut={() => setSignedOut(true)}
+						onSignedOut={() => {
+							forgetLoadedPages(router);
+							setSignedOut(true);
+						}}
 					/>
 				</AccountGroup>
 
@@ -270,7 +273,10 @@ function Account() {
 				<AccountDelete
 					email={session.user.email}
 					hasPassword={data.ways.password}
-					onDeleted={() => setDeleted(true)}
+					onDeleted={() => {
+						forgetLoadedPages(router);
+						setDeleted(true);
+					}}
 				/>
 
 				<LegalLinks links={legal} />

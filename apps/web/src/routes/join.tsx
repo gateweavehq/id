@@ -10,6 +10,7 @@ import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { sayText, sayWith, useSay } from "#/lib/say";
 import { getSession } from "#/lib/session";
+import { forgetLoadedPages } from "#/lib/session-end";
 import { useDocumentTitle } from "#/lib/title";
 
 /**
@@ -96,6 +97,8 @@ function Join() {
 							setSignOutFailed(true);
 							return;
 						}
+						// The page stays, with the invitation in its address.
+						forgetLoadedPages(router);
 						await router.invalidate();
 					}}
 				>
