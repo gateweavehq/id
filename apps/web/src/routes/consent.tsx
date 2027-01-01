@@ -103,13 +103,13 @@ function ConsentPage() {
 				</p>
 			)}
 			<div className="flex gap-3">
-				<LiveButton className="flex-1" disabled={pending} onClick={() => answer(true)}>
+				<LiveButton className="flex-1" pending={pending} onClick={() => answer(true)}>
 					Allow
 				</LiveButton>
 				<LiveButton
 					variant="outline"
 					className="flex-1"
-					disabled={pending}
+					pending={pending}
 					onClick={() => answer(false)}
 				>
 					Deny

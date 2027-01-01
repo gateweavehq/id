@@ -174,6 +174,8 @@ test("the password is a row that opens, and says what went wrong in its own word
 	await password.getByLabel("Repeat it").fill("another-long-password");
 	await password.getByRole("button", { name: "Save password" }).click();
 	await expect(password.getByRole("alert")).toHaveText("That password is wrong.");
+	// The button kept the focus while it waited, so the next Tab goes on from it.
+	await expect(password.getByRole("button", { name: "Save password" })).toBeFocused();
 	// It was about what they typed, so it goes once that changes.
 	await password.getByLabel("Current password").fill(PASSWORD);
 	await expect(password.getByRole("alert")).toHaveCount(0);

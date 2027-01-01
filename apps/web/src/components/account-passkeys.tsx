@@ -112,7 +112,7 @@ export function AccountPasskeys({
 				canAdd &&
 				canUsePasskeys &&
 				!signInFirst && (
-					<LiveButton variant="outline" size="sm" disabled={adding} onClick={add}>
+					<LiveButton variant="outline" size="sm" pending={adding} onClick={add}>
 						{adding ? t("Adding…") : t("Add a passkey")}
 					</LiveButton>
 				)
@@ -240,7 +240,7 @@ function PasskeyRow({
 						/>
 					</div>
 					<div className="flex gap-2">
-						<Button type="submit" size="sm" className={ROW_BUTTON} disabled={pending}>
+						<Button type="submit" size="sm" className={ROW_BUTTON} pending={pending}>
 							{pending ? t("Saving…") : t("Save")}
 						</Button>
 						<Button
@@ -248,7 +248,7 @@ function PasskeyRow({
 							variant="ghost"
 							size="sm"
 							className={ROW_BUTTON}
-							disabled={pending}
+							pending={pending}
 							onClick={() => setMode("showing")}
 						>
 							{t("Cancel")}
@@ -276,7 +276,7 @@ function PasskeyRow({
 						size="sm"
 						className={ROW_BUTTON}
 						aria-label={t("Remove {name}", { name })}
-						disabled={pending}
+						pending={pending}
 						onClick={() =>
 							run(
 								() =>
@@ -294,7 +294,7 @@ function PasskeyRow({
 						variant="ghost"
 						size="sm"
 						className={ROW_BUTTON}
-						disabled={pending}
+						pending={pending}
 						// The button that was pressed has gone, and this is the one that changes nothing.
 						autoFocus
 						onClick={() => setMode("showing")}

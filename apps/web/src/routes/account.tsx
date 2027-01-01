@@ -142,7 +142,7 @@ function Account() {
 					variant="ghost"
 					size="sm"
 					className="shrink-0"
-					disabled={signingOut}
+					pending={signingOut}
 					onClick={async () => {
 						setSigningOut(true);
 						setSignOutFailed(false);

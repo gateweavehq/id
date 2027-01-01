@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { AccountEmail, type EmailChange } from "#/components/account-email";
 import { AccountCard, CARD_FORM } from "#/components/account-section";
 import { LiveButton } from "#/components/live-button";
+import { Status } from "#/components/status";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
@@ -93,12 +94,16 @@ export function AccountProfile({
 						{t(error)}
 					</p>
 				)}
-				{saved && (
-					<p role="status" className="text-sm text-muted-foreground">
-						{t("Saved.")}
-					</p>
-				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending || next === name}>
+				<Status shown={saved} className="text-sm text-muted-foreground">
+					{t("Saved.")}
+				</Status>
+				<LiveButton
+					type="submit"
+					variant="outline"
+					size="sm"
+					pending={pending}
+					disabled={next === name}
+				>
 					{pending ? t("Saving…") : t("Save")}
 				</LiveButton>
 			</form>

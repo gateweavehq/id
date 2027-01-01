@@ -121,7 +121,7 @@ function Invitation() {
 						{say(error)}
 					</p>
 				)}
-				<LiveButton className="w-full" disabled={pending} onClick={switchAccount}>
+				<LiveButton className="w-full" pending={pending} onClick={switchAccount}>
 					{say("Use another account")}
 				</LiveButton>
 				<Button asChild variant="outline" className="w-full">
@@ -145,7 +145,7 @@ function Invitation() {
 					</Button>
 					<LiveButton
 						variant="ghost"
-						disabled={pending}
+						pending={pending}
 						onClick={() => answer("/organization/reject-invitation")}
 					>
 						{say("Decline")}
@@ -192,12 +192,12 @@ function Invitation() {
 				</p>
 			)}
 			<div className="flex flex-wrap gap-2">
-				<LiveButton disabled={pending} onClick={() => answer("/organization/accept-invitation")}>
+				<LiveButton pending={pending} onClick={() => answer("/organization/accept-invitation")}>
 					{say("Join workspace")}
 				</LiveButton>
 				<LiveButton
 					variant="ghost"
-					disabled={pending}
+					pending={pending}
 					onClick={() => answer("/organization/reject-invitation")}
 				>
 					{say("Decline")}

@@ -142,7 +142,19 @@ test("from making a workspace to someone new joining, working in it and leaving"
 
 	await test.step("an owner makes someone an admin, and they see more", async () => {
 		await expect(page.getByRole("region", { name: "Members" })).toContainText(bobEmail);
-		await page.getByLabel("Role of Bob").selectOption("admin");
+		// Stepping through the roles with the keyboard gives none until Enter. Windows browsers change a
+		// closed select's value at each arrow key; Chromium on Linux doesn't, so the change is made here.
+		const role = page.getByLabel("Role of Bob");
+		await role.focus();
+		await page.keyboard.press("ArrowDown");
+		await role.evaluate((select: HTMLSelectElement) => {
+			select.value = "admin";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		await page.waitForTimeout(500);
+		await bob.reload({ waitUntil: "networkidle" });
+		await expect(bob.getByRole("heading", { name: "Invite someone" })).toHaveCount(0);
+		await role.press("Enter");
 		await expect(page.getByLabel("Role of Bob")).toHaveValue("admin");
 		await bob.reload({ waitUntil: "networkidle" });
 		await expect(bob.getByRole("heading", { name: "Invite someone" })).toBeVisible();
@@ -169,8 +181,15 @@ test("from making a workspace to someone new joining, working in it and leaving"
 	await test.step("someone who was removed finds what a stranger finds", async () => {
 		await page.goto(`/workspaces/${workspaceSlug}`, { waitUntil: "networkidle" });
 		await page.getByRole("button", { name: "Remove Bob" }).click();
+		// The question takes the button's place, and the focus with it; Keep gives it back.
+		await expect(page.getByRole("button", { name: "Keep" })).toBeFocused();
+		await page.getByRole("button", { name: "Keep" }).click();
+		await expect(page.getByRole("button", { name: "Remove Bob" })).toBeFocused();
+		await page.getByRole("button", { name: "Remove Bob" }).click();
 		await page.getByRole("button", { name: "Yes, remove Bob" }).click();
 		await expect(page.getByRole("region", { name: "Members" })).not.toContainText(bobEmail);
+		// The row is gone: the list's heading has the focus, not the page's start.
+		await expect(page.getByRole("heading", { name: "Members" })).toBeFocused();
 		await bob.goto(`/workspaces/${workspaceSlug}`, { waitUntil: "networkidle" });
 		await expect(bob.getByRole("heading", { name: "That workspace is not here" })).toBeVisible();
 		await bob.goto("/workspaces/no-such-workspace", { waitUntil: "networkidle" });

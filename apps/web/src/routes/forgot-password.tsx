@@ -120,7 +120,7 @@ function ForgotPassword() {
 						{say(error)}
 					</p>
 				)}
-				<LiveButton type="submit" className="w-full" disabled={pending}>
+				<LiveButton type="submit" className="w-full" pending={pending}>
 					{say("Send reset link")}
 				</LiveButton>
 			</form>

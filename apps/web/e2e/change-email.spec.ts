@@ -19,11 +19,14 @@ test("changing the address takes the code sent to the new one", async ({ page, b
 	await details.getByLabel("Your password").fill(PASSWORD);
 	const since = Date.now() - 1000;
 	await details.getByRole("button", { name: "Send a code" }).click();
-	await expect(details.getByRole("status")).toContainText(next);
+	// The results' live regions are there before their words: the one that speaks is the one meant.
+	await expect(details.getByRole("status").filter({ hasText: next })).toBeVisible();
 	await expect(details.getByLabel("Email", { exact: true })).toHaveValue(email);
 
 	await details.getByLabel("Code").fill(await codeSentSince(since, `use ${next} for your`));
 	await details.getByRole("button", { name: "Change address" }).click();
-	await expect(details.getByRole("status")).toContainText("Your address was changed.");
+	await expect(
+		details.getByRole("status").filter({ hasText: "Your address was changed." }),
+	).toBeVisible();
 	await expect(details.getByLabel("Email", { exact: true })).toHaveValue(next);
 });

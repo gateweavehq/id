@@ -3,7 +3,8 @@
 	"folders": ["apps/web/src/components/ui"],
 	"parts": {
 		"apps/web/src/components/ui/button.tsx": {
-			"sha256": "121981f77d70933cd3763121aebbbdcedab26ca63267dad3ff485d7f3a5732fa"
+			"sha256": "121981f77d70933cd3763121aebbbdcedab26ca63267dad3ff485d7f3a5732fa",
+			"differs": "ID's has `pending`: while a request runs the button reads as unavailable and refuses a press, yet keeps the focus, which `disabled` drops. Until the source has it too."
 		},
 		"apps/web/src/components/ui/input.tsx": {
 			"sha256": "5741c7fa18feb7cca346a8b7e6bdd8e4b5f6372d9a64c1fb3fe9710eeb070624"

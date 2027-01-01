@@ -167,7 +167,7 @@ test("new recovery codes replace the old ones, and turning it off asks for the p
 	await section.getByLabel("Your password").fill(PASSWORD);
 	await section.getByRole("button", { name: "Replace my recovery codes" }).click();
 	await expect(section.getByTestId("recovery-code")).toHaveCount(10);
-	await expect(section.getByRole("status")).toHaveCount(0);
+	await expect(section.getByRole("status").filter({ hasText: /\S/ })).toHaveCount(0);
 	await section.getByRole("button", { name: "I have saved them" }).click();
 
 	await section.getByRole("button", { name: "Turn off" }).click();

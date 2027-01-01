@@ -14,6 +14,7 @@ export function RouteError({ error }: ErrorComponentProps) {
 	const reference = referenceIn(error);
 	return (
 		<Notice
+			heading="h1"
 			title="Something went wrong"
 			action={
 				<Button variant="outline" onClick={() => void router.invalidate()}>

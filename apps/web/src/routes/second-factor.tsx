@@ -102,7 +102,7 @@ function SecondFactor() {
 				{flow ? (
 					<LiveButton
 						className="w-full"
-						disabled={pending}
+						pending={pending}
 						// Runs the check again, which is what decides.
 						onClick={() => tell("/oauth2/continue", { postLogin: true })}
 					>
@@ -178,7 +178,7 @@ function SecondFactor() {
 					<LiveButton
 						variant="outline"
 						className="w-full"
-						disabled={pending}
+						pending={pending}
 						// Tells the app that nobody signed in, which is the one answer it can act on.
 						onClick={() => tell("/oauth2/consent", { accept: false })}
 					>

@@ -4,6 +4,7 @@ import { AccountCard, CARD_FORM } from "#/components/account-section";
 import { ConfirmFactor } from "#/components/confirm-factor";
 import { LiveButton } from "#/components/live-button";
 import { QrCode } from "#/components/qr-code";
+import { Status } from "#/components/status";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -212,7 +213,7 @@ export function AccountTwoFactor({
 							type="submit"
 							size="sm"
 							variant={PASSWORD_ACTIONS[step.action].variant}
-							disabled={pending}
+							pending={pending}
 						>
 							{t(
 								pending
@@ -224,7 +225,7 @@ export function AccountTwoFactor({
 							type="button"
 							variant="ghost"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							onClick={() => goTo({ name: "resting" })}
 						>
 							{t("Cancel")}
@@ -260,14 +261,14 @@ export function AccountTwoFactor({
 						</p>
 					)}
 					<div className="flex gap-2">
-						<LiveButton type="submit" size="sm" disabled={pending}>
+						<LiveButton type="submit" size="sm" pending={pending}>
 							{pending ? t("Turning on…") : t("Turn on")}
 						</LiveButton>
 						<Button
 							type="button"
 							variant="ghost"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							onClick={() => goTo({ name: "resting" })}
 						>
 							{t("Cancel")}
@@ -402,13 +403,11 @@ function RecoveryCodes({
 
 	return (
 		<div className={CARD_FORM}>
-			{turnedOn && (
-				<p role="status" className="text-sm">
-					{t(
-						"Two-factor sign-in is on. Some apps may ask you to sign in again. From your next sign-in with your password, a code is asked for too.",
-					)}
-				</p>
-			)}
+			<Status shown={turnedOn} className="text-sm">
+				{t(
+					"Two-factor sign-in is on. Some apps may ask you to sign in again. From your next sign-in with your password, a code is asked for too.",
+				)}
+			</Status>
 			<p className="text-sm text-muted-foreground">
 				{t(
 					"Save these recovery codes somewhere safe. Each one signs you in once if you lose your authenticator app, and nobody can show them to you again. Without them or another way to sign in, getting back into this account takes whoever runs this service.",

@@ -80,7 +80,7 @@ function GitHubButton({ next, search, latch }: Props & { latch: SignInLatch }) {
 
 	return (
 		<>
-			<LiveButton variant="outline" className="w-full" disabled={busy} onClick={onClick}>
+			<LiveButton variant="outline" className="w-full" pending={busy} onClick={onClick}>
 				{say("Continue with GitHub")}
 			</LiveButton>
 			{error && (

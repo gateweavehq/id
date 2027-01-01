@@ -41,7 +41,7 @@ export function InvitationLink({
 						readOnly
 						value={link}
 						aria-label={t("The link of the invitation to {email}", { email })}
-						className="font-mono text-xs"
+						className="font-mono text-base md:text-xs"
 						onFocus={(event) => event.currentTarget.select()}
 					/>
 				</div>

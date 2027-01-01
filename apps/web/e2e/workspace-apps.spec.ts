@@ -619,7 +619,9 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 		await opener.click();
 		await bob.getByRole("button", { name: "Yes, take back Field Notes" }).click();
 		await expect(allowed).toHaveCount(0);
-		await expect(bob.getByRole("status")).toHaveText("Field Notes can no longer see your account.");
+		await expect(
+			bob.getByRole("status").filter({ hasText: "Field Notes can no longer see your account." }),
+		).toBeVisible();
 		await expect(bob.getByRole("heading", { name: "Apps you allowed" })).toBeFocused();
 
 		await bob.reload({ waitUntil: "networkidle" });

@@ -109,14 +109,14 @@ export function ConfirmFactor({
 					</p>
 				)}
 				<div className="flex gap-2">
-					<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
+					<LiveButton type="submit" size="sm" variant="outline" pending={pending}>
 						{pending ? t("Confirming…") : t("Confirm")}
 					</LiveButton>
 					<Button
 						type="button"
 						variant="ghost"
 						size="sm"
-						disabled={pending}
+						pending={pending}
 						onClick={() => {
 							setMode("choosing");
 							setError(null);
@@ -143,7 +143,7 @@ export function ConfirmFactor({
 			)}
 			<div className="flex flex-wrap gap-2">
 				{hasPasskey && (
-					<LiveButton variant="outline" size="sm" disabled={pending} onClick={withPasskey}>
+					<LiveButton variant="outline" size="sm" pending={pending} onClick={withPasskey}>
 						{pending ? t("Confirming…") : t("Use a passkey")}
 					</LiveButton>
 				)}
@@ -151,7 +151,7 @@ export function ConfirmFactor({
 					<Button
 						variant={hasPasskey ? "ghost" : "outline"}
 						size="sm"
-						disabled={pending}
+						pending={pending}
 						onClick={() => {
 							setMode("code");
 							setError(null);

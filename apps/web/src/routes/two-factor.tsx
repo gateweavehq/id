@@ -165,7 +165,7 @@ function TwoFactor() {
 						{say(error)}
 					</p>
 				)}
-				<LiveButton type="submit" className="w-full" disabled={busy}>
+				<LiveButton type="submit" className="w-full" pending={busy}>
 					{say("Continue")}
 				</LiveButton>
 				<SignInProgress latch={latch} />
