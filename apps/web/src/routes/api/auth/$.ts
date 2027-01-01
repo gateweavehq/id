@@ -1,13 +1,23 @@
+import { env, waitUntil } from "cloudflare:workers";
 import { createFileRoute } from "@tanstack/react-router";
 import { getAuth } from "#/server/auth";
 import { evenAnswer } from "#/server/auth/even-answer";
 import { countedByWhoSentIt } from "#/server/auth/workers-address";
+import { createDb } from "#/server/db";
+import { gitHubResult } from "#/server/github-result";
+import { recordGitHubSignIn } from "#/server/jobs";
 
 const LEGACY_RESET = "/api/auth/reset-password/";
 
 // Here because the handler counts a request first of all, before anything in it can step in.
 const handle = async ({ request }: { request: Request }) => {
 	const response = await evenAnswer(request, getAuth().handler(await countedByWhoSentIt(request)));
+	const gitHub = gitHubResult(request, response);
+	if (gitHub !== null) {
+		if (gitHub !== true)
+			console.warn(`github sign-in failed: ${gitHub}, /api/auth/callback/github`);
+		waitUntil(recordGitHubSignIn(createDb(env.DB), gitHub === true));
+	}
 	const url = new URL(request.url);
 	if (
 		request.method !== "GET" ||

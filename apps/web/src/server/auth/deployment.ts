@@ -527,6 +527,7 @@ export function deploymentPlugin({
 						await mailer.send({
 							to: email,
 							invitation: true,
+							ref: made.id,
 							...serverInvitationEmail({
 								url: link,
 								inviter: session.user.email,

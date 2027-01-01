@@ -1156,9 +1156,11 @@ describe("invitations", () => {
 		// The link the page builds is the one the email carries.
 		const reached = newAddress();
 		const path = invitationPath({ id: await invite(owner, workspace, reached), email: reached });
-		await expect.poll(health).toBe("ok");
+		await expect.poll(async () => (await id.emails()).some(({ to }) => to === reached)).toBe(true);
 		const mail = (await id.emails()).find(({ to }) => to === reached);
 		expect(mail?.text).toContain(`${origin}${path}`);
+		// The one that did not go out still shows: the next good one was someone else's.
+		expect(await health()).toBe("failed");
 	});
 
 	it("gives one address only so many invitations, whoever sends them", async () => {

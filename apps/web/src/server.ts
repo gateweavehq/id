@@ -3,7 +3,14 @@ import handler from "@tanstack/react-start/server-entry";
 import { createDb } from "./server/db";
 import { mailer, senderUnreadable } from "./server/email";
 import { finishAnswer } from "./server/finish-answer";
-import { CODE_MAIL, INVITATION_MAIL, jobHealthResponse, TURNSTILE } from "./server/jobs";
+import {
+	CODE_MAIL,
+	GITHUB_SIGN_IN,
+	INVITATION_MAIL,
+	jobHealthResponse,
+	TURNSTILE,
+	TURNSTILE_PAGE,
+} from "./server/jobs";
 import { runCron } from "./server/logout-outbox";
 import { deliverMissedLogouts } from "./server/logouts";
 import { newNonce, withSecurityHeaders } from "./server/security-headers";
@@ -19,7 +26,8 @@ const staging = env.GATEWEAVE_ENVIRONMENT === "staging";
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
 	...(mailer || senderUnreadable ? [] : [CODE_MAIL, INVITATION_MAIL]),
-	...(turnstile ? [] : [TURNSTILE]),
+	...(turnstile ? [] : [TURNSTILE, TURNSTILE_PAGE]),
+	...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? [] : [GITHUB_SIGN_IN]),
 ]);
 const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL, INVITATION_MAIL] : []);
 

@@ -21,6 +21,8 @@ export interface Email {
 	notice?: true;
 	/** An invitation, whose sender is told nothing when it cannot be sent. */
 	invitation?: true;
+	/** The id of the invitation it is about, for the log of one that could not be sent. */
+	ref?: string;
 }
 
 export interface Mailer {
