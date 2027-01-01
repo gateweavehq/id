@@ -7,6 +7,29 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.5] - 2027-01-01
+
+Names in any script keep their letters, and a code can be pasted with a space in it.
+
+### Fixed
+
+- **Workspace addresses.** "Đặng" gave `ang` and "Straße" `stra-e`. Vietnamese, German and Nordic letters now become
+  Latin ones. A name without any Latin letter or digit gives no address, and the form says what it needs. Existing
+  addresses do not change.
+- **Group names.** Two Thai or Hindi names that differ only in a vowel or tone mark counted as one, so the second was
+  refused. They are now two names. Stored names are not rewritten.
+- **Sign-up list.** The search finds "Özge" however it is typed, with or without the accents and capitals.
+- **Codes.** A code pasted as "123 456" lost its last digit. The fields now take out spaces and hyphens first.
+- **Order by name.** Groups that begin with Ç, İ, Ö or Ş no longer come after Z.
+- **Invitations.** The workspace page and the server page name the hour an invitation ends, in the reader's time zone.
+
+All in [#292](https://github.com/gateweavehq/id/pull/292), [#293](https://github.com/gateweavehq/id/pull/293) and
+[#294](https://github.com/gateweavehq/id/pull/294).
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.24.4] - 2027-01-01
 
 The job health now also tells of logouts that an app refuses and of mail that cannot be sent at all.
