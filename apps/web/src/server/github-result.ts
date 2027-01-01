@@ -3,6 +3,8 @@
  * to: GitHub or this server's settings refusing the exchange, such as a client secret that ran out.
  */
 const OUR_FAULTS = new Set([
+	// Better Auth's word for every refused exchange. It asks for the state first, which is good once,
+	// so an old or repeated callback does not get here; the next good sign-in clears the note.
 	"invalid_code",
 	"unable_to_get_user_info",
 	// GitHub's own, which the callback passes on.
@@ -16,8 +18,11 @@ const CALLBACK = "/api/auth/callback/github";
 /** The code of a fault of ours, true for a sign-in that worked, and null for anything else. */
 export function gitHubResult(request: Request, response: Response): string | true | null {
 	const url = new URL(request.url);
+	if (request.method !== "GET" || url.pathname !== CALLBACK) return null;
+	// Better Auth gives no redirect when reading the person's profile fails.
+	if (response.status >= 500) return "server_error";
 	const location = response.headers.get("location");
-	if (request.method !== "GET" || url.pathname !== CALLBACK || !location) return null;
+	if (!location) return null;
 	if (response.headers.getSetCookie().some((cookie) => cookie.includes("session_token="))) {
 		return true;
 	}
