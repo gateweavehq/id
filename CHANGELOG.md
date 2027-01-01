@@ -7,6 +7,29 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.2] - 2027-01-01
+
+One press makes one, also when two requests arrive at the same moment or an answer is lost.
+
+### Fixed
+
+- **First password.** Two first passwords set at once left one that silently did not work. The second is now told that a
+  password is already set.
+- **Two-factor.** Turning it on twice at once kept two secrets, and only one of them worked.
+- **Invitations.** Two at once to one address sent two mails. There is now one open invitation for an address, and one that
+  ran out makes way for a new one.
+- **Apps and machine clients.** A form sent again after a lost answer adds nothing and says so, without the secret. The
+  limit of 20 in a workspace holds for two requests at once too.
+
+All in [#286](https://github.com/gateweavehq/id/pull/286).
+
+### If you run your own
+
+- Migration `0025` runs with the deploy. If your database already holds such twins, the first password, GitHub link and
+  authenticator stay, which are the ones sign-in reads, and the later ones are deleted. Of two open invitations the one that
+  lasts longest stays, and the others are marked canceled.
+- No new setting.
+
 ## [0.24.1] - 2026-12-31
 
 Pages say so when a request cannot be sent, and a sign-out that failed no longer looks like one that worked.
