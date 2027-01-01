@@ -576,7 +576,7 @@
 	"apps_replace_why": "The app stops working until it has the new secret. People stay signed in to it.",
 	"apps_replace_named": "Yes, replace the secret of {name}",
 	"apps_replace_yes": "Yes, replace the secret",
-	"apps_delete_why": "This cannot be undone. Everyone is signed out of it at once.",
+	"apps_delete_why": "This cannot be undone. Nobody can sign in to it through ID any more. Anyone already signed in to the app stays signed in until the app ends it.",
 	"apps_delete_named": "Yes, delete {name}",
 	"delete_yes": "Yes, delete",
 	"apps_edit_named": "Edit {name}",

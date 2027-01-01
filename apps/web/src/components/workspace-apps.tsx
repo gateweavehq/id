@@ -517,7 +517,9 @@ function AppRow({
 			{mode === "deleting" && (
 				<div className="space-y-2">
 					<p className="text-muted-foreground">
-						{t("This cannot be undone. Everyone is signed out of it at once.")}
+						{t(
+							"This cannot be undone. Nobody can sign in to it through ID any more. Anyone already signed in to the app stays signed in until the app ends it.",
+						)}
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button

@@ -112,12 +112,12 @@ their team should not find later that anyone could make an account there, and ap
 may trust whoever has one.
 
 One row in `deployment` says who the owner is and whether sign-up is open. `apps/web/src/server/auth/deployment.ts`
-asks it, and the triggers in `0014_deployment_hold.sql`, `0015_workspace_way_in.sql` and
-`0018_sign_up_allow_way_in.sql` hold it.
+asks it, and the triggers in `0014_deployment_hold.sql`, `0015_workspace_way_in.sql`,
+`0018_sign_up_allow_way_in.sql` and `0028_inviter_still_may.sql` hold it.
 
 - **Closed means an address needs a way in:** a place on the owner's list, an invitation from the owner, or a
-  pending one from a workspace the owner runs, as its owner or an admin. Neither invitation lasts past its
-  expiry, and an owner's goes with the account it made.
+  pending one from a workspace the owner runs, as its owner or an admin, whose sender may still invite
+  there. Neither invitation lasts past its expiry, and an owner's goes with the account it made.
 - **The owner's list is a way in that does not run out.** `sign_up_allow` holds addresses, lowercased, and
   domains written with a leading `@`. A domain covers addresses at exactly that domain: `@example.com` lets in
   `ada@example.com`, and not `ada@mail.example.com` or `ada@notexample.com`. Unlike an invitation, an entry is

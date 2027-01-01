@@ -200,7 +200,8 @@ Under **Apps** you can:
 - **Replace the secret.** The old one stops working at once, so your app cannot refresh or sign anyone in
   until it has the new one. People stay signed in, and tokens already issued keep working until they
   expire.
-- **Delete** it. Everyone is signed out of it at once, and this cannot be undone. Deleting a workspace
+- **Delete** it. Nobody can sign in to it through ID any more, and this cannot be undone. Anyone
+  already signed in to the app stays signed in until the app ends that session. Deleting a workspace
   deletes its apps.
 
 Each of these is in the activity of whoever did it.
