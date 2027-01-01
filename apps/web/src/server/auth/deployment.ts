@@ -6,7 +6,7 @@ import { and, asc, eq, gt, like, or, sql } from "drizzle-orm";
 import * as v from "valibot";
 import { email, maxLength, minLength, picklist, pipe, strictObject, string } from "#/lib/schema";
 import { allowEntry, allowNote, isDomainEntry, MAX_ALLOW_ENTRIES } from "../../lib/allow-entry";
-import { searchableText } from "../../lib/workspace";
+import { holdsWords } from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
@@ -372,13 +372,11 @@ export function deploymentPlugin({
 						{ search: ctx.query?.search },
 					);
 					// Compared here: SQLite's lower() leaves "Ö" as it is. The list holds few enough to read.
-					const text = searchableText(search ?? "");
 					const all = await db.all<{ entry: string; note: string | null }>(
 						sql`SELECT entry, note FROM sign_up_allow ORDER BY added_at DESC, entry`,
 					);
-					const found = all.filter(
-						({ entry, note }) =>
-							searchableText(entry).includes(text) || searchableText(note ?? "").includes(text),
+					const found = all.filter(({ entry, note }) =>
+						holdsWords(search ?? "", [entry, note ?? ""]),
 					);
 					// One parameter: D1 takes no more than 100.
 					const page = JSON.stringify(found.slice(0, ALLOW_PAGE).map(({ entry }) => entry));

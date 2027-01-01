@@ -665,6 +665,46 @@ describe("who may do what", () => {
 	});
 });
 
+describe("a long list of members", () => {
+	async function page(who: Who, workspace: Workspace) {
+		const response = await id.fetch(`${origin}/workspaces/${workspace.slug}`, {
+			headers: { cookie: who.cookie, "cf-connecting-ip": newClient() },
+		});
+		expect(response.status).toBe(200);
+		return response.text();
+	}
+
+	/** People put in by hand: twenty sign-ups would only test signing up. */
+	async function addMembers(workspace: Workspace, count: number) {
+		for (let n = 0; n < count; n++) {
+			const userId = crypto.randomUUID();
+			const now = Date.now();
+			await id.db.batch([
+				id.db
+					.prepare(
+						"INSERT INTO user (id, name, email, email_verified, created_at, updated_at) VALUES (?, 'Listed', ?, 1, ?, ?)",
+					)
+					.bind(userId, `listed-${userId}@example.com`, now, now),
+				id.db
+					.prepare(
+						"INSERT INTO member (id, organization_id, user_id, role, created_at) VALUES (?, ?, ?, 'member', ?)",
+					)
+					.bind(crypto.randomUUID(), workspace.id, userId, now),
+			]);
+		}
+	}
+
+	it("gets a box to search it once there are more than 20", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		await addMembers(workspace, 19);
+		expect(await page(owner, workspace)).not.toContain('id="member-search"');
+
+		await addMembers(workspace, 1);
+		expect(await page(owner, workspace)).toContain('id="member-search"');
+	});
+});
+
 describe("a workspace always keeps an owner", () => {
 	it("does not let the last owner leave, step down or remove themselves", async () => {
 		const owner = await newPerson();
