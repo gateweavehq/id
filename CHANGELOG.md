@@ -7,6 +7,30 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.3] - 2027-01-01
+
+A logout that an app never answered is no longer lost without a trace, and you can watch the background jobs from outside.
+
+### Added
+
+- **`GET /health/jobs`** says for each background job when it last ran and whether it worked: names, ages and states, nothing
+  else. It answers 200 when all are well and 503 otherwise, so any monitor can watch it.
+
+### Fixed
+
+- **Logouts.** One that fails every retry now goes to a second queue and is counted, where it used to vanish. Retries wait at
+  least a minute, so a short outage of an app no longer uses them up.
+- **Codes by mail.** A code mail that could not be sent now shows in the job health. An address that the mail service
+  refuses by itself does not count as a fault.
+
+All in [#288](https://github.com/gateweavehq/id/pull/288).
+
+### If you run your own
+
+- **Create the second queue before you update**, or the deploy stops and names it:
+  `bun run wrangler queues create gateweave-id-logouts-dead`. Use your own queue's name with `-dead` on the end.
+- Migration `0026` only adds two tables and runs with the deploy. The version before still works on it. No new setting.
+
 ## [0.24.2] - 2027-01-01
 
 One press makes one, also when two requests arrive at the same moment or an answer is lost.
