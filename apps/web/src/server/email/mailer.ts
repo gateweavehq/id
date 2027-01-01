@@ -14,6 +14,8 @@ export interface Email {
 	wayIn?: true;
 	/** A code that does not count with the ways in, such as the one for a change of address. */
 	code?: true;
+	/** An invitation, whose sender is told nothing when it cannot be sent. */
+	invitation?: true;
 }
 
 export interface Mailer {

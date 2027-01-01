@@ -239,6 +239,11 @@ export interface PendingInvitation {
 	expiresAt: string | Date;
 }
 
+/** Where the link in an invitation's email leads: to signing in, and from there to the invitation. */
+export function invitationPath({ id, email }: { id: string; email: string }): string {
+	return `/login?${new URLSearchParams({ redirect: `/invitations/${id}`, email })}`;
+}
+
 /** An app as a workspace's admins see it. Its secret is shown once, and is not in here. */
 export interface WorkspaceApp {
 	clientId: string;

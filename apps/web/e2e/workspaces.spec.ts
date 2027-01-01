@@ -77,8 +77,11 @@ test("from making a workspace to someone new joining, working in it and leaving"
 		const since = Date.now() - 1000;
 		await page.getByLabel("Their email").fill(bobEmail);
 		await page.getByRole("button", { name: "Send invitation" }).click();
-		await expect(page.getByText(`An invitation is on its way to ${bobEmail}.`)).toBeVisible();
+		await expect(page.getByText(`${bobEmail} is invited.`)).toBeVisible();
 		await expect(page.getByRole("list", { name: "Open invitations" })).toContainText(bobEmail);
+		await expect(
+			page.getByRole("button", { name: `Copy the link of the invitation to ${bobEmail}` }),
+		).toBeVisible();
 		return linkSentSince(since, bobEmail);
 	});
 
@@ -208,7 +211,7 @@ test("an invitation for someone else says nothing, and says whose account this i
 	const since = Date.now() - 1000;
 	await page.getByLabel("Their email").fill(bobEmail);
 	await page.getByRole("button", { name: "Send invitation" }).click();
-	await expect(page.getByText(/is on its way/)).toBeVisible();
+	await expect(page.getByText(/ is invited\./)).toBeVisible();
 	const link = await linkSentSince(since, bobEmail);
 
 	await signUp(carol, "Carol", carolEmail);

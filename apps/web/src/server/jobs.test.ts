@@ -2,7 +2,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createDb, schema } from "./db";
 import { faulty, migratedD1 } from "./db/faulty-d1";
 import { pruneLogoutOutbox } from "./db/prune";
-import { CODE_MAIL, jobHealth, jobHealthResponse, recordRun } from "./jobs";
+import {
+	CODE_MAIL,
+	INVITATION_MAIL,
+	jobHealth,
+	jobHealthResponse,
+	recordRun,
+	recordTurnstile,
+	TURNSTILE,
+} from "./jobs";
 import { consumeLogouts } from "./logout-consumer";
 import { OUTBOX_CRON, runCron } from "./logout-outbox";
 
@@ -246,6 +254,20 @@ describe("code mail", () => {
 });
 
 describe("what one run leaves behind", () => {
+	it("lists Turnstile only once it has failed, and lets old failures age out", async () => {
+		const db = createDb(real);
+		await recordTurnstile(db, true);
+		expect((await jobHealth(db)).jobs).toEqual([]);
+		await recordTurnstile(db, false);
+		await recordRun(db, INVITATION_MAIL, false);
+		expect(await state(TURNSTILE)).toBe("failed");
+		for (const name of [TURNSTILE, INVITATION_MAIL]) {
+			expect(await state(name, Date.now() + DAY + 60_000)).toBe("ok");
+		}
+		await recordTurnstile(db, true);
+		expect(await state(TURNSTILE)).toBe("ok");
+	});
+
 	it("lets an old code-mail failure age out, until the next send fails", async () => {
 		await recordRun(createDb(real), CODE_MAIL, false);
 		expect(await state(CODE_MAIL, Date.now() + DAY - 60_000)).toBe("failed");

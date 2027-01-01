@@ -77,7 +77,7 @@ test("an admin keeps an app to a group, and each person is told what is theirs",
 		const since = Date.now() - 1000;
 		await page.getByLabel("Their email").fill(email);
 		await page.getByRole("button", { name: "Send invitation" }).click();
-		await expect(page.getByText(`An invitation is on its way to ${email}.`)).toBeVisible();
+		await expect(page.getByText(`${email} is invited.`)).toBeVisible();
 		await person.goto(await linkSentSince(since, email), { waitUntil: "networkidle" });
 		await person.getByRole("button", { name: "Join workspace" }).click();
 		await expect(person.getByRole("heading", { name: "Your workspaces" })).toBeVisible();
@@ -544,7 +544,7 @@ test("an admin adds an app, and only members get in, once they agree", async ({
 		const since = Date.now() - 1000;
 		await page.getByLabel("Their email").fill(bobEmail);
 		await page.getByRole("button", { name: "Send invitation" }).click();
-		await expect(page.getByText(`An invitation is on its way to ${bobEmail}.`)).toBeVisible();
+		await expect(page.getByText(`${bobEmail} is invited.`)).toBeVisible();
 		return linkSentSince(since, bobEmail);
 	});
 

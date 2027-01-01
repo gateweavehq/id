@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { createDb } from "../db";
-import { CODE_MAIL, recordRun } from "../jobs";
+import { recordRun } from "../jobs";
 import { limitRecipients } from "../rate-limit";
 import { createMailer, parseSender } from "./mailer";
 
@@ -10,5 +10,5 @@ export const senderUnreadable = Boolean(env.EMAIL_FROM) && !parseSender(env.EMAI
 /** Undefined when email is not configured. */
 export const mailer = limitRecipients(
 	createMailer(env.EMAIL, env.EMAIL_FROM || undefined),
-	(accepted) => recordRun(createDb(env.DB), CODE_MAIL, accepted),
+	(job, accepted) => recordRun(createDb(env.DB), job, accepted),
 );

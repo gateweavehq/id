@@ -82,8 +82,8 @@ which is how the Worker tells the two apart.
 
 ## Watching the jobs
 
-`GET /health/jobs` is public and says whether ID's background jobs are well: the cron steps, lost logouts and the
-mails that carry a code. It answers 200 or 503 with names, ages in minutes and `ok`, `late` or `failed`, and holds
+`GET /health/jobs` is public and says whether ID's background jobs are well: the cron steps, lost logouts, the
+mails that carry a code or an invitation, and whether Turnstile could be asked. It answers 200 or 503 with names, ages in minutes and `ok`, `late` or `failed`, and holds
 no counts, addresses or error text. Point an uptime monitor at it. [Job health](architecture.md#job-health) has
 what each one means.
 

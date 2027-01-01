@@ -1,4 +1,4 @@
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, type SQL, sql } from "drizzle-orm";
 import { type Database, schema } from "./db";
 
 // "Job health" in docs/architecture.md.
@@ -14,6 +14,12 @@ export type CronStep = keyof typeof EVERY_MINUTES;
 /** Logouts that will never reach their app. */
 const LOST_LOGOUTS = "logout-delivery";
 export const CODE_MAIL = "code-mail";
+export const INVITATION_MAIL = "invitation-mail";
+/** The check in front of password sign-in and the other guarded forms. */
+export const TURNSTILE = "turnstile";
+
+/** What runs only when someone asks, so that one old failure ages out. */
+const ON_REQUEST = new Set<string>([CODE_MAIL, INVITATION_MAIL, TURNSTILE]);
 
 /** How long a lost logout shows. */
 const LOSS_SHOWS_MS = 24 * 60 * 60_000;
@@ -24,7 +30,7 @@ const LOSS_SHOWS_MS = 24 * 60 * 60_000;
  */
 export async function recordRun(
 	db: Database,
-	name: CronStep | typeof CODE_MAIL,
+	name: CronStep | typeof CODE_MAIL | typeof INVITATION_MAIL | typeof TURNSTILE,
 	ok: boolean,
 ): Promise<void> {
 	const at = new Date();
@@ -41,6 +47,23 @@ export async function recordRun(
 		} catch (error) {
 			console.warn(`could not record a run of ${name}: ${errorName(error)}`);
 		}
+	}
+}
+
+/**
+ * Keeps whether Turnstile could be asked. It is asked at every guarded form, so that it worked is
+ * written only after a failure, and it is listed only once it has failed. Never throws either.
+ */
+export async function recordTurnstile(db: Database, works: boolean): Promise<void> {
+	if (!works) return recordRun(db, TURNSTILE, false);
+	try {
+		await db
+			.update(schema.jobRun)
+			.set({ ok: true, succeededAt: new Date() })
+			.where(and(eq(schema.jobRun.name, TURNSTILE), eq(schema.jobRun.ok, false)))
+			.run();
+	} catch (error) {
+		console.warn(`could not record a run of ${TURNSTILE}: ${errorName(error)}`);
 	}
 }
 
@@ -116,9 +139,8 @@ export async function jobHealth(
 			let state: JobState["state"] = row.ok ? "ok" : "failed";
 			if (row.name === LOST_LOGOUTS) state = age < LOSS_SHOWS_MS ? "failed" : "ok";
 			else if (every !== undefined && age > (2 * every + 15) * 60_000) state = "late";
-			// A mail is sent only when someone asks, so one old failure ages out. An outage that lasts
-			// shows again with the next one.
-			else if (row.name === CODE_MAIL && age >= LOSS_SHOWS_MS) state = "ok";
+			// An outage that lasts shows again with the next one who asks.
+			else if (ON_REQUEST.has(row.name) && age >= LOSS_SHOWS_MS) state = "ok";
 			return { name: row.name, ageMinutes: Math.floor(age / 60_000), state };
 		});
 	for (const name of broken) {

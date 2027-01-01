@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { invitationPath } from "../src/lib/workspace";
 import { gitHubCode, type SentEmail, startId } from "./id-worker";
 
 // Workspaces, through the public routes of the built Worker. Every rule is tried by someone it should
@@ -1072,6 +1073,32 @@ describe("invitations", () => {
 		expect(((await response.json()) as { code: string }).code).toBe(
 			"USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION",
 		);
+	});
+
+	it("counts an invitation whose email was refused, and still gives its link to who may invite", async () => {
+		const owner = await newPerson();
+		const workspace = await newWorkspace(owner);
+		const member = await newPerson();
+		await join(member, workspace, owner);
+		const health = async () => {
+			const answer = await id.fetch(`${origin}/health/jobs`);
+			const { jobs } = (await answer.json()) as { jobs: { name: string; state: string }[] };
+			return jobs.find((job) => job.name === "invitation-mail")?.state;
+		};
+		await expect.poll(health).toBe("ok");
+
+		const email = `refused@${Date.now()}.example.com`;
+		const invited = await invite(owner, workspace, email);
+		await expect.poll(health).toBe("failed");
+		expect((await details(owner, workspace)).invitations).toMatchObject([{ id: invited, email }]);
+		expect((await details(member, workspace)).invitations).toEqual([]);
+
+		// The link the page builds is the one the email carries.
+		const reached = newAddress();
+		const path = invitationPath({ id: await invite(owner, workspace, reached), email: reached });
+		await expect.poll(health).toBe("ok");
+		const mail = (await id.emails()).find(({ to }) => to === reached);
+		expect(mail?.text).toContain(`${origin}${path}`);
 	});
 
 	it("gives one address only so many invitations, whoever sends them", async () => {

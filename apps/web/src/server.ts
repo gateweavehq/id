@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { createDb } from "./server/db";
 import { mailer, senderUnreadable } from "./server/email";
-import { CODE_MAIL, jobHealthResponse } from "./server/jobs";
+import { CODE_MAIL, INVITATION_MAIL, jobHealthResponse, TURNSTILE } from "./server/jobs";
 import { runCron } from "./server/logout-outbox";
 import { deliverMissedLogouts } from "./server/logouts";
 import { newNonce, withSecurityHeaders } from "./server/security-headers";
@@ -15,6 +15,8 @@ const turnstile = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
 	...(mailer || senderUnreadable ? [] : [CODE_MAIL]),
+	...(mailer ? [] : [INVITATION_MAIL]),
+	...(turnstile ? [] : [TURNSTILE]),
 ]);
 const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL] : []);
 
