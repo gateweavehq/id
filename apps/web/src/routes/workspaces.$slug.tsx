@@ -11,7 +11,7 @@ import { Label } from "#/components/ui/label";
 import { WorkspaceApps } from "#/components/workspace-apps";
 import { WorkspaceGroups } from "#/components/workspace-groups";
 import { authClient } from "#/lib/auth-client";
-import { formatDay } from "#/lib/dates";
+import { formatMoment } from "#/lib/dates";
 import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { requestOrNull } from "#/lib/request-failure";
@@ -445,7 +445,7 @@ function Invitations({ details, reload }: SectionProps) {
 								<p className="text-xs text-muted-foreground">
 									{t("{role}, until {day}", {
 										role: t(roleName(invitation.role)),
-										day: formatDay(invitation.expiresAt, locale),
+										day: formatMoment(invitation.expiresAt, locale),
 									})}
 								</p>
 							</div>
