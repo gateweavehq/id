@@ -1113,7 +1113,7 @@ the retries of the same firing either; its error is raised after them.
 The message holds who and which session, not the token: a logout token lives two minutes and apps refuse
 old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid`, where it names one,
 and a new `jti`. The
-queue tries again after a minute, then twice as long each time up to six hours, for about 20 hours. A refusal
+queue tries again after a minute, then twice as long each time up to six hours, for about 26 hours. A refusal
 (any answer that is not a success, a 5xx, 408 or 429) is counted and ends it, as it would only repeat, and so
 does an app that was deleted or no longer takes logouts. Then
 the person's session in that app is left to run out. Normal delivery retries use the Queue, since the

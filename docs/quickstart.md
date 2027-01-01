@@ -14,7 +14,7 @@ nothing here needs a passkey. The rest is in [self-hosting.md](self-hosting.md).
 - A Cloudflare account on the Workers Paid plan. The Free plan gives a request 10 ms of CPU, and checking
   a password takes about 100 ms; [self-hosting.md](self-hosting.md) has the numbers.
 - [Git](https://git-scm.com/downloads).
-- [Node.js](https://nodejs.org) 24, the version in `.node-version`, and [Bun](https://bun.sh/docs/installation) 1.5.0.
+- [Node.js](https://nodejs.org) 26, the version in `.node-version`, and [Bun](https://bun.sh/docs/installation) 1.5.0.
 - A browser, for signing in to Cloudflare and for claiming the server.
 - Somewhere safe to keep two values, such as a password manager. Steps 7 and 10 make them.
 

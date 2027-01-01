@@ -141,7 +141,7 @@
 	"account_deleted_title": "Account deleted",
 	"account_signed_out_title": "Signed out",
 	"account_signed_out_heading": "You are signed out everywhere",
-	"account_signed_out_why": "Every session of this account has ended, here and anywhere else. Apps you signed in to with it are told, and some may keep you signed in for a while.",
+	"account_signed_out_why": "Every session of this account has ended, here and anywhere else. Some apps you signed in to with it are told, and may still take a while to sign you out. Apps a workspace added are not told: sign out in each of them too.",
 	"account_go_to_sign_in": "Go to sign-in",
 	"account_deleted_heading": "Your account is deleted",
 	"account_apps_keep": "Apps you signed in to keep what they already hold about you, and some may keep you signed in for a while, so delete your account in each of them too.",
