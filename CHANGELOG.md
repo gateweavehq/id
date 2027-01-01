@@ -7,6 +7,25 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.7] - 2027-01-01
+
+An invitation opens closed sign-up only while its sender may still invite, and new people are told what they need.
+
+### Fixed
+
+- **Invitations and closed sign-up.** A pending invitation lets its address make an account only while whoever sent it is
+  still an owner or admin of that workspace.
+- **First steps.** Forms that make an account say the password length before the press, and going back to use another
+  address keeps the name. A workspace on a server without apps says why there are none.
+- **Deleting an app** says what it ends: nobody can sign in through ID any more, and the app ends its own sessions.
+
+All in [#303](https://github.com/gateweavehq/id/pull/303) and [#304](https://github.com/gateweavehq/id/pull/304).
+
+### If you run your own
+
+- One database migration, `0028_inviter_still_may.sql`. It replaces a trigger and changes no row.
+- The quickstart now makes the second queue, `gateweave-id-logouts-dead`, before the first deploy.
+
 ## [0.24.6] - 2027-01-01
 
 Signing out everywhere reaches your apps too, and invitations survive a change of account.
