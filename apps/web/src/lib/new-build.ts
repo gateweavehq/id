@@ -38,10 +38,13 @@ export function currentBuild(
  */
 export function reloadOncePerBuild(
 	build = currentBuild(),
-	storage: Pick<Storage, "getItem" | "setItem"> | undefined = globalThis.sessionStorage,
+	storageOf: () => Pick<Storage, "getItem" | "setItem"> | undefined = () =>
+		globalThis.sessionStorage,
 	reload: () => void = () => globalThis.location.reload(),
 ): boolean {
 	try {
+		// Asking for the storage can throw by itself, as where the browser blocks it.
+		const storage = storageOf();
 		if (!storage || storage.getItem(KEY) === build) return false;
 		storage.setItem(KEY, build);
 	} catch {

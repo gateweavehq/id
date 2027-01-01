@@ -24,10 +24,26 @@ describe("a page opened before a release", () => {
 	it("loads itself new once per build, never in a loop", () => {
 		const storage = memory();
 		const reload = vi.fn();
-		expect(reloadOncePerBuild("/assets/main-A.js", storage, reload)).toBe(true);
-		expect(reloadOncePerBuild("/assets/main-A.js", storage, reload)).toBe(false);
-		expect(reloadOncePerBuild("/assets/main-B.js", storage, reload)).toBe(true);
+		expect(reloadOncePerBuild("/assets/main-A.js", () => storage, reload)).toBe(true);
+		expect(reloadOncePerBuild("/assets/main-A.js", () => storage, reload)).toBe(false);
+		expect(reloadOncePerBuild("/assets/main-B.js", () => storage, reload)).toBe(true);
 		expect(reload).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not reload, and does not throw, where the browser blocks storage", () => {
+		const reload = vi.fn();
+		const blocked = () => {
+			throw new Error("The operation is insecure.");
+		};
+		expect(reloadOncePerBuild("/assets/main-A.js", blocked, reload)).toBe(false);
+		expect(
+			reloadOncePerBuild(
+				"/assets/main-A.js",
+				() => ({ getItem: blocked, setItem: blocked }),
+				reload,
+			),
+		).toBe(false);
+		expect(reload).not.toHaveBeenCalled();
 	});
 
 	it("knows a field with typed text, which a reload would lose", () => {
