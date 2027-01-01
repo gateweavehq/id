@@ -5,8 +5,17 @@ import { Label } from "#/components/ui/label";
 import { REQUEST_NOT_SENT } from "#/lib/request-failure";
 import { useSay } from "#/lib/say";
 
-/** The longest password the server takes: its own words for a longer one are English. */
+/** The longest password the server takes. */
 const MAX_PASSWORD = 128;
+
+/**
+ * What is wrong with a password before it is sent. The fields themselves have no longest length: a
+ * browser cuts what is pasted there without a word, and the account gets another password than meant.
+ */
+export function passwordFault(password: string, repeated: string): string | null {
+	if (password.length > MAX_PASSWORD) return "Password too long";
+	return password === repeated ? null : "The passwords do not match";
+}
 
 export interface NewAccount {
 	name: string;
@@ -35,8 +44,9 @@ export function NewAccountForm({
 		event.preventDefault();
 		const form = new FormData(event.currentTarget);
 		const newPassword = String(form.get("password"));
-		if (newPassword !== String(form.get("confirm"))) {
-			setError("The passwords do not match");
+		const fault = passwordFault(newPassword, String(form.get("confirm")));
+		if (fault) {
+			setError(fault);
 			return;
 		}
 		setPending(true);
@@ -77,7 +87,6 @@ export function NewAccountForm({
 					type="password"
 					autoComplete="new-password"
 					minLength={8}
-					maxLength={MAX_PASSWORD}
 					aria-describedby="password-hint"
 					required
 				/>
@@ -93,7 +102,6 @@ export function NewAccountForm({
 					type="password"
 					autoComplete="new-password"
 					minLength={8}
-					maxLength={MAX_PASSWORD}
 					required
 				/>
 			</div>
