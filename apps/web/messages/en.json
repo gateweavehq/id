@@ -500,6 +500,7 @@
 	"workspace_invite_sent": "{email} is invited. If the email with the link does not arrive, copy the link below and send it yourself.",
 	"workspace_invite_no_mail": "{email} is invited. Tell them yourself: this server does not send email. It waits for them under Workspaces once they have an account here, which only the person who runs this server can give them.",
 	"workspace_invite": "Invite someone",
+	"workspace_apps_off": "Apps are off on this server. The person who runs it can turn them on by setting BETTER_AUTH_URL and OIDC_PAIRWISE_SECRET.",
 	"workspace_invite_closed": "Sign-up is closed on this server, and the person who runs it is not an admin of this workspace, so it cannot invite anyone for now.",
 	"workspace_invite_closed_open": "Its open invitations no longer allow a new account. People who have one can still join.",
 	"workspace_invite_email": "Their email",

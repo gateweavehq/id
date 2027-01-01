@@ -145,6 +145,7 @@ function Workspace() {
 					{details.appsEnabled && can(details.you, "manageApps") && (
 						<WorkspaceApps details={details} reload={load} />
 					)}
+					{!details.appsEnabled && can(details.you, "manageApps") && <AppsOff />}
 					{details.appsEnabled && can(details.you, "requireTwoFactor") && (
 						<RequireTwoFactor details={details} reload={load} />
 					)}
@@ -161,6 +162,23 @@ function Workspace() {
 interface SectionProps {
 	details: WorkspaceDetails;
 	reload: () => Promise<void>;
+}
+
+/** Says why there is nowhere to add an app, and who can change that. */
+function AppsOff() {
+	const t = usePhrase();
+	return (
+		<section aria-labelledby="apps-off-heading" className="space-y-3">
+			<h2 id="apps-off-heading" className="text-sm font-semibold">
+				{t("Apps")}
+			</h2>
+			<p className="text-sm text-muted-foreground">
+				{t(
+					"Apps are off on this server. The person who runs it can turn them on by setting BETTER_AUTH_URL and OIDC_PAIRWISE_SECRET.",
+				)}
+			</p>
+		</section>
+	);
 }
 
 function RenameWorkspace({ details, reload }: SectionProps) {

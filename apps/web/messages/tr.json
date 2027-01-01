@@ -500,6 +500,7 @@
 	"workspace_invite_sent": "{email} davet edildi. Bağlantının olduğu e-posta ulaşmazsa aşağıdaki bağlantıyı kopyalayıp kendiniz gönderin.",
 	"workspace_invite_no_mail": "{email} davet edildi. Bunu kendiniz haber verin: bu sunucu e-posta göndermiyor. Davet, burada bir hesapları olduğunda Çalışma alanları bölümünde onları bekler; bu hesabı yalnızca sunucuyu yöneten kişi açabilir.",
 	"workspace_invite": "Birini davet edin",
+	"workspace_apps_off": "Bu sunucuda uygulamalar kapalı. Sunucuyu yöneten kişi BETTER_AUTH_URL ve OIDC_PAIRWISE_SECRET ayarlarını yaparak uygulamaları açabilir.",
 	"workspace_invite_closed": "Bu sunucuda kayıt kapalı ve sunucuyu yöneten kişi bu çalışma alanının yöneticisi değil; bu yüzden çalışma alanı şimdilik kimseyi davet edemez.",
 	"workspace_invite_closed_open": "Açık davetleriyle artık yeni hesap açılamaz. Hesabı olanlar yine de katılabilir.",
 	"workspace_invite_email": "E-posta adresi",

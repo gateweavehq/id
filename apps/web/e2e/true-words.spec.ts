@@ -157,3 +157,33 @@ test("an admin is told what open invitations can still do", async ({ page }) => 
 		),
 	).toBeVisible();
 });
+
+test("the password length is said before the button is pressed", async ({ page }) => {
+	await signUpWithNoPassword(page, "Short Password", address("short"));
+	await expect(page.getByLabel("Password", { exact: true })).toHaveAccessibleDescription(
+		"At least 8 characters.",
+	);
+});
+
+test("giving another address keeps the name", async ({ page }) => {
+	await page.goto("/signup", { waitUntil: "networkidle" });
+	await page.getByLabel("Name").fill("Wrong Address");
+	await page.getByLabel("Email").fill(address("wrong"));
+	await page.getByRole("button", { name: "Send me a code" }).click();
+	await page.getByRole("button", { name: "Use another address" }).click();
+	await expect(page.getByLabel("Name")).toHaveValue("Wrong Address");
+});
+
+test("a manager is told why a workspace has no apps", async ({ page }) => {
+	await signUp(page, "Apps Off", address("apps-off"));
+	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+	// This server has apps on, so the answer is changed to that of one that does not.
+	await page.route("**/api/auth/workspaces/get*", async (route) => {
+		const response = await route.fetch();
+		await route.fulfill({ response, json: { ...(await response.json()), appsEnabled: false } });
+	});
+	await makeWorkspace(page, "No Apps Yet");
+	await expect(page.getByRole("region", { name: "Apps" })).toContainText(
+		"Apps are off on this server.",
+	);
+});

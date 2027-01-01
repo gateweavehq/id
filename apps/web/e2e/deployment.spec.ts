@@ -36,6 +36,9 @@ test("the owner invites someone, who makes their account from the link", async (
 	await person.goto(link, { waitUntil: "networkidle" });
 	await expect(person.getByText(`For ${email}`)).toBeVisible();
 	await person.getByLabel("Name").fill("Invited Person");
+	await expect(person.getByLabel("Password", { exact: true })).toHaveAccessibleDescription(
+		"At least 8 characters.",
+	);
 	await person.getByLabel("Password", { exact: true }).fill(PASSWORD);
 	await person.getByLabel("Repeat it").fill("something else entirely");
 	await person.getByRole("button", { name: "Make my account" }).click();
