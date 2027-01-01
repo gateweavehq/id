@@ -156,6 +156,8 @@ test("from making a workspace to someone new joining, working in it and leaving"
 		await expect(bob.getByRole("heading", { name: "Invite someone" })).toHaveCount(0);
 		await role.press("Enter");
 		await expect(page.getByLabel("Role of Bob")).toHaveValue("admin");
+		// The picked role shows at once, while it is still being saved.
+		await expect(page.getByLabel("Role of Bob")).not.toHaveAttribute("aria-busy");
 		await bob.reload({ waitUntil: "networkidle" });
 		await expect(bob.getByRole("heading", { name: "Invite someone" })).toBeVisible();
 		await expect(bob.getByLabel("Workspace name")).toBeVisible();
