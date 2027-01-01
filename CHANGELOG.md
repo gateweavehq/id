@@ -13,8 +13,8 @@ The job health now also tells of logouts that an app refuses and of mail that ca
 
 ### Fixed
 
-- **Refused logouts.** An app that answers "too many requests" or a timeout gets its logout again. Any other refusal is
-  counted, where it used to pass as delivered. One app that refuses is its own matter; when several answer the same way
+- **Refused logouts.** An app that answers "too many requests", a timeout or a server error gets its logout again. Any other
+  refusal is counted, where it used to pass as delivered. One app that refuses is its own matter; when several answer the same way
   within a day, `logout-delivery` shows as failed.
 - **Lost logouts.** One that could not be signed goes to the queue, which signs it afresh. One that cannot be handed on is
   counted as lost.
