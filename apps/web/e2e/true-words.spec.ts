@@ -2,7 +2,14 @@ import { addAuthenticator, addPasskey, withoutTheOfferInTheEmailField } from "./
 import { expect, type Page, test } from "./base";
 import { PERSON } from "./fixtures";
 import { clientAddressFor, signIn } from "./helpers";
-import { address, clientAddress, makeWorkspace, signUp, signUpWithNoPassword } from "./people";
+import {
+	address,
+	askAgain,
+	clientAddress,
+	makeWorkspace,
+	signUp,
+	signUpWithNoPassword,
+} from "./people";
 
 // What a page says when the server did less than it was asked, or could not be reached. Each answer
 // is made here; the rules behind them are in the tests under test/ and src/server/.
@@ -139,7 +146,7 @@ test("the owner is told what did not happen on the server page", async ({ page }
 test("an admin is told what open invitations can still do", async ({ page }) => {
 	await signUp(page, "Closed Out", address("closed-out"));
 	await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
-	const slug = await makeWorkspace(page, "Shut Door");
+	await makeWorkspace(page, "Shut Door");
 	await page.route("**/api/auth/workspaces/get*", async (route) => {
 		const response = await route.fetch();
 		const invitations = [
@@ -150,7 +157,7 @@ test("an admin is told what open invitations can still do", async ({ page }) => 
 			json: { ...(await response.json()), mayInvite: false, invitations },
 		});
 	});
-	await page.goto(`/workspaces/${slug}`);
+	await askAgain(page, "Shut Doors");
 	await expect(
 		page.getByText(
 			"Its open invitations no longer allow a new account. People who have one can still join.",
@@ -183,6 +190,7 @@ test("a manager is told why a workspace has no apps", async ({ page }) => {
 		await route.fulfill({ response, json: { ...(await response.json()), appsEnabled: false } });
 	});
 	await makeWorkspace(page, "No Apps Yet");
+	await askAgain(page, "No Apps Here");
 	await expect(page.getByRole("region", { name: "Apps" })).toContainText(
 		"Apps are off on this server.",
 	);

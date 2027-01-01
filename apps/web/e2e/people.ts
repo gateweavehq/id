@@ -55,3 +55,12 @@ export async function makeWorkspace(page: Page, name: string, address = slug()) 
 	await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 	return address;
 }
+
+/**
+ * Has an open workspace page ask the server again, by renaming the workspace. The page arrives with
+ * its first answer, so an answer changed on the way to the browser shows only from the next one on.
+ */
+export async function askAgain(page: Page, name: string) {
+	await page.getByLabel("Workspace name").fill(name);
+	await page.getByRole("region", { name: "Name" }).getByRole("button").click();
+}
