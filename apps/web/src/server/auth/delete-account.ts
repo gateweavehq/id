@@ -51,6 +51,8 @@ interface DeleteAccountConfig {
 	db: Database;
 	/** Without it, nobody is told by email. */
 	mailer: Mailer | undefined;
+	/** Where whoever runs this server can be reached, for the email that says to tell them. */
+	reach?: string | undefined;
 	record: RecordEvent;
 	/** How the apps are told that the account is gone. */
 	signedOut: AccountLogoutConfig | undefined;
@@ -60,7 +62,7 @@ interface DeleteAccountConfig {
  * Better Auth's own `/delete-user` stays off. It lets someone with a password through without it, on a
  * recent session, and it removes a person's ways in before the row a trigger may refuse to delete.
  */
-export function deleteAccountPlugin({ db, mailer, record, signedOut }: DeleteAccountConfig) {
+export function deleteAccountPlugin({ db, mailer, record, signedOut, reach }: DeleteAccountConfig) {
 	return {
 		id: "delete-account",
 		endpoints: {
@@ -158,6 +160,7 @@ export function deleteAccountPlugin({ db, mailer, record, signedOut }: DeleteAcc
 									email: user.email,
 									server: ctx.context.baseURL,
 									language,
+									reach,
 								}),
 							})
 							.catch((error: unknown) => {

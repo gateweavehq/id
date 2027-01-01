@@ -178,3 +178,35 @@ describe.each(["en", "tr"] as const)("security notices in %s", (language) => {
 		}
 	});
 });
+
+describe("the emails that say to tell whoever runs this server", () => {
+	const reach = "https://example.org/legal-notice";
+	const server = "https://id.example.com";
+	const email = "kim@example.com";
+	const told = (language?: "tr") => [
+		passwordChangedEmail({ email, server, language, reach }),
+		emailChangeAskedEmail({ from: email, to: "new@example.com", server, language, reach }),
+		emailChangedEmail({ from: email, to: "new@example.com", server, language, reach }),
+		passwordTriesSpentEmail({ email, server, language, reach }),
+		accountDeletedEmail({ email, server, language, reach }),
+	];
+
+	it("name where they can be reached, in the text and as a link, when the server has it", () => {
+		for (const message of told()) {
+			expect(message.text).toContain(`Whoever runs this server can be reached through: ${reach}`);
+			expect(message.html).toContain(`<a href="${reach}"`);
+		}
+		for (const message of told("tr")) {
+			expect(message.text).toContain(
+				`Bu sunucuyu yöneten kişiye şu sayfadan ulaşabilirsiniz: ${reach}`,
+			);
+			expect(message.html).toContain(`<a href="${reach}"`);
+		}
+	});
+
+	it("read as before on a server without it", () => {
+		const message = passwordChangedEmail({ email, server });
+		expect(message.text).not.toContain("can be reached");
+		expect(message.html).not.toContain("legal-notice");
+	});
+});

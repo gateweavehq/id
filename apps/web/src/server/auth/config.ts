@@ -56,6 +56,11 @@ export interface AuthConfig {
 	 * the server's owner, and only that owner can make a link for choosing a new password.
 	 */
 	mailer?: Mailer | undefined;
+	/**
+	 * Where whoever runs this server can be reached: its legal notice, when it is set up. The emails
+	 * that say "tell whoever runs this server" name it. Unset, they read as before.
+	 */
+	reach?: string | undefined;
 	/** Keeps work such as sending email going after the response, like `ctx.waitUntil`. */
 	runInBackground?: ((work: Promise<unknown>) => void) | undefined;
 	/** Where rate limits are counted. This isolate's memory without it. */
@@ -298,11 +303,11 @@ export function createAuth(config: AuthConfig) {
 				record,
 				allow: config.allowPasswordTry,
 				tell: (person, language) =>
-					tellOfSpentTries(person, mailer, config.allowSpentTriesEmail, language),
+					tellOfSpentTries(person, mailer, config.allowSpentTriesEmail, language, config.reach),
 			}),
 			...(config.checkBreachedPasswords ? [breachedPasswords()] : []),
 			firstPassword(),
-			passwordChange(mailer),
+			passwordChange(mailer, config.reach),
 			// After it: once the sessions have ended, what apps may refresh ends too.
 			appTokens(config.db),
 			passwordRemoval(record),
@@ -332,10 +337,18 @@ export function createAuth(config: AuthConfig) {
 				: []),
 			// It sends a code, and an account with a second factor confirms it above first.
 			...(mailer && config.baseURL
-				? [emailChange({ db: config.db, mailer, record, allow: config.allowEmailChange })]
+				? [
+						emailChange({
+							db: config.db,
+							mailer,
+							record,
+							allow: config.allowEmailChange,
+							reach: config.reach,
+						}),
+					]
 				: []),
 			auditLog(config.db, record),
-			deleteAccountPlugin({ db: config.db, mailer, record, signedOut }),
+			deleteAccountPlugin({ db: config.db, mailer, record, signedOut, reach: config.reach }),
 			deploymentPlugin({
 				accountCreated: audit.user.afterCreate,
 				db: config.db,
