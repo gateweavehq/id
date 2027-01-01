@@ -1528,3 +1528,31 @@ describe("what the log keeps", () => {
 		]);
 	});
 });
+
+describe("a workspace's page", () => {
+	const pageOf = (slug: string, who: Who) =>
+		id.fetch(`${origin}/workspaces/${slug}`, {
+			headers: { cookie: who.cookie, "cf-connecting-ip": newClient() },
+		});
+
+	it("arrives with its members, read while it was made, not empty until its script asks", async () => {
+		const owner = await newPerson("Rowan Reed");
+		const workspace = await newWorkspace(owner);
+		const page = await pageOf(workspace.slug, owner);
+		expect(page.status).toBe(200);
+		const html = await page.text();
+		expect(html).toContain(owner.email);
+		expect(html).toContain("Rowan Reed");
+		expect(html).not.toContain("Loading…");
+	});
+
+	it("shows somebody who is not a member that it is not here, and none of it", async () => {
+		const owner = await newPerson("Sky Stone");
+		const workspace = await newWorkspace(owner);
+		const outsider = await newPerson("Tao Tide");
+		const page = await pageOf(workspace.slug, outsider);
+		const html = await page.text();
+		expect(html).toContain("That workspace is not here");
+		expect(html).not.toContain(owner.email);
+	});
+});

@@ -455,7 +455,11 @@ function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled:
 			const you = workspace && (await memberOf(db, workspace.id, ctx.context.session.user.id));
 			if (!workspace || !you) throw APIError.from("NOT_FOUND", NO_WORKSPACE);
 
-			const members: WorkspaceMember[] = await db
+			// Nothing of the workspace is read before the membership above is known. After it, the
+			// reads need nothing of each other, and each is a trip to the database: they go together,
+			// instead of up to a dozen one after another on every reload of the page.
+			const managesApps = appsEnabled && can(you, "manageApps");
+			const membersRead: Promise<WorkspaceMember[]> = db
 				.select({
 					id: schema.member.id,
 					name: schema.user.name,
@@ -467,8 +471,8 @@ function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled:
 				.where(eq(schema.member.organizationId, workspace.id))
 				.orderBy(asc(schema.member.createdAt))
 				.all();
-			const invitations: PendingInvitation[] = can(you, "seeInvitations")
-				? await db
+			const invitationsRead: Promise<PendingInvitation[]> = can(you, "seeInvitations")
+				? db
 						.select({
 							id: schema.invitation.id,
 							email: schema.invitation.email,
@@ -485,12 +489,17 @@ function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled:
 						)
 						.orderBy(asc(schema.invitation.createdAt))
 						.all()
-				: [];
-			const managesApps = appsEnabled && can(you, "manageApps");
-			const apps = managesApps ? await appsOf(db, workspace.id) : [];
-			const machineClients =
-				managesApps && machineClientsEnabled ? await machineClientsOf(db, workspace.id) : [];
-			const groups = appsEnabled ? await groupsSeenBy(db, workspace.id, you) : [];
+				: Promise.resolve([]);
+			const [members, invitations, apps, machineClients, groups, mayInvite] = await Promise.all([
+				membersRead,
+				invitationsRead,
+				managesApps ? appsOf(db, workspace.id) : Promise.resolve([]),
+				managesApps && machineClientsEnabled
+					? machineClientsOf(db, workspace.id)
+					: Promise.resolve([]),
+				appsEnabled ? groupsSeenBy(db, workspace.id, you) : Promise.resolve([]),
+				can(you, "invite") ? mayInviteTo(db, workspace.id) : Promise.resolve(false),
+			]);
 			return {
 				workspace: { ...workspace, requireTwoFactor: workspace.requireTwoFactor === true },
 				you: {
@@ -500,7 +509,7 @@ function getWorkspace(db: Database, appsEnabled: boolean, machineClientsEnabled:
 				},
 				members,
 				invitations,
-				mayInvite: can(you, "invite") && (await mayInviteTo(db, workspace.id)),
+				mayInvite,
 				apps,
 				machineClients,
 				groups,

@@ -35,6 +35,7 @@ import {
 	workspaceName,
 } from "#/lib/workspace";
 import { deleteTakes } from "#/lib/workspace-delete";
+import { type FirstWorkspaceRead, getWorkspaceDetails } from "#/lib/workspace-details";
 
 export const Route = createFileRoute("/workspaces/$slug")({
 	beforeLoad: async ({ params, search }) => {
@@ -43,15 +44,23 @@ export const Route = createFileRoute("/workspaces/$slug")({
 			throw redirect({ to: "/login", search: { redirect: `/workspaces/${params.slug}` } });
 		}
 	},
-	loader: async () => {
-		const [options, copy] = await Promise.all([getAuthOptions(), getLoginCopy()]);
-		return { ...options, copy };
+	loader: async ({ params }) => {
+		const [options, copy, first] = await Promise.all([
+			getAuthOptions(),
+			getLoginCopy(),
+			getWorkspaceDetails({ data: params.slug }),
+		]);
+		return { ...options, copy, first };
 	},
 	component: WorkspacePage,
 });
 
 const SELECT =
 	"h-9 rounded-md border border-input bg-background px-2 text-base shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 md:text-sm";
+
+function stateOf(first: FirstWorkspaceRead): "ready" | "missing" | "failed" {
+	return "details" in first ? "ready" : "missing" in first ? "missing" : "failed";
+}
 
 /** Sends a change, and returns what went wrong if it did. */
 async function send(path: string, body: object): Promise<string | null> {
@@ -77,15 +86,23 @@ function Workspace() {
 	// English is how the document is already marked.
 	const lang = locale === "en" ? undefined : locale;
 	const { slug } = Route.useParams();
-	const [details, setDetails] = useState<WorkspaceDetails | null>(null);
-	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
+	// The page arrives with what the workspace holds, read while it was made; a change reads it again.
+	const { first } = Route.useLoaderData();
+	const [details, setDetails] = useState<WorkspaceDetails | null>(
+		"details" in first ? first.details : null,
+	);
+	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">(stateOf(first));
 	const legal = useLegalLinks();
 	useDocumentTitle(details?.workspace.name ?? t("Workspace"));
 
+	// Two reloads close together can answer out of order: only the last one asked is shown.
+	const asked = useRef(0);
 	const load = useCallback(async () => {
+		const mine = ++asked.current;
 		const result = await requestOrNull(
 			authClient.$fetch<WorkspaceDetails>(`/workspaces/get?${new URLSearchParams({ slug })}`),
 		);
+		if (mine !== asked.current) return;
 		if (!result) {
 			setState("failed");
 			return;
@@ -98,9 +115,12 @@ function Workspace() {
 		setState("ready");
 	}, [slug]);
 
+	// Another workspace's page, or the same one read again by the router: show what it read.
 	useEffect(() => {
-		void load();
-	}, [load]);
+		asked.current += 1;
+		setDetails("details" in first ? first.details : null);
+		setState(stateOf(first));
+	}, [first]);
 
 	if (state === "missing") {
 		return (
@@ -312,10 +332,32 @@ function MemberRow({
 	// mouse, or Enter in the open list, is saved at once as before.
 	const [draft, setDraft] = useState<WorkspaceRole | null>(null);
 	const stepping = useRef(false);
-	const changeRole = (role: WorkspaceRole) => {
-		setDraft(null);
-		if (role !== member.role)
-			void run("/organization/update-member-role", { memberId: member.id, role });
+	// While a change is on its way the row shows the role picked, not the old one, and takes no
+	// second press: the answer and the list read again can take a few seconds.
+	const [busy, setBusy] = useState(false);
+	const changeRole = async (role: WorkspaceRole) => {
+		if (busy) return;
+		if (role === member.role) {
+			setDraft(null);
+			return;
+		}
+		setDraft(role);
+		setBusy(true);
+		try {
+			await run("/organization/update-member-role", { memberId: member.id, role });
+		} finally {
+			setDraft(null);
+			setBusy(false);
+		}
+	};
+	const remove = async () => {
+		if (busy) return;
+		setBusy(true);
+		try {
+			await run("/organization/remove-member", { memberIdOrEmail: member.id });
+		} finally {
+			setBusy(false);
+		}
 	};
 
 	return (
@@ -333,23 +375,25 @@ function MemberRow({
 						aria-label={t("Role of {name}", { name: member.name })}
 						className={SELECT}
 						value={draft ?? member.role}
+						aria-busy={busy || undefined}
 						onKeyDown={(event) => {
 							if (STEPPING_KEYS.has(event.key)) stepping.current = true;
 							else if (event.key === ENTER_KEY && draft) {
 								event.preventDefault();
-								changeRole(draft);
+								void changeRole(draft);
 							}
 						}}
 						onChange={(event) => {
+							if (busy) return;
 							const role = event.target.value as WorkspaceRole;
 							if (stepping.current) {
 								stepping.current = false;
 								setDraft(role);
-							} else changeRole(role);
+							} else void changeRole(role);
 						}}
 						onBlur={() => {
 							stepping.current = false;
-							if (draft) changeRole(draft);
+							if (draft && !busy) void changeRole(draft);
 						}}
 					>
 						{roles.map((role) => (
@@ -368,7 +412,8 @@ function MemberRow({
 								variant="destructive"
 								size="sm"
 								aria-label={t("Yes, remove {name}", { name: member.name })}
-								onClick={() => run("/organization/remove-member", { memberIdOrEmail: member.id })}
+								aria-disabled={busy || undefined}
+								onClick={() => void remove()}
 							>
 								{t("Yes, remove")}
 							</Button>
