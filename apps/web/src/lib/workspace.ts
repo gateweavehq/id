@@ -19,12 +19,25 @@ const SLUG_LIMIT = 40;
  */
 const HIDDEN_CHARACTERS = /[\p{Cc}\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/u;
 
+/**
+ * The accents of Latin, Greek and Cyrillic letters, and the vowel points of Arabic and Hebrew. The
+ * marks of other scripts stay: in Thai or Hindi they are the vowels and tones that tell words apart.
+ */
+const OPTIONAL_MARKS =
+	/(?<!(?![\p{sc=Latin}\p{sc=Greek}\p{sc=Cyrillic}\p{sc=Arabic}\p{sc=Hebrew}])\p{L}\p{M}*)\p{M}|(?=\p{M})\p{Default_Ignorable_Code_Point}/gu;
+
+/** Text as a search reads it: without case or accents, and with every Turkish i as one letter. */
+export function searchableText(text: string): string {
+	return text.normalize("NFKD").replace(OPTIONAL_MARKS, "").toLowerCase().replaceAll("ı", "i");
+}
+
 /** A name with everything that only looks different taken out, for comparing with another. */
 export function comparableName(name: string): string {
 	return name
 		.normalize("NFKC")
 		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]+/gu, "");
+		.replace(OPTIONAL_MARKS, "")
+		.replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
 }
 
 /** The rules every workspace and app name met before addresses were refused. */

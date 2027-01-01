@@ -18,6 +18,7 @@ import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { useDocumentTitle } from "#/lib/title";
+import { keepCodeDigits } from "../lib/code-input";
 
 // Loose, because on the way to an app the query is the app's signed request. See `lib/oauth-flow`.
 const twoFactorSearch = looseSearchObject({
@@ -153,7 +154,7 @@ function TwoFactor() {
 							inputMode="numeric"
 							autoComplete="one-time-code"
 							pattern="[0-9]{6}"
-							maxLength={6}
+							onInput={keepCodeDigits}
 							autoFocus
 							required
 						/>

@@ -42,6 +42,10 @@ interface GroupsConfig {
 	record: RecordEvent;
 }
 
+/** As people read names: D1 puts Ç, İ, Ö and Ş after Z. */
+const collator = new Intl.Collator("en");
+const byName = (a: { name: string }, b: { name: string }) => collator.compare(a.name, b.name);
+
 /**
  * Admins see every group, and who is in it, because they decide. A member sees the groups they are in,
  * since an app can be told those, and of the people in them only themselves.
@@ -58,15 +62,13 @@ export async function groupsSeenBy(
 			.from(held)
 			.innerJoin(group, eq(group.id, held.groupId))
 			.where(and(eq(held.memberId, you.id), eq(group.organizationId, workspaceId)))
-			.orderBy(asc(group.name))
 			.all();
-		return rows.map((row) => ({ ...row, members: [you.id] }));
+		return rows.sort(byName).map((row) => ({ ...row, members: [you.id] }));
 	}
 	const groups = await db
 		.select({ id: group.id, name: group.name })
 		.from(group)
 		.where(eq(group.organizationId, workspaceId))
-		.orderBy(asc(group.name))
 		.all();
 	const members = await db
 		.select({ groupId: held.groupId, memberId: held.memberId })
@@ -74,7 +76,7 @@ export async function groupsSeenBy(
 		.where(eq(held.organizationId, workspaceId))
 		.orderBy(asc(held.createdAt))
 		.all();
-	return groups.map((row) => ({
+	return groups.sort(byName).map((row) => ({
 		...row,
 		members: members.filter(({ groupId }) => groupId === row.id).map(({ memberId }) => memberId),
 	}));
@@ -100,21 +102,30 @@ function refuse(code: string, message: string): never {
 	throw APIError.from("BAD_REQUEST", { code, message });
 }
 
+/**
+ * Refuses a name too like another group's, and gives the value to keep for this one. Names are
+ * compared as they read now, because a value kept earlier may have lost the marks that told two Thai
+ * or Hindi names apart. Where such a value is in the way, this one is kept with a space after it,
+ * which no comparable name holds.
+ */
 async function requireFreeName(
 	db: Database,
 	workspaceId: string,
-	comparable: string,
+	name: string,
 	exceptGroup?: string,
 ) {
 	const { workspaceGroup: group } = schema;
-	const taken = await db
-		.select({ id: group.id })
+	const comparable = comparableName(name);
+	const groups = await db
+		.select({ id: group.id, name: group.name, kept: group.comparableName })
 		.from(group)
-		.where(and(eq(group.organizationId, workspaceId), eq(group.comparableName, comparable)))
-		.get();
-	if (taken && taken.id !== exceptGroup) {
+		.where(eq(group.organizationId, workspaceId))
+		.all();
+	const others = groups.filter((other) => other.id !== exceptGroup);
+	if (others.some((other) => comparableName(other.name) === comparable)) {
 		refuse("GROUP_NAME_TAKEN", "This workspace has a group with that name, or one very like it.");
 	}
+	return others.some((other) => other.kept === comparable) ? `${comparable} ` : comparable;
 }
 
 async function workspaceNameOf(db: Database, workspaceId: string) {
@@ -192,8 +203,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 						ctx.body,
 					);
 					await requireManager(db, organizationId, session);
-					const comparable = comparableName(name);
-					await requireFreeName(db, organizationId, comparable);
+					const comparable = await requireFreeName(db, organizationId, name);
 					const held = await db
 						.select({ groups: count() })
 						.from(schema.workspaceGroup)
@@ -237,8 +247,7 @@ export function workspaceGroupsPlugin({ db, record }: GroupsConfig): BetterAuthP
 					// Apps can be set up to match on a name, so this can hand out what they give.
 					requireFreshSession(session, ctx);
 					const { name: was } = await requireGroup(db, organizationId, groupId);
-					const comparable = comparableName(name);
-					await requireFreeName(db, organizationId, comparable, groupId);
+					const comparable = await requireFreeName(db, organizationId, name, groupId);
 					await db
 						.update(schema.workspaceGroup)
 						.set({ name, comparableName: comparable, updatedAt: new Date() })

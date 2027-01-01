@@ -8,6 +8,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { usePhrase } from "#/lib/say";
+import { keepCodeDigits } from "../lib/code-input";
 
 export interface EmailChange {
 	hasPassword: boolean;
@@ -138,7 +139,7 @@ export function AccountEmail({
 						inputMode="numeric"
 						autoComplete="one-time-code"
 						pattern="[0-9]{6}"
-						maxLength={6}
+						onInput={keepCodeDigits}
 						autoFocus
 						required
 					/>

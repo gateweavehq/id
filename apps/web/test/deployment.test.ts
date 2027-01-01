@@ -2542,6 +2542,21 @@ describe("the owner's list", () => {
 		expect((await theList(owner.cookie, `${long}x`)).matching).toBe(0);
 	});
 
+	it.each(["Özge", "özge", "ozge", "ŞAHİN", "sahin", "ışık", "ISIK"])(
+		"finds a note by %s",
+		async (search) => {
+			const owner = await ownerOnAClosedServer();
+			const entry = newAddress();
+			await addEntry(owner.cookie, entry, "Özge Şahin, Işık Yazılım");
+			await addEntry(owner.cookie, newAddress(), "Someone else");
+
+			expect(await theList(owner.cookie, search)).toMatchObject({
+				matching: 1,
+				entries: [{ entry }],
+			});
+		},
+	);
+
 	it("stays out of caches", async () => {
 		const owner = await ownerOnAClosedServer();
 		const entry = newAddress();
