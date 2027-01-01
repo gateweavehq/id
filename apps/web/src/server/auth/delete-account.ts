@@ -140,7 +140,14 @@ export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig)
 						// The account has gone by now, so a failed email must not say otherwise.
 						const language = preferredLanguage(ctx.headers?.get("accept-language"));
 						const told = mailer
-							.send({ to: user.email, ...accountDeletedEmail({ email: user.email, language }) })
+							.send({
+								to: user.email,
+								...accountDeletedEmail({
+									email: user.email,
+									server: ctx.context.baseURL,
+									language,
+								}),
+							})
 							.catch((error: unknown) => {
 								const kind = error instanceof Error ? error.name : "unknown";
 								console.warn(`could not send the email about a deleted account: ${kind}`);

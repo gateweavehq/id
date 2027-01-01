@@ -215,31 +215,37 @@ export function serverInvitationEmail({
 /** To whoever changed their password, so that someone who did not hears of it. */
 export function passwordChangedEmail({
 	email,
+	server,
 	language,
 }: {
 	email: string;
+	/** This server's origin: a notice names it, and links the page it sends someone to. */
+	server: string;
 	language?: Language;
 }): Message {
+	const { host, reset } = pagesOf(server, email);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `${PRODUCT} parolanız değiştirildi`,
 			heading: "Parolanız değiştirildi",
 			body: [
-				`${email} adresine ait ${PRODUCT} hesabının parolası, hesapta açık olan bir oturumdan değiştirildi. Bu hesabın diğer tüm oturumları kapatıldı.`,
+				`${host} üzerindeki ${email} adresine ait ${PRODUCT} hesabının parolası, hesapta açık olan bir oturumdan değiştirildi. Bu hesabın diğer tüm oturumları kapatıldı.`,
 			],
+			action: { label: "Parolanızı sıfırlayın", url: reset },
 			footer:
-				"Bunu siz yapmadıysanız giriş sayfasından parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
+				"Bunu siz yapmadıysanız parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
 		});
 	}
 	return compose({
 		subject: `Your ${PRODUCT} password was changed`,
 		heading: "Your password was changed",
 		body: [
-			`The password of the ${PRODUCT} account for ${email} was changed, from a session signed in to it. Every other session of this account is signed out.`,
+			`The password of the ${PRODUCT} account for ${email} on ${host} was changed, from a session signed in to it. Every other session of this account is signed out.`,
 		],
+		action: { label: "Reset your password", url: reset },
 		footer:
-			"If this was not you, reset your password from the sign-in page, which signs everyone else out, and tell whoever runs this server.",
+			"If this was not you, reset your password, which signs everyone else out, and tell whoever runs this server.",
 	});
 }
 
@@ -283,32 +289,37 @@ export function emailChangeCodeEmail({
 export function emailChangeAskedEmail({
 	from,
 	to,
+	server,
 	language,
 }: {
 	from: string;
 	to: string;
+	server: string;
 	language?: Language;
 }): Message {
+	const { host, reset } = pagesOf(server, from);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `Birisi ${PRODUCT} adresinizi değiştirmek istedi`,
 			heading: "Adresinizin değiştirilmesi istendi",
 			body: [
-				`${from} adresine ait ${PRODUCT} hesabında oturum açmış biri, adresin ${to} olarak değiştirilmesini istedi. Oraya gönderilen kod girilmeden hiçbir şey değişmez.`,
+				`${host} üzerindeki ${from} adresine ait ${PRODUCT} hesabında oturum açmış biri, adresin ${to} olarak değiştirilmesini istedi. Oraya gönderilen kod girilmeden hiçbir şey değişmez.`,
 			],
+			action: { label: "Parolanızı sıfırlayın", url: reset },
 			footer:
-				"Bunu siz yapmadıysanız hemen giriş sayfasından parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
+				"Bunu siz yapmadıysanız hemen parolanızı sıfırlayın (bu, diğer herkesin oturumunu kapatır) ve bu sunucuyu yöneten kişiye haber verin.",
 		});
 	}
 	return compose({
 		subject: `Someone asked to change your ${PRODUCT} address`,
 		heading: "A change of your address was asked for",
 		body: [
-			`Someone signed in to the ${PRODUCT} account for ${from} asked to change its address to ${to}. Nothing changes unless the code sent there is entered.`,
+			`Someone signed in to the ${PRODUCT} account for ${from} on ${host} asked to change its address to ${to}. Nothing changes unless the code sent there is entered.`,
 		],
+		action: { label: "Reset your password", url: reset },
 		footer:
-			"If this was not you, reset your password from the sign-in page now, which signs everyone else out, and tell whoever runs this server.",
+			"If this was not you, reset your password now, which signs everyone else out, and tell whoever runs this server.",
 	});
 }
 
@@ -316,19 +327,22 @@ export function emailChangeAskedEmail({
 export function emailChangedEmail({
 	from,
 	to,
+	server,
 	language,
 }: {
 	from: string;
 	to: string;
+	server: string;
 	language?: Language;
 }): Message {
+	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `${PRODUCT} adresiniz değiştirildi`,
 			heading: "Adresiniz değiştirildi",
 			body: [
-				`${from} adresine ait ${PRODUCT} hesabının adresi artık ${to}. Hesabın diğer tüm oturumları kapatıldı.`,
+				`${host} üzerindeki ${from} adresine ait ${PRODUCT} hesabının adresi artık ${to}. Hesabın diğer tüm oturumları kapatıldı.`,
 			],
 			footer: "Bunu siz yapmadıysanız bu sunucuyu yöneten kişiye haber verin.",
 		});
@@ -337,21 +351,28 @@ export function emailChangedEmail({
 		subject: `Your ${PRODUCT} address was changed`,
 		heading: "Your address was changed",
 		body: [
-			`The ${PRODUCT} account for ${from} now has the address ${to}. Every other session of the account is signed out.`,
+			`The ${PRODUCT} account for ${from} on ${host} now has the address ${to}. Every other session of the account is signed out.`,
 		],
 		footer: "If this was not you, tell whoever runs this server.",
 	});
 }
 
 /** To an address with an account, when another account asked to move to it. */
-export function emailChangeTakenEmail({ language }: { language?: Language } = {}): Message {
+export function emailChangeTakenEmail({
+	server,
+	language,
+}: {
+	server: string;
+	language?: Language;
+}): Message {
+	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `Birisi bir ${PRODUCT} hesabını adresinize taşımak istedi`,
 			heading: "Zaten bir hesabınız var",
 			body: [
-				`Birisi bir ${PRODUCT} hesabını bu adrese taşımaya çalıştı, ancak bu adresin zaten bir hesabı var; bu yüzden girilecek bir kod yok ve hiçbir şey değişmedi.`,
+				`Birisi ${host} üzerindeki bir ${PRODUCT} hesabını bu adrese taşımaya çalıştı, ancak bu adresin zaten bir hesabı var; bu yüzden girilecek bir kod yok ve hiçbir şey değişmedi.`,
 			],
 			footer: "Bunu siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.",
 		});
@@ -360,7 +381,7 @@ export function emailChangeTakenEmail({ language }: { language?: Language } = {}
 		subject: `Someone tried to move a ${PRODUCT} account to your address`,
 		heading: "You already have an account",
 		body: [
-			`Someone tried to move a ${PRODUCT} account to this address, but it already has one, so there is no code to enter and nothing changed.`,
+			`Someone tried to move a ${PRODUCT} account on ${host} to this address, but it already has one, so there is no code to enter and nothing changed.`,
 		],
 		footer: "If this was not you, you can ignore it.",
 	});
@@ -369,18 +390,22 @@ export function emailChangeTakenEmail({ language }: { language?: Language } = {}
 /** To someone whose tries at their password ran out, which may not have been them. */
 export function passwordTriesSpentEmail({
 	email,
+	server,
 	language,
 }: {
 	email: string;
+	server: string;
 	language?: Language;
 }): Message {
+	// Named and not linked: someone who reads this may be under attack.
+	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `${PRODUCT} parolanız için çok fazla deneme yapıldı`,
 			heading: "Parolanız için çok fazla deneme yapıldı",
 			body: [
-				`${email} adresine ait ${PRODUCT} hesabında oturum açmış biri son zamanlarda çok fazla parola denedi. Şimdilik, açık bir oturumdan girilen parola doğru olsa bile reddediliyor; bu yüzden hesap sayfanızdan parolanızı ve iki adımlı giriş ayarlarınızı değiştiremezsiniz. Giriş yapmak yine çalışır ve bu hak zamanla, azar azar kendiliğinden geri gelir.`,
+				`${host} üzerindeki ${email} adresine ait ${PRODUCT} hesabında oturum açmış biri son zamanlarda çok fazla parola denedi. Şimdilik, açık bir oturumdan girilen parola doğru olsa bile reddediliyor; bu yüzden hesap sayfanızdan parolanızı ve iki adımlı giriş ayarlarınızı değiştiremezsiniz. Giriş yapmak yine çalışır ve bu hak zamanla, azar azar kendiliğinden geri gelir.`,
 			],
 			footer:
 				'Bunu siz yapmadıysanız birinin elinde bir oturumunuzun kopyası olabilir. Hesap sayfanızda "Her yerden çıkış yap" seçeneğini seçin; bunun için parola istenmez. Parolanız varsa giriş sayfasından sıfırlayın. Sonra bu sunucuyu yöneten kişiye haber verin.',
@@ -390,7 +415,7 @@ export function passwordTriesSpentEmail({
 		subject: `Too many tries at your ${PRODUCT} password`,
 		heading: "Too many tries at your password",
 		body: [
-			`Someone signed in to the ${PRODUCT} account for ${email} has tried a password too many times lately. For now a password offered from a signed-in session is refused, even if it is the right one, so your password and two-factor settings can't be changed on your account page. Signing in still works, and this comes back by itself, a little at a time.`,
+			`Someone signed in to the ${PRODUCT} account for ${email} on ${host} has tried a password too many times lately. For now a password offered from a signed-in session is refused, even if it is the right one, so your password and two-factor settings can't be changed on your account page. Signing in still works, and this comes back by itself, a little at a time.`,
 		],
 		footer:
 			'If this was not you, someone may have a copy of a session. Choose "Sign out of everything" on your account page, which asks for no password. If you have a password, reset it from the sign-in page. Then tell whoever runs this server.',
@@ -400,18 +425,21 @@ export function passwordTriesSpentEmail({
 /** Nothing here can be undone, so it says what is left to do, and what it means if it was not them. */
 export function accountDeletedEmail({
 	email,
+	server,
 	language,
 }: {
 	email: string;
+	server: string;
 	language?: Language;
 }): Message {
+	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
 			language,
 			subject: `${PRODUCT} hesabınız silindi`,
 			heading: "Hesabınız silindi",
 			body: [
-				`${email} adresine ait ${PRODUCT} hesabı, hesapta açık olan bir oturumdan silindi. Geri getirilemez.`,
+				`${host} üzerindeki ${email} adresine ait ${PRODUCT} hesabı, hesapta açık olan bir oturumdan silindi. Geri getirilemez.`,
 				"Bu hesapla giriş yaptığınız uygulamalar, hakkınızda tuttukları bilgileri saklamaya devam eder ve bazıları bir süre daha oturumunuzu açık tutabilir; bu yüzden her birindeki hesabınızı da silin.",
 			],
 			footer:
@@ -422,12 +450,18 @@ export function accountDeletedEmail({
 		subject: `Your ${PRODUCT} account was deleted`,
 		heading: "Your account was deleted",
 		body: [
-			`The ${PRODUCT} account for ${email} has been deleted, from a session signed in to it. It cannot be brought back.`,
+			`The ${PRODUCT} account for ${email} on ${host} has been deleted, from a session signed in to it. It cannot be brought back.`,
 			"Apps you signed in to with it keep what they already hold about you, and some may keep you signed in for a while, so delete your account in each of them too.",
 		],
 		footer:
 			"If this was not you, someone else had your password or a recent session. Tell whoever runs this server.",
 	});
+}
+
+/** The server's name, and where a password is reset. */
+function pagesOf(server: string, email: string) {
+	const { origin, host } = new URL(server);
+	return { host, reset: `${origin}/forgot-password?${new URLSearchParams({ email })}` };
 }
 
 /** By `roleName`'s English. */

@@ -34,7 +34,12 @@ afterAll(async () => {
 	await mf?.dispose();
 });
 
-const verified = { id: "u-ada", email: "ada@example.com", emailVerified: true };
+const verified = {
+	id: "u-ada",
+	email: "ada@example.com",
+	emailVerified: true,
+	server: "https://id.example.com",
+};
 
 function recordingMailer() {
 	const sent: string[] = [];

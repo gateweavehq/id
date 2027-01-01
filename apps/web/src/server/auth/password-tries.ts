@@ -32,6 +32,8 @@ interface Person {
 	id: string;
 	email: string;
 	emailVerified: boolean;
+	/** This server's origin, for the email. */
+	server: string;
 }
 
 export interface PasswordTriesSettings {
@@ -53,7 +55,7 @@ export interface PasswordTriesSettings {
  * up what an address may be sent, which a password reset needs.
  */
 export async function tellOfSpentTries(
-	{ id, email, emailVerified }: Person,
+	{ id, email, emailVerified, server }: Person,
 	mailer: Mailer | undefined,
 	allowEmail: ((userId: string) => Promise<boolean>) | undefined,
 	language?: Language,
@@ -61,7 +63,7 @@ export async function tellOfSpentTries(
 	if (!mailer || !allowEmail || !emailVerified) return;
 	try {
 		if (await allowEmail(id)) {
-			await mailer.send({ to: email, ...passwordTriesSpentEmail({ email, language }) });
+			await mailer.send({ to: email, ...passwordTriesSpentEmail({ email, server, language }) });
 		}
 	} catch (error) {
 		const kind = error instanceof Error ? error.name : "unknown";
@@ -96,7 +98,9 @@ export function passwordTries({ record, allow, tell }: PasswordTriesSettings) {
 						if (session && !(await allow(session.user.id))) {
 							// The refusal does not wait, or how long it took would say whether an email went out.
 							const language = preferredLanguage(ctx.headers?.get("accept-language"));
-							await ctx.context.runInBackgroundOrAwait(tell(session.user, language));
+							await ctx.context.runInBackgroundOrAwait(
+								tell({ ...session.user, server: ctx.context.baseURL }, language),
+							);
 							throw APIError.from("TOO_MANY_REQUESTS", TOO_MANY_TRIES);
 						}
 					}),

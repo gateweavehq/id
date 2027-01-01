@@ -24,6 +24,9 @@ const UPDATE_USER = "/update-user";
 const FIRST_PASSWORD = "/account/first-password";
 
 const CODE_LIFETIME_SECONDS = 10 * 60;
+/** Where the sign-up page says it was opened from. Only an invitation's path is taken. */
+const RETURN_HEADER = "x-id-return";
+const INVITATION_PATH = /^\/invitations\/[\w-]{1,100}$/;
 
 /**
  * What this server does not offer. Password-first sign-up and link verification are the attack
@@ -82,10 +85,13 @@ export function signUpCodes(mailer: Mailer) {
 				if (existing) {
 					const { origin } = new URL(ctx.context.baseURL);
 					const query = new URLSearchParams({ email }).toString();
+					// An invitation the person signed up from, which signing in has to lead back to.
+					const from = ctx.headers?.get(RETURN_HEADER);
+					const back = from && INVITATION_PATH.test(from) ? from : undefined;
 					await mailer.send({
 						to: email,
 						...accountExistsEmail({
-							signInUrl: `${origin}/login?${query}`,
+							signInUrl: `${origin}/login?${new URLSearchParams({ email, ...(back && { redirect: back }) })}`,
 							resetUrl: `${origin}/forgot-password?${query}`,
 							language,
 						}),

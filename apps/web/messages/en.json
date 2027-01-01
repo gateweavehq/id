@@ -80,6 +80,7 @@
 	"invitation_missing": "That invitation is not here",
 	"invitation_missing_why": "It may have expired or been withdrawn, or you have already answered it, or it may be for another address. You are signed in as {email}.",
 	"invitation_workspaces": "Your workspaces",
+	"invitation_switch": "Use another account",
 	"invitation_not_loaded": "This invitation could not be loaded.",
 	"invitation_loading": "Loading…",
 	"invitation_invited": "You have been invited",

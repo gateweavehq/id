@@ -38,7 +38,10 @@ export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
 						// The password has changed by now, so a failed email must not say otherwise.
 						const language = preferredLanguage(ctx.headers?.get("accept-language"));
 						const told = mailer
-							.send({ to: email, ...passwordChangedEmail({ email, language }) })
+							.send({
+								to: email,
+								...passwordChangedEmail({ email, server: ctx.context.baseURL, language }),
+							})
 							.catch((error: unknown) => {
 								const kind = error instanceof Error ? error.name : "unknown";
 								console.warn(`could not send the email about a changed password: ${kind}`);

@@ -63,6 +63,20 @@ function Invitation() {
 			.catch(() => setState("failed"));
 	}, [id]);
 
+	/** Signs out and asks for the other account, which comes back here. */
+	async function switchAccount() {
+		setPending(true);
+		setError(null);
+		const result = await requestOrNull(authClient.signOut());
+		// Refused or not answered, the session is still open: say so and stay.
+		if (!result || result.error) {
+			setPending(false);
+			setError(REQUEST_NOT_SENT);
+			return;
+		}
+		window.location.assign(`/login?redirect=${encodeURIComponent(`/invitations/${id}`)}`);
+	}
+
 	async function answer(path: string) {
 		setPending(true);
 		setError(null);
@@ -92,6 +106,14 @@ function Invitation() {
 					{ email: <span className="break-all text-foreground">{email}</span> },
 				)}
 			>
+				{error && (
+					<p role="alert" className="text-sm text-destructive">
+						{say(error)}
+					</p>
+				)}
+				<LiveButton className="w-full" disabled={pending} onClick={switchAccount}>
+					{say("Use another account")}
+				</LiveButton>
 				<Button asChild variant="outline" className="w-full">
 					<Link to="/workspaces">{say("Your workspaces")}</Link>
 				</Button>
