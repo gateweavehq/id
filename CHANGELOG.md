@@ -9,7 +9,7 @@ Publishing a release deploys it to Gateweave Cloud.
 
 ## [0.24.15] - 2027-01-01
 
-- `/health/jobs` shows a refused invitation or sign-in email for an hour, a GitHub sign-in that fails for the server's own reason, and a human check whose script does not run.
+- `/health/jobs` shows for an hour that the email service refused to send (not a refusal by one recipient), a GitHub sign-in that fails for the server's own reason, and a human check whose script does not run.
 - Search engines may list only the home, sign-in, sign-up and forgot-password pages. Addresses that carry a token, and a whole staging copy, ask not to be listed.
 - Shared links show a title and a description.
 
