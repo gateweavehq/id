@@ -7,6 +7,26 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.12] - 2027-01-01
+
+ID works with the keyboard alone and with a screen reader, and its Turkish is complete where something stops you.
+
+### Added
+
+- **The refusal pages, the page that asks whether an app may use your account, and the server owner's settings** are shown in Turkish to people who use ID in Turkish. What the server answers there is too.
+
+### Fixed
+
+- **The focus** stays on a button that waits for an answer, and moves to what is new on the page where a keyboard or a screen reader expects it.
+- **A page that could not be loaded and a wrong address** are shown in your language.
+- **The new account form** says when a password is too long, instead of cutting it.
+
+All in [#316](https://github.com/gateweavehq/id/pull/316) and [#317](https://github.com/gateweavehq/id/pull/317).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.11] - 2027-01-01
 
 Account work that stops half-way is finished in one step, or shown.
