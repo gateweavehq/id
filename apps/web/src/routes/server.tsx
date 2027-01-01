@@ -8,7 +8,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
-import { formatDay } from "#/lib/dates";
+import { formatMoment } from "#/lib/dates";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { getAuthOptions, getSession, hasPassword, ownsThisServer } from "#/lib/session";
@@ -257,7 +257,7 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 							<div className="min-w-0">
 								<p className="font-medium break-all">{invitation.email}</p>
 								<p className="text-xs text-muted-foreground">
-									Until {formatDay(invitation.expiresAt)}
+									Until {formatMoment(invitation.expiresAt)}
 								</p>
 							</div>
 							<Button
