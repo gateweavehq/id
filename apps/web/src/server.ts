@@ -12,6 +12,9 @@ export { RateLimiter } from "./server/rate-limit";
 
 const turnstile = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
 
+/** A staging deployment is a copy: none of it belongs in a search engine. */
+const staging = env.GATEWEAVE_ENVIRONMENT === "staging";
+
 /** The jobs this deployment does not run, which `/health/jobs` leaves out. */
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
@@ -37,12 +40,12 @@ export default {
 		const nonce = newNonce();
 		if (new URL(request.url).pathname === "/health/jobs") {
 			const health = await jobHealthResponse(request, createDb(env.DB), jobsOff, jobsBroken);
-			return withSecurityHeaders(request, health, { nonce, turnstile });
+			return withSecurityHeaders(request, health, { nonce, turnstile, staging });
 		}
 		const response = await finishAnswer(handler.fetch(request, { context: { nonce } }));
 		// Vite's dev server adds inline scripts of its own for hot reload, which have no nonce.
 		if (import.meta.env.DEV) return response;
-		return withSecurityHeaders(request, response, { nonce, turnstile });
+		return withSecurityHeaders(request, response, { nonce, turnstile, staging });
 	},
 	// The short cron retries logout handoffs; the daily cron also prunes expired identity rows.
 	async scheduled(controller) {

@@ -14,28 +14,32 @@ import { PRODUCT_TITLE } from "#/lib/title";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
-	head: ({ loaderData }) => ({
-		meta: [
-			{ charSet: "utf-8" },
-			...(import.meta.env.VITE_ID_BUILD_ID
-				? [{ name: "gateweave-build", content: import.meta.env.VITE_ID_BUILD_ID }]
-				: []),
-			{ name: "viewport", content: "width=device-width, initial-scale=1" },
-			{ title: PRODUCT_TITLE },
-			{
-				name: "description",
-				content: sayText(
-					sayIn(loaderData?.copy.words ?? {}),
-					"Gateweave ID, an open-source identity provider for Cloudflare. Early development.",
-				),
-			},
-		],
-		links: [
-			{ rel: "stylesheet", href: appCss },
-			{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-		],
-	}),
+	head: ({ loaderData }) => {
+		const description = sayText(
+			sayIn(loaderData?.copy.words ?? {}),
+			"Gateweave ID, an open-source identity provider for Cloudflare. Early development.",
+		);
+		return {
+			meta: [
+				{ charSet: "utf-8" },
+				...(import.meta.env.VITE_ID_BUILD_ID
+					? [{ name: "gateweave-build", content: import.meta.env.VITE_ID_BUILD_ID }]
+					: []),
+				{ name: "viewport", content: "width=device-width, initial-scale=1" },
+				{ title: PRODUCT_TITLE },
+				{ name: "description", content: description },
+				// What a shared link shows. There is no picture made for it.
+				{ property: "og:type", content: "website" },
+				{ property: "og:title", content: PRODUCT_TITLE },
+				{ property: "og:description", content: description },
+			],
+			links: [
+				{ rel: "stylesheet", href: appCss },
+				{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+				{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+			],
+		};
+	},
 	// The same for every page: the links are set when the Worker is deployed, and the language is the
 	// browser's. So fetched once per visit.
 	loader: async () => {

@@ -30,21 +30,30 @@ export function contentSecurityPolicy(nonce: string, { turnstile }: { turnstile:
 	].join("; ");
 }
 
+/** The pages a search engine may list. Every other one is for one person, or comes from a link. */
+const LISTED_PAGES = new Set(["/", "/login", "/signup", "/forgot-password"]);
+
 /** Adds the headers every response gets, and the ones a page gets, to what the app answered. */
 export function withSecurityHeaders(
 	request: Request,
 	response: Response,
-	{ nonce, turnstile }: { nonce: string; turnstile: boolean },
+	{ nonce, turnstile, staging }: { nonce: string; turnstile: boolean; staging: boolean },
 ): Response {
+	const url = new URL(request.url);
 	const secured = new Response(response.body, response);
 	const { headers } = secured;
 	headers.set("X-Content-Type-Options", "nosniff");
 	// The reset page's token is in its URL. This keeps paths and queries from other sites, and
 	// Turnstile still sees the origin it checks against the widget's domains.
 	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-	if (new URL(request.url).protocol === "https:") {
+	if (url.protocol === "https:") {
 		// Not `includeSubDomains`: on a self-hosted deployment those hosts are someone else's.
 		headers.set("Strict-Transport-Security", "max-age=31536000");
+	}
+	// Everything but the listed pages, redirects too. A query names a token or a sign-in under way,
+	// also on a listed page. Not a robots.txt rule, which would keep a crawler from reading this.
+	if (staging || !LISTED_PAGES.has(url.pathname) || url.search) {
+		headers.set("X-Robots-Tag", "noindex");
 	}
 	if (headers.get("Content-Type")?.startsWith("text/html")) {
 		headers.set("Content-Security-Policy", contentSecurityPolicy(nonce, { turnstile }));
