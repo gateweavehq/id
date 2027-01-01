@@ -171,6 +171,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 					const language = preferredLanguage(ctx.headers?.get("accept-language"));
 					await send(ctx, {
 						to: user.email,
+						notice: true,
 						...emailChangeAskedEmail({
 							from: user.email,
 							to: email,
@@ -303,6 +304,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 					});
 					await send(ctx, {
 						to: user.email,
+						notice: true,
 						...emailChangedEmail({
 							from: user.email,
 							to: email,

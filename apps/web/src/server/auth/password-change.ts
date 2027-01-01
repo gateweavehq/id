@@ -40,6 +40,7 @@ export function passwordChange(mailer: Mailer | undefined): BetterAuthPlugin {
 						const told = mailer
 							.send({
 								to: email,
+								notice: true,
 								...passwordChangedEmail({ email, server: ctx.context.baseURL, language }),
 							})
 							.catch((error: unknown) => {

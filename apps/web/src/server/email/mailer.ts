@@ -14,6 +14,11 @@ export interface Email {
 	wayIn?: true;
 	/** A code that does not count with the ways in, such as the one for a change of address. */
 	code?: true;
+	/**
+	 * Tells someone of a change to their own account, or of tries made in it. Counted apart from the
+	 * emails anyone else can start, so that none of those can use up what is left for one.
+	 */
+	notice?: true;
 	/** An invitation, whose sender is told nothing when it cannot be sent. */
 	invitation?: true;
 }

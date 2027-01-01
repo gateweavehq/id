@@ -153,6 +153,7 @@ export function deleteAccountPlugin({ db, mailer, record, signedOut }: DeleteAcc
 						const told = mailer
 							.send({
 								to: user.email,
+								notice: true,
 								...accountDeletedEmail({
 									email: user.email,
 									server: ctx.context.baseURL,

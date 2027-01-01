@@ -35,6 +35,15 @@ export const WAYS_IN_PER_RECIPIENT: Rule[] = [
 ];
 
 /**
+ * Notices about a change to their own account one address can be sent, counted apart too: the
+ * notice that an address has an account, an invitation and the like never use up what is left here.
+ */
+export const NOTICES_PER_RECIPIENT: Rule[] = [
+	{ window: 60 * 60, max: 5 },
+	{ window: 24 * 60 * 60, max: 10 },
+];
+
+/**
  * Sign-up codes one address can be sent. With three attempts at each 6-digit code, that holds the
  * guesses against an address to about one chance in 33,000 a day.
  */
@@ -121,7 +130,8 @@ function refusesThisAddress(error: unknown): boolean {
 /**
  * Caps how many emails any one address gets, however many clients ask for them. Over the cap,
  * an email is dropped without telling the requester, as a reset for an unknown address is. Reset
- * links and sign-up codes have a cap of their own, which other emails do not count against.
+ * links and sign-up codes have a cap of their own, and so do notices about the person's own
+ * account; other emails count against neither.
  * `codeMailSent` hears whether each email with a code or such a link was accepted. An
  * address that Email Service refuses by itself is left out.
  */
@@ -133,14 +143,17 @@ export function limitRecipients(
 	return {
 		async send(email) {
 			const address = email.to.trim().toLowerCase();
-			const { allowed } = email.wayIn
-				? await consumeDurably(`email-way-in:${address}`, WAYS_IN_PER_RECIPIENT)
-				: await consumeDurably(`email:${address}`, EMAILS_PER_RECIPIENT);
+			const [bucket, rules] = email.wayIn
+				? (["email-way-in", WAYS_IN_PER_RECIPIENT] as const)
+				: email.notice
+					? (["email-notice", NOTICES_PER_RECIPIENT] as const)
+					: (["email", EMAILS_PER_RECIPIENT] as const);
+			const { allowed } = await consumeDurably(`${bucket}:${address}`, rules);
 			if (!allowed) {
 				console.warn("email: not sent, this address got too many emails recently");
 				return;
 			}
-			const { wayIn, code, invitation, ...message } = email;
+			const { wayIn, code, invitation, notice: _notice, ...message } = email;
 			if (!wayIn && !code && !invitation) return mailer.send(message);
 			const job = invitation ? INVITATION_MAIL : CODE_MAIL;
 			try {
