@@ -296,12 +296,35 @@ describe("changing the email address", () => {
 			.run();
 
 		await ask(person.cookie, person.fresh);
+		// One refresh token for each session the person has, so the kept one can be told apart.
+		const sessionIds = async () =>
+			(
+				await id.db
+					.prepare("SELECT id FROM session WHERE user_id = ? ORDER BY id")
+					.bind(person.userId)
+					.all<{ id: string }>()
+			).results.map((row) => row.id);
+		const before = await sessionIds();
+		for (const sessionId of before) {
+			await id.db
+				.prepare(
+					"INSERT INTO oauth_refresh_token (id, token, client_id, user_id, session_id, scopes, expires_at, created_at) VALUES (?, ?, 'c-change', ?, ?, '[]', ?, ?)",
+				)
+				.bind(`r-${sessionId}`, `r-${sessionId}`, person.userId, sessionId, now + 60_000, now)
+				.run();
+		}
 		expect((await confirm(person.cookie, await changeCode(person.fresh))).status).toBe(200);
 		expect((await resets())?.n).toBe(0);
-		const token = await id.db
-			.prepare("SELECT revoked FROM oauth_refresh_token WHERE id = 'r-change'")
-			.first<{ revoked: number | null }>();
-		expect(token?.revoked).not.toBeNull();
+		// Gone, not marked as revoked: a revoked one coming back would end the kept browser's too.
+		const left = (
+			await id.db
+				.prepare("SELECT id, revoked FROM oauth_refresh_token WHERE user_id = ? ORDER BY id")
+				.bind(person.userId)
+				.all<{ id: string; revoked: number | null }>()
+		).results;
+		const kept = await sessionIds();
+		expect(kept).toHaveLength(1);
+		expect(left).toEqual(kept.map((sessionId) => ({ id: `r-${sessionId}`, revoked: null })));
 	});
 });
 
