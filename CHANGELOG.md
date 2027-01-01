@@ -7,6 +7,26 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.10] - 2027-01-01
+
+Machine tokens name their workspace, and a second authenticator cannot be set up over the first.
+
+### Added
+
+- **A machine token** carries the id of its workspace, and the architecture notes say what an API checks.
+
+### Fixed
+
+- **A machine client** cannot ask for the scopes that are for people. One saved with them before still gets its token,
+  without them.
+- **Setting up an authenticator** is refused while one is already on. A setup that was cut off can be finished.
+
+All in [#310](https://github.com/gateweavehq/id/pull/310).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.9] - 2027-01-01
 
 Notices about your own account always have room to go out.
