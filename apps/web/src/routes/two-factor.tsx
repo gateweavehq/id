@@ -4,6 +4,7 @@ import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
+import { NoRecoveryCode } from "#/components/no-recovery-code";
 import { SignInProgress } from "#/components/sign-in-progress";
 import { Translated } from "#/components/translated";
 import { Button } from "#/components/ui/button";
@@ -179,6 +180,7 @@ function TwoFactor() {
 			>
 				{say(recovery ? "Use your authenticator app" : "I can't use my authenticator app")}
 			</Button>
+			{recovery && <NoRecoveryCode />}
 		</AuthPage>
 	);
 }

@@ -667,6 +667,8 @@
 	"missing_why": "Adresi kontrol edin ya da ana sayfadan başlayın.",
 	"failed_load": "Bu sayfa yüklenemedi.",
 	"failed_reference": "Bu durum sürerse, sunucuyu yöneten kişi günlükte {reference} referansıyla kaydı bulabilir.",
+	"failed_reach": "Sunucuyu yöneten kişiye {link} sayfasından ulaşabilirsiniz.",
+	"two_factor_no_code": "Kurtarma kodunuz da yok mu? Hesabınıza yalnızca sunucuyu yöneten kişi, oradan biri bunun siz olduğunuzu doğruladıktan sonra yeniden erişim verebilir. Onlara {link} sayfasından yazın.",
 	"failed_new_title": "Yeni bir sürüm var",
 	"failed_new_text": "Bu sayfa güncellemeden önce açıldı. Devam etmek için sayfayı yeniden yükleyin.",
 	"failed_new_reload": "Sayfayı yeniden yükle",

@@ -345,6 +345,10 @@ what applies to it. Set any of the three addresses, and it is linked from the si
 allow an app, and the account and workspace pages. With `TERMS_URL` set, the sign-in pages also say that continuing
 means agreeing to them.
 
+Your legal notice is also where people are sent to reach you: the emails that say "tell whoever runs this server"
+(a changed password or address, spent password tries, a deleted account), a page that could not be loaded, and the
+two-factor page for someone without a recovery code all link it. Without `LEGAL_NOTICE_URL` they read as before.
+
 ## Someone who is locked out
 
 Someone who has lost their authenticator and their recovery codes, and has no passkey to get in with, can have

@@ -7,7 +7,9 @@ import {
 } from "@tanstack/react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { NoRecoveryCode } from "#/components/no-recovery-code";
 import { RouteError } from "#/components/route-error";
+import { Translated } from "#/components/translated";
 import { sayFailure, workspaceFailure } from "#/lib/workspace";
 import en from "../../messages/en.json";
 import tr from "../../messages/tr.json";
@@ -17,8 +19,13 @@ const words = Object.fromEntries(
 ) as Record<string, string>;
 
 /** A page that failed to load, under a root that loaded the visit's language. */
-async function failedPage(locale: string, said: Record<string, string>, message = "no") {
-	const root = createRootRoute({ loader: () => ({ copy: { locale, words: said } }) });
+async function failedPage(
+	locale: string,
+	said: Record<string, string>,
+	message = "no",
+	legal?: { notice?: string },
+) {
+	const root = createRootRoute({ loader: () => ({ copy: { locale, words: said }, legal }) });
 	const page = createRoute({
 		getParentRoute: () => root,
 		path: "/",
@@ -91,5 +98,56 @@ describe("what the server refuses", () => {
 				"The list holds 5,000 entries. Remove some, or add a domain in place of its addresses.",
 		});
 		expect(sayFailure(message, inTurkish)).toContain("5.000");
+	});
+});
+
+describe("where whoever runs this server can be reached", () => {
+	const notice = "https://example.org/legal-notice";
+
+	/** The paragraph for somebody with neither their app nor a recovery code, under a root with `legal`. */
+	async function noCodeLeft(
+		locale: string,
+		said: Record<string, string>,
+		legal?: { notice?: string },
+	) {
+		const root = createRootRoute({
+			loader: () => ({ copy: { locale, words: said }, legal }),
+			component: () => (
+				<Translated copy={{ locale, words: said }}>
+					<NoRecoveryCode />
+				</Translated>
+			),
+		});
+		const router = createRouter({
+			routeTree: root,
+			history: createMemoryHistory({ initialEntries: ["/"] }),
+			isServer: true,
+		});
+		await router.load();
+		return renderToStaticMarkup(<RouterProvider router={router} />);
+	}
+
+	it("is named on a page that could not be loaded, as a link, in the visit's language", async () => {
+		const english = await failedPage("en", {}, "no", { notice });
+		expect(english).toContain("Whoever runs this server can be reached through their");
+		expect(english).toContain(`href="${notice}"`);
+		const turkish = await failedPage("tr", words, "no", { notice });
+		expect(turkish).toContain(`href="${notice}"`);
+		expect(turkish).toContain(tr.legal_notice);
+		expect(turkish).not.toContain("can be reached");
+	});
+
+	it("is not named where the server has no legal notice, as before", async () => {
+		expect(await failedPage("en", {})).not.toContain("can be reached");
+	});
+
+	it("tells somebody without a recovery code that a person has to check, and where to write", async () => {
+		const english = await noCodeLeft("en", {}, { notice });
+		expect(english).toContain("once a person there has checked that it is you");
+		expect(english).toContain(`href="${notice}"`);
+		const turkish = await noCodeLeft("tr", words, { notice });
+		expect(turkish).toContain(`href="${notice}"`);
+		expect(turkish).not.toContain("once a person there");
+		expect(await noCodeLeft("en", {})).not.toContain("once a person there");
 	});
 });

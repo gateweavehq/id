@@ -217,15 +217,19 @@ export function passwordChangedEmail({
 	email,
 	server,
 	language,
+	reach,
 }: {
 	email: string;
 	/** This server's origin: a notice names it, and links the page it sends someone to. */
 	server: string;
 	language?: Language;
+	/** Where whoever runs this server can be reached, when it is set up: its legal notice. */
+	reach?: string;
 }): Message {
 	const { host, reset } = pagesOf(server, email);
 	if (language === "tr") {
 		return compose({
+			reach,
 			language,
 			subject: `${PRODUCT} parolanız değiştirildi`,
 			heading: "Parolanız değiştirildi",
@@ -238,6 +242,7 @@ export function passwordChangedEmail({
 		});
 	}
 	return compose({
+		reach,
 		subject: `Your ${PRODUCT} password was changed`,
 		heading: "Your password was changed",
 		body: [
@@ -291,15 +296,19 @@ export function emailChangeAskedEmail({
 	to,
 	server,
 	language,
+	reach,
 }: {
 	from: string;
 	to: string;
 	server: string;
 	language?: Language;
+	/** Where whoever runs this server can be reached, when it is set up: its legal notice. */
+	reach?: string;
 }): Message {
 	const { host, reset } = pagesOf(server, from);
 	if (language === "tr") {
 		return compose({
+			reach,
 			language,
 			subject: `Birisi ${PRODUCT} adresinizi değiştirmek istedi`,
 			heading: "Adresinizin değiştirilmesi istendi",
@@ -312,6 +321,7 @@ export function emailChangeAskedEmail({
 		});
 	}
 	return compose({
+		reach,
 		subject: `Someone asked to change your ${PRODUCT} address`,
 		heading: "A change of your address was asked for",
 		body: [
@@ -329,15 +339,19 @@ export function emailChangedEmail({
 	to,
 	server,
 	language,
+	reach,
 }: {
 	from: string;
 	to: string;
 	server: string;
 	language?: Language;
+	/** Where whoever runs this server can be reached, when it is set up: its legal notice. */
+	reach?: string;
 }): Message {
 	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
+			reach,
 			language,
 			subject: `${PRODUCT} adresiniz değiştirildi`,
 			heading: "Adresiniz değiştirildi",
@@ -348,6 +362,7 @@ export function emailChangedEmail({
 		});
 	}
 	return compose({
+		reach,
 		subject: `Your ${PRODUCT} address was changed`,
 		heading: "Your address was changed",
 		body: [
@@ -392,15 +407,19 @@ export function passwordTriesSpentEmail({
 	email,
 	server,
 	language,
+	reach,
 }: {
 	email: string;
 	server: string;
 	language?: Language;
+	/** Where whoever runs this server can be reached, when it is set up: its legal notice. */
+	reach?: string;
 }): Message {
 	// Named and not linked: someone who reads this may be under attack.
 	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
+			reach,
 			language,
 			subject: `${PRODUCT} parolanız için çok fazla deneme yapıldı`,
 			heading: "Parolanız için çok fazla deneme yapıldı",
@@ -412,6 +431,7 @@ export function passwordTriesSpentEmail({
 		});
 	}
 	return compose({
+		reach,
 		subject: `Too many tries at your ${PRODUCT} password`,
 		heading: "Too many tries at your password",
 		body: [
@@ -427,14 +447,18 @@ export function accountDeletedEmail({
 	email,
 	server,
 	language,
+	reach,
 }: {
 	email: string;
 	server: string;
 	language?: Language;
+	/** Where whoever runs this server can be reached, when it is set up: its legal notice. */
+	reach?: string;
 }): Message {
 	const { host } = new URL(server);
 	if (language === "tr") {
 		return compose({
+			reach,
 			language,
 			subject: `${PRODUCT} hesabınız silindi`,
 			heading: "Hesabınız silindi",
@@ -447,6 +471,7 @@ export function accountDeletedEmail({
 		});
 	}
 	return compose({
+		reach,
 		subject: `Your ${PRODUCT} account was deleted`,
 		heading: "Your account was deleted",
 		body: [
@@ -475,6 +500,7 @@ function compose({
 	code,
 	action,
 	footer,
+	reach,
 }: {
 	language?: Language;
 	subject: string;
@@ -483,12 +509,23 @@ function compose({
 	code?: string;
 	action?: { label: string; url: string };
 	footer: string;
+	/**
+	 * Where whoever runs this server can be reached. A footer that says to tell them names it, so the
+	 * person is not left with nowhere to write. Unset on a server without it, as before.
+	 */
+	reach?: string;
 }): Message {
+	const reachLine = reach
+		? language === "tr"
+			? "Bu sunucuyu yöneten kişiye şu sayfadan ulaşabilirsiniz:"
+			: "Whoever runs this server can be reached through:"
+		: undefined;
 	const text = [
 		...body,
 		...(code ? [code] : []),
 		...(action ? [`${action.label}: ${action.url}`] : []),
 		footer,
+		...(reach && reachLine ? [`${reachLine} ${reach}`] : []),
 		`— ${PRODUCT}`,
 	].join("\n\n");
 	const paragraphs = body
@@ -511,7 +548,7 @@ function compose({
 ${paragraphs}
 ${codeBlock}
 ${button}
-<p style="margin:24px 0 0;font-size:13px;color:#737373">${escapeHtml(footer)}</p>
+<p style="margin:24px 0 0;font-size:13px;color:#737373">${escapeHtml(footer)}</p>${reach && reachLine ? `\n<p style="margin:8px 0 0;font-size:13px;color:#737373">${escapeHtml(reachLine)} <a href="${escapeHtml(reach)}" style="color:#525252">${escapeHtml(reach)}</a></p>` : ""}
 </div>
 </body>
 </html>`;

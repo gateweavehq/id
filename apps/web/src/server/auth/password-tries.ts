@@ -59,6 +59,7 @@ export async function tellOfSpentTries(
 	mailer: Mailer | undefined,
 	allowEmail: ((userId: string) => Promise<boolean>) | undefined,
 	language?: Language,
+	reach?: string,
 ) {
 	if (!mailer || !allowEmail || !emailVerified) return;
 	try {
@@ -66,7 +67,7 @@ export async function tellOfSpentTries(
 			await mailer.send({
 				to: email,
 				notice: true,
-				...passwordTriesSpentEmail({ email, server, language }),
+				...passwordTriesSpentEmail({ email, server, language, reach }),
 			});
 		}
 	} catch (error) {

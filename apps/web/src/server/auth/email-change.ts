@@ -80,12 +80,14 @@ function newCode(): string {
 export interface EmailChangeSettings {
 	db: Database;
 	mailer: Mailer;
+	/** Where whoever runs this server can be reached, for the emails that say to tell them. */
+	reach?: string | undefined;
 	record: RecordEvent;
 	/** Whether this person may ask for another change now. Unlimited without it. */
 	allow: ((userId: string) => Promise<boolean>) | undefined;
 }
 
-export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) {
+export function emailChange({ db, mailer, record, allow, reach }: EmailChangeSettings) {
 	/**
 	 * A stolen cookie must not be able to move an account: whoever has a second factor shows one in
 	 * this session, however the session was made, within the ten minutes a confirmation holds.
@@ -177,6 +179,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 							to: email,
 							server: ctx.context.baseURL,
 							language,
+							reach,
 						}),
 					});
 					await send(
@@ -298,6 +301,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 							to: email,
 							server: ctx.context.baseURL,
 							language: preferredLanguage(ctx.headers?.get("accept-language")),
+							reach,
 						}),
 					});
 
