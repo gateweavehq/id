@@ -1,7 +1,15 @@
 import { expect, test } from "./base";
 import { PERSON } from "./fixtures";
 import { clientAddressFor, linkSentSince, resetTokenSentSince, signIn, watch } from "./helpers";
-import { address, clientAddress, makeWorkspace, newDevice, PASSWORD, signUp } from "./people";
+import {
+	address,
+	askAgain,
+	clientAddress,
+	makeWorkspace,
+	newDevice,
+	PASSWORD,
+	signUp,
+} from "./people";
 
 // Who runs a server, inviting someone to it. What the server holds to is in test/deployment.test.ts.
 // The first account in this server's database is the seeded person, so they own it. Sign-up stays as
@@ -114,7 +122,7 @@ test("anyone else finds no such page, and no way to it from their account", asyn
 test("a workspace that cannot invite says why, and offers no form", async ({ page }) => {
 	const problems = await watch(page);
 	await signUp(page, "Their Own Workspace", address("no-invites"));
-	const slug = await makeWorkspace(page, "Closed Door");
+	await makeWorkspace(page, "Closed Door");
 	await expect(page.getByLabel("Their email")).toBeVisible();
 
 	// Sign-up stays open here, as above, so the server's answer is what changes.
@@ -122,7 +130,7 @@ test("a workspace that cannot invite says why, and offers no form", async ({ pag
 		const response = await route.fetch();
 		await route.fulfill({ response, json: { ...(await response.json()), mayInvite: false } });
 	});
-	await page.goto(`/workspaces/${slug}`);
+	await askAgain(page, "Closed Doors");
 	await expect(page.getByText("so it cannot invite anyone for now")).toBeVisible();
 	await expect(page.getByLabel("Their email")).toBeHidden();
 	expect(problems).toEqual([]);
