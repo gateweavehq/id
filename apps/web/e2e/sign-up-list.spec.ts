@@ -46,7 +46,8 @@ test("the owner adds, finds and removes entries on the list", async ({ page }) =
 	await page.getByRole("button", { name: `Remove ${listed} from the list` }).click();
 	await expect(page.getByText(listed)).toHaveCount(0);
 	await page.getByRole("button", { name: `Remove ${domain} from the list` }).click();
-	await expect(page.getByRole("list", { name: "The list" })).toHaveCount(0);
+	// Only its own entry: the other test of this file may have one on the list at the same time.
+	await expect(page.getByText(domain, { exact: true })).toHaveCount(0);
 	expect(problems).toEqual([]);
 });
 
