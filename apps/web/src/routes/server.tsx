@@ -4,18 +4,21 @@ import { useFocusBack } from "#/components/account-section";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { SignUpList } from "#/components/sign-up-list";
+import { Translated, useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { useCopy } from "#/components/use-copy";
 import { authClient } from "#/lib/auth-client";
 import { formatMoment } from "#/lib/dates";
+import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, usePhrase, useSay } from "#/lib/say";
 import { getAuthOptions, getSession, hasPassword, ownsThisServer } from "#/lib/session";
 import { signUpWords } from "#/lib/sign-up-words";
 import { useDocumentTitle } from "#/lib/title";
-import { workspaceFailure } from "#/lib/workspace";
+import { sayFailure, workspaceFailure } from "#/lib/workspace";
 
 /** Who can make an account on this server. To anyone but its owner, this page does not exist. */
 export const Route = createFileRoute("/server")({
@@ -25,8 +28,12 @@ export const Route = createFileRoute("/server")({
 		if (!(await ownsThisServer())) throw notFound();
 	},
 	loader: async () => {
-		const [options, password] = await Promise.all([getAuthOptions(), hasPassword()]);
-		return { ...options, hasPassword: password };
+		const [options, password, copy] = await Promise.all([
+			getAuthOptions(),
+			hasPassword(),
+			getLoginCopy(),
+		]);
+		return { ...options, hasPassword: password, copy };
 	},
 	component: ServerPage,
 });
@@ -58,11 +65,22 @@ async function send(path: string, body: object) {
 }
 
 function ServerPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<ServerSettings />
+		</Translated>
+	);
+}
+
+function ServerSettings() {
+	const say = useSay();
+	const t = usePhrase();
+	const locale = useLocale();
 	const options = Route.useLoaderData();
 	const [settings, setSettings] = useState<Settings | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const legal = useLegalLinks();
-	useDocumentTitle("This server");
+	useDocumentTitle(sayText(say, "This server"));
 
 	const load = useCallback(async () => {
 		const result = await requestOrNull(authClient.$fetch<Settings>("/deployment/get"));
@@ -80,20 +98,20 @@ function ServerPage() {
 	}, [load]);
 
 	return (
-		<main className="mx-auto max-w-lg space-y-10 p-6 pt-24">
+		<main lang={locale} className="mx-auto max-w-lg space-y-10 p-6 pt-24">
 			<header className="flex items-center justify-between gap-4">
-				<h1 className="text-xl font-semibold tracking-tight">This server</h1>
+				<h1 className="text-xl font-semibold tracking-tight">{say("This server")}</h1>
 				<Link to="/account" className="text-sm text-muted-foreground hover:text-foreground">
-					Your account
+					{say("Your account")}
 				</Link>
 			</header>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{sayFailure(error, t)}
 				</p>
 			)}
 			{settings === null ? (
-				!error && <p className="text-sm text-muted-foreground">Loading…</p>
+				!error && <p className="text-sm text-muted-foreground">{say("Loading…")}</p>
 			) : (
 				<>
 					<SignUp
@@ -123,6 +141,8 @@ function SignUp({
 	github: boolean;
 	reload: () => Promise<void>;
 }) {
+	const say = useSay();
+	const t = usePhrase();
 	const [asked, setAsked] = useState(false);
 	const opener = useFocusBack<HTMLButtonElement>(asked);
 	const [error, setError] = useState<string | null>(null);
@@ -139,34 +159,34 @@ function SignUp({
 	return (
 		<section aria-labelledby="sign-up-heading" className="space-y-4">
 			<h2 id="sign-up-heading" className="text-sm font-semibold">
-				Who can make an account
+				{say("Who can make an account")}
 			</h2>
 			<div className="space-y-3 rounded-lg border p-4">
-				<p className="text-sm">{words.now}</p>
+				<p className="text-sm">{say(words.now)}</p>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				{signUp === "open" ? (
 					<Button variant="outline" size="sm" onClick={() => change("closed")}>
-						Close sign-up
+						{say("Close sign-up")}
 					</Button>
 				) : words.opening === null ? null : asked ? (
 					<div className="space-y-3">
-						<p className="text-sm text-muted-foreground">{words.opening}</p>
+						<p className="text-sm text-muted-foreground">{say(words.opening)}</p>
 						<div className="flex flex-wrap gap-2">
 							<Button variant="destructive" size="sm" onClick={() => change("open")}>
-								Yes, open it
+								{say("Yes, open it")}
 							</Button>
 							<Button variant="ghost" size="sm" autoFocus onClick={() => setAsked(false)}>
-								Keep it closed
+								{say("Keep it closed")}
 							</Button>
 						</div>
 					</div>
 				) : (
 					<Button ref={opener} variant="outline" size="sm" onClick={() => setAsked(true)}>
-						Open sign-up
+						{say("Open sign-up")}
 					</Button>
 				)}
 			</div>
@@ -175,6 +195,9 @@ function SignUp({
 }
 
 function Invite({ settings, reload }: { settings: Settings; reload: () => Promise<void> }) {
+	const say = useSay();
+	const t = usePhrase();
+	const locale = useLocale();
 	const [error, setError] = useState<string | null>(null);
 	const [sent, setSent] = useState<string | null>(null);
 	const [link, setLink] = useState<string | null>(null);
@@ -198,7 +221,7 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 		}
 		if (typeof data?.link === "string") setLink(data.link);
 		else if (data?.sent === false) setError("Invited, but the email could not be sent.");
-		else setSent(`An invitation is on its way to ${email}.`);
+		else setSent(email);
 		formElement.reset();
 		await reload();
 	}
@@ -215,42 +238,44 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 	return (
 		<section aria-labelledby="invite-heading" className="space-y-4">
 			<h2 id="invite-heading" className="text-sm font-semibold">
-				Invite someone to this server
+				{say("Invite someone to this server")}
 			</h2>
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
 				<div className="space-y-2">
-					<Label htmlFor="invite-email">Their email</Label>
+					<Label htmlFor="invite-email">{say("Their email")}</Label>
 					<Input id="invite-email" name="email" type="email" autoComplete="off" required />
 				</div>
 				{!settings.sendsEmail && (
 					<p className="text-sm text-muted-foreground">
-						This server does not send email, so you get a link to pass on yourself. Nothing checks
-						the address, so whoever opens the link gets an account with it.
+						{say(
+							"This server does not send email, so you get a link to pass on yourself. Nothing checks the address, so whoever opens the link gets an account with it.",
+						)}
 					</p>
 				)}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				{sent && (
 					<p role="status" className="text-sm break-words text-muted-foreground">
-						{sent}
+						{t("An invitation is on its way to {email}.", { email: sent })}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
-					Invite
+					{say("Invite")}
 				</LiveButton>
 				{link && (
 					<LinkToPassOn key={link} id="invite-link" link={link}>
-						It works once, for 7 days. You will not see it again, though you can invite them again
-						for a new one.
+						{say(
+							"It works once, for 7 days. You will not see it again, though you can invite them again for a new one.",
+						)}
 					</LinkToPassOn>
 				)}
 			</form>
 
 			{settings.invitations.length > 0 && (
-				<ul aria-label="Open invitations" className="divide-y rounded-lg border text-sm">
+				<ul aria-label={t("Open invitations")} className="divide-y rounded-lg border text-sm">
 					{settings.invitations.map((invitation) => (
 						<li
 							key={invitation.id}
@@ -259,17 +284,17 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 							<div className="min-w-0">
 								<p className="font-medium break-all">{invitation.email}</p>
 								<p className="text-xs text-muted-foreground">
-									Until {formatMoment(invitation.expiresAt)}
+									{t("Until {date}", { date: formatMoment(invitation.expiresAt, locale) })}
 								</p>
 							</div>
 							<Button
 								variant="ghost"
 								size="sm"
 								className="shrink-0"
-								aria-label={`Withdraw the invitation to ${invitation.email}`}
+								aria-label={t("Withdraw the invitation to {email}", { email: invitation.email })}
 								onClick={() => withdraw(invitation.id)}
 							>
-								Withdraw
+								{say("Withdraw")}
 							</Button>
 						</li>
 					))}
@@ -281,6 +306,8 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 
 /** A server that sends email lets people do this for themselves, and has no such thing. */
 function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
+	const say = useSay();
+	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 	const [link, setLink] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -308,21 +335,21 @@ function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
 	return (
 		<section aria-labelledby="help-heading" className="space-y-4">
 			<h2 id="help-heading" className="text-sm font-semibold">
-				Help someone back in
+				{say("Help someone back in")}
 			</h2>
 			<form onSubmit={onSubmit} className="space-y-4 rounded-lg border p-4">
 				<p className="text-sm text-muted-foreground">
-					This server does not send email, so nobody can reset a password for themselves. This makes
-					a link for choosing a new password for their account. Using it signs them out everywhere
-					and leaves two-factor sign-in on. Their activity shows that you made it.
+					{say(
+						"This server does not send email, so nobody can reset a password for themselves. This makes a link for choosing a new password for their account. Using it signs them out everywhere and leaves two-factor sign-in on. Their activity shows that you made it.",
+					)}
 				</p>
 				<div className="space-y-2">
-					<Label htmlFor="help-email">The email they sign in with</Label>
+					<Label htmlFor="help-email">{say("The email they sign in with")}</Label>
 					<Input id="help-email" name="email" type="email" autoComplete="off" required />
 				</div>
 				{hasPassword && (
 					<div className="space-y-2">
-						<Label htmlFor="help-password">Your password</Label>
+						<Label htmlFor="help-password">{say("Your password")}</Label>
 						<Input
 							id="help-password"
 							name="password"
@@ -334,16 +361,17 @@ function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
 				)}
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
-					Make a link
+					{say("Make a link")}
 				</LiveButton>
 				{link && (
 					<LinkToPassOn key={link} id="help-link" link={link}>
-						Whoever opens it can choose the password, so send it only to them. It works once, for 24
-						hours. You will not see it again, though you can make another, which replaces it.
+						{say(
+							"Whoever opens it can choose the password, so send it only to them. It works once, for 24 hours. You will not see it again, though you can make another, which replaces it.",
+						)}
 					</LinkToPassOn>
 				)}
 			</form>
@@ -352,10 +380,11 @@ function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
 }
 
 function LinkToPassOn({ id, link, children }: { id: string; link: string; children: ReactNode }) {
+	const say = useSay();
 	const { state: copied, copy } = useCopy(link);
 	return (
 		<div className="space-y-2 border-t pt-4">
-			<Label htmlFor={id}>Send them this link</Label>
+			<Label htmlFor={id}>{say("Send them this link")}</Label>
 			<Input
 				id={id}
 				readOnly
@@ -366,11 +395,11 @@ function LinkToPassOn({ id, link, children }: { id: string; link: string; childr
 			<p className="text-sm text-muted-foreground">{children}</p>
 			{copied === "failed" && (
 				<p role="alert" className="text-sm text-destructive">
-					Your browser did not let this page copy it. Select the link and copy it yourself.
+					{say("Your browser did not let this page copy it. Select the link and copy it yourself.")}
 				</p>
 			)}
 			<Button type="button" variant="outline" size="sm" onClick={copy}>
-				{copied === "yes" ? "Copied" : "Copy"}
+				{say(copied === "yes" ? "Copied" : "Copy")}
 			</Button>
 		</div>
 	);

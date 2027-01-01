@@ -52,10 +52,20 @@ const TRANSLATED = [
 	"components/invitation-link.tsx",
 	"components/workspace-apps.tsx",
 	"components/workspace-groups.tsx",
+	"routes/__root.tsx",
+	"components/route-error.tsx",
+	"routes/no-access.tsx",
+	"routes/request-refused.tsx",
+	"lib/sign-in-refusal.ts",
+	"routes/server.tsx",
+	"components/sign-up-list.tsx",
+	"lib/sign-up-words.ts",
+	"routes/consent.tsx",
+	"lib/allowed-app.ts",
 ];
 
 /** Words of ours that are the same in every language. */
-const NAMES = new Set(["GitHub"]);
+const NAMES = new Set(["GitHub", "TanStack Router"]);
 
 /** Attributes whose text a person reads or hears, which must not be written in place. */
 const SPOKEN = new Set(["alt", "aria-label", "label", "message", "placeholder", "title"]);

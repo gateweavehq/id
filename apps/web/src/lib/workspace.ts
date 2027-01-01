@@ -331,6 +331,9 @@ const FAILURES: Record<string, string> = {
 	ORGANIZATION_MEMBERSHIP_LIMIT_REACHED: "This workspace has as many members as it can hold.",
 	INVITATION_LIMIT_REACHED:
 		"This workspace has as many open invitations as it can hold. Withdraw some first.",
+	// The server writes this number with an English separator, which reads as a fraction elsewhere.
+	THE_LIST_IS_FULL:
+		"The list holds 5,000 entries. Remove some, or add a domain in place of its addresses.",
 	SECOND_FACTOR_FIRST:
 		"Sign in with a passkey, or with your password and a code from your authenticator, then try this again. As you are signed in now, this workspace's apps would turn you away too.",
 	SESSION_NOT_FRESH: "You signed in a while ago. Sign out and sign in again, then try this again.",
@@ -340,6 +343,11 @@ const FAILURES: Record<string, string> = {
 
 /** Answers of the server that carry a value, by their English, and the words a page looks up for them. */
 const ANSWERS_WITH_A_VALUE: [RegExp, string][] = [
+	[
+		/^An app can have at most (?<count>\d+) redirect URIs\.$/,
+		"An app can have at most {count} redirect URIs.",
+	],
+	[/^Keep the note to (?<count>\d+) characters\.$/, "Keep the note to {count} characters."],
 	[/^(?<uri>.+) is not a URL$/s, "{uri} is not a URL"],
 	[/^(?<uri>.+) has a fragment$/s, "{uri} has a fragment"],
 	[/^(?<uri>.+) holds a name or a password$/s, "{uri} holds a name or a password"],

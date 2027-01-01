@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
+import { Translated } from "#/components/translated";
+import { getLoginCopy } from "#/lib/login-copy";
+import { sayText, useSay } from "#/lib/say";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { requestRefusal } from "#/lib/sign-in-refusal";
 import { useDocumentTitle } from "#/lib/title";
@@ -12,20 +15,30 @@ import { useDocumentTitle } from "#/lib/title";
  */
 export const Route = createFileRoute("/request-refused")({
 	validateSearch: looseSearchObject({ error: optionalOrDropped(v.string()) }),
+	loader: () => getLoginCopy(),
 	component: RequestRefusedPage,
 });
 
 function RequestRefusedPage() {
+	return (
+		<Translated copy={Route.useLoaderData()}>
+			<RequestRefused />
+		</Translated>
+	);
+}
+
+function RequestRefused() {
+	const say = useSay();
 	const { error } = Route.useSearch();
-	useDocumentTitle("Request refused");
+	useDocumentTitle(sayText(say, "Request refused"));
 	return (
 		<AuthPage
-			title="This request was refused"
+			title={sayText(say, "This request was refused")}
 			description={requestRefusal(error) ?? "This server could not answer that request."}
 		>
 			<p className="text-center text-sm text-muted-foreground">
 				<Link to="/account" className="underline-offset-4 hover:text-foreground hover:underline">
-					Go to your account
+					{say("Go to your account")}
 				</Link>
 			</p>
 		</AuthPage>

@@ -12,8 +12,8 @@ const REFUSALS: Record<string, string> = {
 		"This server takes new accounts by invitation. Ask whoever runs it to invite you.",
 };
 
-const NOTHING_SHARED = "Nothing was shared with it. Let whoever runs the app know.";
-const NOT_DONE_HERE = `The app asked for something this server does not do. ${NOTHING_SHARED}`;
+const NOT_DONE_HERE =
+	"The app asked for something this server does not do. Nothing was shared with it. Let whoever runs the app know.";
 const NOT_KNOWN = "This server does not know that app, or it has been turned off.";
 
 /** A code of ours, for an app that left out what its own settings ask of it. */
@@ -24,9 +24,11 @@ export const PKCE_LEFT_OUT = "pkce_left_out";
  * ones where it has nowhere safe to send someone back to. They are about the app and not about signing in.
  */
 const REQUEST_REFUSALS: Record<string, string> = {
-	[PKCE_LEFT_OUT]: `The app left out PKCE, which this server requires of it. ${NOTHING_SHARED} If its library cannot do PKCE, they can turn off Require PKCE where they added it.`,
+	[PKCE_LEFT_OUT]:
+		"The app left out PKCE, which this server requires of it. Nothing was shared with it. Let whoever runs the app know. If its library cannot do PKCE, they can turn off Require PKCE where they added it.",
 	invalid_scope: NOT_DONE_HERE,
-	invalid_redirect: `The app asked to send you back to an address it has not registered here. ${NOTHING_SHARED}`,
+	invalid_redirect:
+		"The app asked to send you back to an address it has not registered here. Nothing was shared with it. Let whoever runs the app know.",
 	invalid_client: NOT_KNOWN,
 	client_disabled: NOT_KNOWN,
 	unauthorized_client: NOT_DONE_HERE,

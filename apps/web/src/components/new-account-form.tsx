@@ -5,6 +5,9 @@ import { Label } from "#/components/ui/label";
 import { REQUEST_NOT_SENT } from "#/lib/request-failure";
 import { useSay } from "#/lib/say";
 
+/** The longest password the server takes: its own words for a longer one are English. */
+const MAX_PASSWORD = 128;
+
 export interface NewAccount {
 	name: string;
 	email: string;
@@ -74,6 +77,7 @@ export function NewAccountForm({
 					type="password"
 					autoComplete="new-password"
 					minLength={8}
+					maxLength={MAX_PASSWORD}
 					aria-describedby="password-hint"
 					required
 				/>
@@ -89,6 +93,7 @@ export function NewAccountForm({
 					type="password"
 					autoComplete="new-password"
 					minLength={8}
+					maxLength={MAX_PASSWORD}
 					required
 				/>
 			</div>

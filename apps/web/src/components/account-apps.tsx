@@ -200,14 +200,10 @@ function AppRow({
 				</p>
 			</div>
 			{scopes.length > 0 && (
-				// What an app was allowed is the consent page's own words, which stay in English wherever
-				// they are shown.
-				<ul
-					lang={locale && locale !== "en" ? "en" : undefined}
-					className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground"
-				>
+				// The same words as on the consent page.
+				<ul className="list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
 					{scopes.map((words) => (
-						<li key={words}>{words}</li>
+						<li key={words}>{t(words)}</li>
 					))}
 				</ul>
 			)}

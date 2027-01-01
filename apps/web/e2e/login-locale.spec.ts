@@ -9,7 +9,7 @@ test("the Turkish credential form signs in after hydration", async ({ page, cont
 	const problems = await watch(page);
 	await page.goto("/login", { waitUntil: "networkidle" });
 
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await expect(page.locator("html")).toHaveAttribute("lang", "tr");
 	await expect(page.locator("main")).toHaveAttribute("lang", "tr");
 	await expect(page.getByRole("heading", { name: "Gateweave ID’ye giriş yapın" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Geçiş anahtarı kullan" })).toBeVisible();

@@ -4,10 +4,13 @@ import * as v from "valibot";
 import { AuthPage } from "#/components/auth-page";
 import { failureMessage } from "#/components/expired-link";
 import { LiveButton } from "#/components/live-button";
+import { Translated } from "#/components/translated";
 import { authClient } from "#/lib/auth-client";
+import { getLoginCopy } from "#/lib/login-copy";
 import { getAppToAllow, getSecondFactorAsked } from "#/lib/oauth-app";
 import { flowSearch, inFlow, onItsWay, restartHref } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
+import { sayText, sayWith, useSay } from "#/lib/say";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
@@ -31,15 +34,30 @@ export const Route = createFileRoute("/no-access")({
 		return { session };
 	},
 	loaderDeps: ({ search }) => ({ clientId: search.client_id }),
-	loader: ({ deps }) => (deps.clientId ? getAppToAllow({ data: deps.clientId }) : null),
+	loader: async ({ deps }) => {
+		const [known, copy] = await Promise.all([
+			deps.clientId ? getAppToAllow({ data: deps.clientId }) : null,
+			getLoginCopy(),
+		]);
+		return { known, copy };
+	},
 	component: NoAccessPage,
 });
 
 function NoAccessPage() {
+	return (
+		<Translated copy={Route.useLoaderData().copy}>
+			<NoAccess />
+		</Translated>
+	);
+}
+
+function NoAccess() {
+	const say = useSay();
 	const { session } = Route.useRouteContext();
 	const search = Route.useSearch();
 	// Nothing of an app someone may not know about, and no way there. An app everyone can use is ours.
-	const known = Route.useLoaderData();
+	const { known } = Route.useLoaderData();
 	const [error, setError] = useState<ReactNode>(null);
 	const [pending, setPending] = useState(false);
 	const flow = inFlow(search);
@@ -47,7 +65,7 @@ function NoAccessPage() {
 		search.redirect_uri && URL.canParse(search.redirect_uri)
 			? new URL(search.redirect_uri).host
 			: null;
-	useDocumentTitle("No access");
+	useDocumentTitle(sayText(say, "No access"));
 
 	async function onUseAnotherAccount() {
 		setPending(true);
@@ -88,32 +106,33 @@ function NoAccessPage() {
 
 	return (
 		<AuthPage
-			title="You do not have access"
+			title={sayText(say, "You do not have access")}
 			description={
 				<>
-					<span className="text-foreground">{session.user.email}</span> cannot use this app. If it
-					should, ask whoever runs the app.
+					{sayWith(say, "{email} cannot use this app. If it should, ask whoever runs the app.", {
+						email: <span className="text-foreground">{session.user.email}</span>,
+					})}
 				</>
 			}
 		>
 			{error && (
 				<p role="alert" className="text-sm text-destructive">
-					{error}
+					{say(error)}
 				</p>
 			)}
 			<div className="space-y-3">
 				<LiveButton className="w-full" pending={pending} onClick={onUseAnotherAccount}>
-					Use another account
+					{say("Use another account")}
 				</LiveButton>
 				{flow && host && known && (
 					<LiveButton variant="outline" className="w-full" pending={pending} onClick={onGoBack}>
-						Back to {host}
+						{sayWith(say, "Back to {host}", { host })}
 					</LiveButton>
 				)}
 			</div>
 			<p className="text-center text-sm text-muted-foreground">
 				<Link to="/account" className="underline-offset-4 hover:text-foreground hover:underline">
-					Go to your account
+					{say("Go to your account")}
 				</Link>
 			</p>
 		</AuthPage>
