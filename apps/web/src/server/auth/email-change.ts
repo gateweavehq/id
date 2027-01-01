@@ -238,7 +238,15 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 
 					// One batch: the address moves only while this code is still the pending one and nobody
 					// has the address, the code is spent with it, and so are the reset links, which were
-					// sent to the mailbox the account is leaving.
+					// sent to the mailbox the account is leaving. What apps hold from other sessions ends
+					// in it too: the code cannot be used again to finish that.
+					const { oauthAccessToken, oauthRefreshToken } = schema;
+					const movedNow = sql`EXISTS (SELECT 1 FROM user WHERE id = ${user.id} AND email = ${email})`;
+					const notThisSession = (table: typeof oauthAccessToken | typeof oauthRefreshToken) =>
+						and(
+							eq(table.userId, user.id),
+							or(isNull(table.sessionId), ne(table.sessionId, session.id)),
+						);
 					const [moved] = await db.batch([
 						db
 							.update(schema.user)
@@ -261,47 +269,27 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 									eq(verification.value, user.id),
 								),
 							),
+						db
+							.update(oauthAccessToken)
+							.set({ revoked: new Date() })
+							.where(
+								and(notThisSession(oauthAccessToken), isNull(oauthAccessToken.revoked), movedNow),
+							),
+						// Expired here and deleted below: ending a session still has to find in them which
+						// apps to tell, and an expired one that comes back is only refused.
+						db
+							.update(oauthRefreshToken)
+							.set({ expiresAt: new Date(0) })
+							.where(and(notThisSession(oauthRefreshToken), movedNow)),
 					]);
 					if (moved.length === 0) throw APIError.from("BAD_REQUEST", WRONG_CODE);
-
-					// Every other session ends, through the adapter so that the apps are told.
-					const sessions = await ctx.context.internalAdapter.listSessions(user.id);
-					const others = sessions.filter(({ id }) => id !== session.id).map(({ token }) => token);
-					if (others.length > 0) await ctx.context.internalAdapter.deleteSessions(others);
-					// Deleting a session leaves its tokens, without one. Only this session's stay.
-					const { oauthAccessToken, oauthRefreshToken } = schema;
-					await db
-						.update(oauthAccessToken)
-						.set({ revoked: new Date() })
-						.where(
-							and(
-								eq(oauthAccessToken.userId, user.id),
-								isNull(oauthAccessToken.revoked),
-								or(isNull(oauthAccessToken.sessionId), ne(oauthAccessToken.sessionId, session.id)),
-							),
-						)
-						.run();
-					// Deleted, not marked as revoked, as revokeAppTokens does: the provider takes a revoked
-					// refresh token that comes back for a stolen one and ends every token the person has in
-					// that app, this browser's among them.
-					await db
-						.delete(oauthRefreshToken)
-						.where(
-							and(
-								eq(oauthRefreshToken.userId, user.id),
-								or(
-									isNull(oauthRefreshToken.sessionId),
-									ne(oauthRefreshToken.sessionId, session.id),
-								),
-							),
-						)
-						.run();
 
 					record("email_changed", {
 						userId: user.id,
 						detail: `${user.email} to ${email}`,
 						...whereFrom(ctx.headers),
 					});
+					// The old mailbox hears before anything else can stop.
 					await send(ctx, {
 						to: user.email,
 						notice: true,
@@ -312,6 +300,16 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 							language: preferredLanguage(ctx.headers?.get("accept-language")),
 						}),
 					});
+
+					// Every other session ends, through the adapter so that the apps are told.
+					const sessions = await ctx.context.internalAdapter.listSessions(user.id);
+					const others = sessions.filter(({ id }) => id !== session.id).map(({ token }) => token);
+					if (others.length > 0) await ctx.context.internalAdapter.deleteSessions(others);
+					// Deleted, not marked as revoked, as revokeAppTokens does: the provider takes a revoked
+					// refresh token that comes back for a stolen one and ends every token the person has in
+					// that app, this browser's among them.
+					await db.delete(oauthRefreshToken).where(notThisSession(oauthRefreshToken)).run();
+
 					return ctx.json({ status: true });
 				},
 			),

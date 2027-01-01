@@ -1238,6 +1238,35 @@ describe("ending every session", () => {
 		expect((await refresh(app, othersTokens.refresh_token)).access_token).toBeTruthy();
 	});
 
+	it("ends both kinds of an app's tokens or neither", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const now = Date.now();
+		for (const table of ["oauth_access_token", "oauth_refresh_token"]) {
+			await id.db
+				.prepare(
+					`INSERT INTO ${table} (id, token, client_id, user_id, scopes, expires_at, created_at) VALUES (?1, ?1, ?2, ?3, '[]', ?4, ?5)`,
+				)
+				.bind(`both-${app.clientId}`, app.clientId, person.userId, now + 60_000, now)
+				.run();
+		}
+		await id.db
+			.prepare(
+				"CREATE TRIGGER stop BEFORE DELETE ON oauth_refresh_token BEGIN SELECT RAISE(ABORT, 'stop'); END",
+			)
+			.run();
+		try {
+			await api("/revoke-sessions", { client: person.client, cookie: person.cookie, body: {} });
+		} finally {
+			await id.db.prepare("DROP TRIGGER stop").run();
+		}
+		const access = await id.db
+			.prepare("SELECT revoked FROM oauth_access_token WHERE id = ?")
+			.bind(`both-${app.clientId}`)
+			.first<{ revoked: number | null }>();
+		expect(access?.revoked).toBeNull();
+	});
+
 	it("ends what an app may refresh when the password changes", async () => {
 		const app = await newApp();
 		const person = await newPerson();
@@ -1517,6 +1546,19 @@ describe("signing out", () => {
 			}
 			await expect.poll(() => sent().length, { timeout: 30_000 }).toBe(1);
 		}, 40_000);
+
+		it("counts a logout of a whole account whose apps it could not read", async () => {
+			await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+			const person = await newPerson();
+			await id.db.prepare("ALTER TABLE oauth_consent RENAME TO oauth_consent_gone").run();
+			try {
+				await api("/revoke-sessions", { client: person.client, cookie: person.cookie, body: {} });
+				await expect.poll(lost).toBe(1);
+			} finally {
+				await id.db.prepare("ALTER TABLE oauth_consent_gone RENAME TO oauth_consent").run();
+				await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+			}
+		});
 
 		it("counts a logout it could not plan", async () => {
 			await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
