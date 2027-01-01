@@ -9,7 +9,7 @@ Publishing a release deploys it to Gateweave Cloud.
 
 ## [0.24.16] - 2027-01-01
 
-- Find list entries and members by their words
+- Find sign-up list entries by their words in any order, and search the members of a workspace that has more than 20.
 
 ## [0.24.15] - 2027-01-01
 
