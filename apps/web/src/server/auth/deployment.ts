@@ -224,13 +224,22 @@ const personName = pipe(
 const address = email("Enter an email address.", 254);
 const token = pipe(string(), minLength(1), maxLength(200));
 
+/** What making an account needs besides the request. */
+interface AccountMaking {
+	db: Database;
+	/** Writes the audit row that Better Auth's own `createUser` would have had written. */
+	accountCreated: (user: { id: string }, context: GenericEndpointContext) => Promise<void>;
+}
+
 /**
  * Makes an account with its password from the start, for the two ways in that have no mailbox to prove:
  * a link the owner passed on, and the first account of a server that sends no email. Better Auth keeps
- * this for its own sign-up, so the pieces are the ones that uses.
+ * this for its own sign-up, and writes the account and its password one after the other. Here they are
+ * one write: a stop between them would leave an account with no way in and its invitation used up.
  */
 async function makeAccount(
 	ctx: GenericEndpointContext,
+	{ db, accountCreated }: AccountMaking,
 	person: { email: string; name: string; password: string },
 ) {
 	const { minPasswordLength, maxPasswordLength } = ctx.context.password.config;
@@ -245,16 +254,33 @@ async function makeAccount(
 		throw APIError.from("NOT_FOUND", NO_INVITATION);
 	}
 	const hash = await password.hash(person.password);
-	const user = await internalAdapter.createUser(
-		{ email: person.email, name: person.name, emailVerified: true },
-		{ method: "email-password" },
-	);
-	await internalAdapter.linkAccount({
-		userId: user.id,
-		providerId: "credential",
-		accountId: user.id,
-		password: hash,
-	});
+	const address = person.email.toLowerCase();
+	// Asked here as Better Auth's hook would: another claim may have come first. The triggers hold it.
+	if (!(await mayMakeAccount(db, address))) throw APIError.from("FORBIDDEN", SIGN_UP_CLOSED);
+	const userId = ctx.context.generateId({ model: "user" }) || randomBytes(16).toString("hex");
+	const now = new Date();
+	await db.batch([
+		db.insert(schema.user).values({
+			id: userId,
+			email: address,
+			name: person.name,
+			emailVerified: true,
+			createdAt: now,
+			updatedAt: now,
+		}),
+		db.insert(schema.account).values({
+			id: ctx.context.generateId({ model: "account" }) || randomBytes(16).toString("hex"),
+			userId,
+			providerId: "credential",
+			accountId: userId,
+			password: hash,
+			createdAt: now,
+			updatedAt: now,
+		}),
+	]);
+	await accountCreated({ id: userId }, ctx);
+	const user = await internalAdapter.findUserById(userId);
+	if (!user) throw APIError.fromStatus("INTERNAL_SERVER_ERROR");
 	const session = await internalAdapter.createSession(user.id);
 	await setSessionCookie(ctx, { session, user });
 	return ctx.json({ email: user.email });
@@ -267,6 +293,7 @@ interface DeploymentConfig {
 	/** Whether someone can prove an address with GitHub here. */
 	gitHub: boolean;
 	record: RecordEvent;
+	accountCreated: AccountMaking["accountCreated"];
 	/** Whether this person may send another invitation, to this address. Unlimited without it. */
 	allowInvitation: ((inviterId: string, email: string) => Promise<boolean>) | undefined;
 }
@@ -277,6 +304,7 @@ export function deploymentPlugin({
 	mailer,
 	gitHub,
 	record,
+	accountCreated,
 	allowInvitation,
 }: DeploymentConfig) {
 	const { deployment, deploymentInvitation: invitation } = schema;
@@ -625,7 +653,8 @@ export function deploymentPlugin({
 						ctx.body,
 					);
 					const email = await invitationFor(db, body.token);
-					return makeAccount(ctx, { email, name: body.name, password: body.newPassword });
+					const person = { email, name: body.name, password: body.newPassword };
+					return makeAccount(ctx, { db, accountCreated }, person);
 				},
 			),
 			claimDeployment: createAuthEndpoint("/deployment/claim", { method: "POST" }, async (ctx) => {
@@ -638,11 +667,15 @@ export function deploymentPlugin({
 					strictObject({ email: address, name: personName, newPassword: string() }),
 					ctx.body,
 				);
-				return makeAccount(ctx, {
-					email: body.email.toLowerCase(),
-					name: body.name,
-					password: body.newPassword,
-				});
+				return makeAccount(
+					ctx,
+					{ db, accountCreated },
+					{
+						email: body.email.toLowerCase(),
+						name: body.name,
+						password: body.newPassword,
+					},
+				);
 			}),
 		},
 		rateLimit: [

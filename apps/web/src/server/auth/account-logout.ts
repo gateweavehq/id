@@ -13,6 +13,8 @@ export interface AccountLogoutConfig {
 	pairwiseSecret: string;
 	/** Hands one logout to the queue. */
 	send: (logout: OwedLogout) => Promise<void>;
+	/** Counts a logout that no app will get. */
+	lost: (() => Promise<void>) | undefined;
 }
 
 /**
@@ -78,12 +80,16 @@ export async function prepareAccountLogout(
 		console.warn(`could not tell apps that an account was signed out: ${kind}`);
 	};
 	let logouts: OwedLogout[] = [];
+	let unread = false;
 	try {
 		logouts = await appsUsedBy(db, userId, config.pairwiseSecret);
 	} catch (error) {
 		failed(error);
+		unread = true;
 	}
 	return async () => {
+		// Counted only now: a request that is refused signs nobody out, so nothing was lost.
+		if (unread) await config.lost?.();
 		const sent = Promise.all(logouts.map((logout) => config.send(logout))).catch(failed);
 		if (inBackground) inBackground(sent);
 		else await sent;

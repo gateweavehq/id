@@ -1592,6 +1592,53 @@ describe("a server that sends no email", () => {
 		expect(row?.verified).toBe(1);
 	});
 
+	it("makes no account without its password, so the claim or invitation can be used again", async () => {
+		const stop = () =>
+			bare.db
+				.prepare(
+					"CREATE TRIGGER stop BEFORE INSERT ON account BEGIN SELECT RAISE(ABORT, 'stop'); END",
+				)
+				.run();
+		const go = () => bare.db.prepare("DROP TRIGGER stop").run();
+		const accounts = async (email: string) =>
+			(
+				await bare.db
+					.prepare("SELECT COUNT(*) AS n FROM user WHERE email = ?")
+					.bind(email)
+					.first<{ n: number }>()
+			)?.n;
+
+		const owner = newAddress();
+		await stop();
+		try {
+			expect((await claim(owner)).status).toBe(500);
+		} finally {
+			await go();
+		}
+		expect(await accounts(owner)).toBe(0);
+		const claimed = await claim(owner);
+		expect(claimed.status).toBe(200);
+
+		const email = newAddress();
+		const asked = await barePost("/deployment/invitations/create", { email }, cookieOf(claimed));
+		const { link } = (await asked.json()) as { link: string };
+		const accept = () =>
+			barePost("/deployment/invitations/accept", {
+				token: new URL(link).hash.slice(1),
+				name: "Someone",
+				newPassword: PASSWORD,
+			});
+		await stop();
+		try {
+			expect((await accept()).status).toBe(500);
+		} finally {
+			await go();
+		}
+		expect(await accounts(email)).toBe(0);
+		expect((await accept()).status).toBe(200);
+		expect((await barePost("/sign-in/email", { email, password: PASSWORD })).status).toBe(200);
+	});
+
 	it("keeps a workspace's invitation for someone to find, and sends nothing", async () => {
 		const cookie = cookieOf(await claim());
 		const made = await barePost("/organization/create", { name: "Solo", slug: "solo" }, cookie);

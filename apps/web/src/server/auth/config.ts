@@ -127,6 +127,7 @@ export function createAuth(config: AuthConfig) {
 	const signedOut = config.oidc?.signedOut && {
 		pairwiseSecret: config.oidc.pairwiseSecret,
 		send: config.oidc.signedOut,
+		lost: config.oidc.lost,
 	};
 	const record = auditRecorder(config.db, config.runInBackground);
 	const audit = auditDatabaseHooks(config.db, record);
@@ -336,6 +337,7 @@ export function createAuth(config: AuthConfig) {
 			auditLog(config.db, record),
 			deleteAccountPlugin({ db: config.db, mailer, record, signedOut }),
 			deploymentPlugin({
+				accountCreated: audit.user.afterCreate,
 				db: config.db,
 				mailer,
 				gitHub: Boolean(config.github),

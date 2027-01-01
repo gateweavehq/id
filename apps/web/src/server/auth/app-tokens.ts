@@ -28,14 +28,16 @@ export async function revokeAppTokens(db: Database, userId: string): Promise<voi
 			),
 		);
 	const { oauthAccessToken, oauthRefreshToken } = schema;
-	await db
-		.update(oauthAccessToken)
-		.set({ revoked: now })
-		.where(and(ended(oauthAccessToken), isNull(oauthAccessToken.revoked)))
-		.run();
-	// Deleted, not marked as revoked: the provider takes a revoked refresh token that comes back for a
-	// stolen one and ends every token the person has in that app, the kept browser's among them.
-	await db.delete(oauthRefreshToken).where(ended(oauthRefreshToken)).run();
+	// One batch, so that a stop cannot end one kind and leave the other.
+	await db.batch([
+		db
+			.update(oauthAccessToken)
+			.set({ revoked: now })
+			.where(and(ended(oauthAccessToken), isNull(oauthAccessToken.revoked))),
+		// Deleted, not marked as revoked: the provider takes a revoked refresh token that comes back for a
+		// stolen one and ends every token the person has in that app, the kept browser's among them.
+		db.delete(oauthRefreshToken).where(ended(oauthRefreshToken)),
+	]);
 }
 
 /**

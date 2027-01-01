@@ -330,6 +330,47 @@ describe("changing the email address", () => {
 	});
 });
 
+describe("an address change that stops halfway", () => {
+	it("has ended the apps' tokens and told the old mailbox before the other sessions end", async () => {
+		const person = await newPerson();
+		await signIn(person.email);
+		const now = Date.now();
+		await id.db
+			.prepare(
+				"INSERT INTO oauth_client (id, client_id, redirect_uris) VALUES ('c-stop', 'c-stop', '[]')",
+			)
+			.run();
+		for (const table of ["oauth_access_token", "oauth_refresh_token"]) {
+			await id.db
+				.prepare(
+					`INSERT INTO ${table} (id, token, client_id, user_id, scopes, expires_at, created_at) VALUES ('t-stop', 't-stop', 'c-stop', ?, '[]', ?, ?)`,
+				)
+				.bind(person.userId, now + 60_000, now)
+				.run();
+		}
+		await ask(person.cookie, person.fresh);
+		const code = await changeCode(person.fresh);
+		await id.db
+			.prepare(
+				"CREATE TRIGGER stop BEFORE DELETE ON session BEGIN SELECT RAISE(ABORT, 'stop'); END",
+			)
+			.run();
+		try {
+			expect((await confirm(person.cookie, code)).status).toBe(500);
+		} finally {
+			await id.db.prepare("DROP TRIGGER stop").run();
+		}
+		expect(await addressOf(person.userId)).toBe(person.fresh);
+		const held = (table: string) =>
+			id.db
+				.prepare(`SELECT revoked, expires_at AS expiresAt FROM ${table} WHERE id = 't-stop'`)
+				.first<{ revoked: number | null; expiresAt: number }>();
+		expect((await held("oauth_access_token"))?.revoked).not.toBeNull();
+		expect((await held("oauth_refresh_token"))?.expiresAt ?? 0).toBeLessThan(now);
+		expect((await mailTo(person.email, /was changed/)).text).toContain(person.fresh);
+	});
+});
+
 function notTheCode(code: string) {
 	return code === "000000" ? "000001" : "000000";
 }
