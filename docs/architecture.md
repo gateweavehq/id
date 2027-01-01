@@ -75,6 +75,9 @@ want, because signing in with only a mailbox would skip the password and two-fac
 - **Codes per address are capped** before a code is stored, because each new code resets the attempts.
   That holds the guesses against one address to about one chance in 33,000 a day, however many clients
   ask.
+- **Notices about a person's own account have a cap of their own.** A changed password or address, a change
+  that was asked for, spent password tries and a deleted account never share it with the emails anyone else
+  can start for an address.
 
 The first password goes through `/account/first-password`, which needs a session from the last day.
 Setting a password outlasts a stolen cookie, so an old session cannot do it.
