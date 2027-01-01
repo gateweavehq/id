@@ -147,14 +147,14 @@ export function AccountPassword({ email, hasPassword }: { email: string; hasPass
 						</p>
 					)}
 					<div className="flex flex-wrap gap-2">
-						<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+						<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 							{pending ? t("Saving…") : t("Save password")}
 						</LiveButton>
 						<Button
 							type="button"
 							variant="ghost"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							onClick={() => {
 								setOpen(false);
 								setError(null);

@@ -180,7 +180,7 @@ export function AccountSessions({
 						ref={othersButton}
 						variant="ghost"
 						size="sm"
-						disabled={ending !== null}
+						pending={ending !== null}
 						onClick={() => setAsking("others")}
 					>
 						{t("Sign out other browsers")}
@@ -221,7 +221,7 @@ export function AccountSessions({
 							variant="destructive"
 							size="sm"
 							aria-describedby="sign-out-others-means"
-							disabled={ending !== null}
+							pending={ending !== null}
 							onClick={() =>
 								end(
 									"others",
@@ -236,7 +236,7 @@ export function AccountSessions({
 						<Button
 							variant="ghost"
 							size="sm"
-							disabled={ending !== null}
+							pending={ending !== null}
 							// The button that was pressed has gone, and this is the one that changes nothing.
 							autoFocus
 							onClick={cancel}
@@ -279,7 +279,7 @@ export function AccountSessions({
 										browser: describeBrowser(session.userAgent, t),
 										when: formatMoment(session.createdAt, locale),
 									})}
-									disabled={ending !== null}
+									pending={ending !== null}
 									onClick={() =>
 										end(
 											session.id,
@@ -308,12 +308,12 @@ export function AccountSessions({
 							variant="destructive"
 							size="sm"
 							aria-describedby="sign-out-everything-means"
-							disabled={ending !== null}
+							pending={ending !== null}
 							onClick={signOutOfEverything}
 						>
 							{ending === "everything" ? t("Signing out…") : t("Yes, sign out of everything")}
 						</Button>
-						<Button variant="ghost" size="sm" disabled={ending !== null} autoFocus onClick={cancel}>
+						<Button variant="ghost" size="sm" pending={ending !== null} autoFocus onClick={cancel}>
 							{t("Cancel")}
 						</Button>
 					</div>
@@ -327,7 +327,7 @@ export function AccountSessions({
 						ref={everythingButton}
 						variant="outline"
 						size="sm"
-						disabled={ending !== null}
+						pending={ending !== null}
 						onClick={() => setAsking("everything")}
 					>
 						{t("Sign out of everything")}

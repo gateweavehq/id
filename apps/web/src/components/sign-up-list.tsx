@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { LiveButton } from "#/components/live-button";
+import { Status } from "#/components/status";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -142,12 +143,10 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 						{error}
 					</p>
 				)}
-				{added && (
-					<p role="status" className="text-sm break-words text-muted-foreground">
-						{added} is on the list.
-					</p>
-				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<Status shown={Boolean(added)} className="text-sm break-words text-muted-foreground">
+					{added} is on the list.
+				</Status>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					Add to the list
 				</LiveButton>
 			</form>

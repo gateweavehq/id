@@ -208,10 +208,10 @@ export function AccountDelete({
 						</p>
 					)}
 					<div className="flex flex-wrap gap-2">
-						<LiveButton type="submit" variant="destructive" size="sm" disabled={pending}>
+						<LiveButton type="submit" variant="destructive" size="sm" pending={pending}>
 							{pending ? t("Deleting…") : t("Delete my account")}
 						</LiveButton>
-						<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={close}>
+						<Button type="button" variant="ghost" size="sm" pending={pending} onClick={close}>
 							{t("Keep it")}
 						</Button>
 					</div>

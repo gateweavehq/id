@@ -102,11 +102,11 @@ function NoAccessPage() {
 				</p>
 			)}
 			<div className="space-y-3">
-				<LiveButton className="w-full" disabled={pending} onClick={onUseAnotherAccount}>
+				<LiveButton className="w-full" pending={pending} onClick={onUseAnotherAccount}>
 					Use another account
 				</LiveButton>
 				{flow && host && known && (
-					<LiveButton variant="outline" className="w-full" disabled={pending} onClick={onGoBack}>
+					<LiveButton variant="outline" className="w-full" pending={pending} onClick={onGoBack}>
 						Back to {host}
 					</LiveButton>
 				)}

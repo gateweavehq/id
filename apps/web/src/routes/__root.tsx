@@ -64,6 +64,7 @@ function NotFound() {
 	return (
 		<main className="grid min-h-svh place-items-center">
 			<Notice
+				heading="h1"
 				title="Page not found"
 				action={
 					<Button asChild variant="outline">

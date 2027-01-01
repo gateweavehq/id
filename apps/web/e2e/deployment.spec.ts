@@ -203,6 +203,8 @@ test("someone chooses a new password from a link that keeps its token after the 
 	await person.getByLabel("Email").fill(email);
 	await person.getByRole("button", { name: "Send reset link" }).click();
 	await expect(person.getByRole("heading", { name: "Check your email" })).toBeVisible();
+	// The step took the place of the button that had the focus: its heading has it now, and is read.
+	await expect(person.getByRole("heading", { name: "Check your email" })).toBeFocused();
 	const token = await resetTokenSentSince(since);
 	const link = `/reset-password#${token}`;
 

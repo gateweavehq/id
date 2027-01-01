@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import { useFocusBack } from "#/components/account-section";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { SignUpList } from "#/components/sign-up-list";
@@ -123,6 +124,7 @@ function SignUp({
 	reload: () => Promise<void>;
 }) {
 	const [asked, setAsked] = useState(false);
+	const opener = useFocusBack<HTMLButtonElement>(asked);
 	const [error, setError] = useState<string | null>(null);
 	const words = signUpWords({ signUp, email, github });
 
@@ -157,13 +159,13 @@ function SignUp({
 							<Button variant="destructive" size="sm" onClick={() => change("open")}>
 								Yes, open it
 							</Button>
-							<Button variant="ghost" size="sm" onClick={() => setAsked(false)}>
+							<Button variant="ghost" size="sm" autoFocus onClick={() => setAsked(false)}>
 								Keep it closed
 							</Button>
 						</div>
 					</div>
 				) : (
-					<Button variant="outline" size="sm" onClick={() => setAsked(true)}>
+					<Button ref={opener} variant="outline" size="sm" onClick={() => setAsked(true)}>
 						Open sign-up
 					</Button>
 				)}
@@ -236,7 +238,7 @@ function Invite({ settings, reload }: { settings: Settings; reload: () => Promis
 						{sent}
 					</p>
 				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					Invite
 				</LiveButton>
 				{link && (
@@ -335,7 +337,7 @@ function HelpBackIn({ hasPassword }: { hasPassword: boolean }) {
 						{error}
 					</p>
 				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					Make a link
 				</LiveButton>
 				{link && (

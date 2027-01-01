@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import * as v from "valibot";
+import { useFocusBack } from "#/components/account-section";
 import { LiveButton } from "#/components/live-button";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -38,6 +39,9 @@ function nameIn(form: HTMLFormElement): { name: string } | { problem: string } {
 function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & SectionProps) {
 	const t = usePhrase();
 	const [mode, setMode] = useState<"renaming" | "deleting" | null>(null);
+	// Each step takes the place of the button that opened it, which gets the focus back after.
+	const renameButton = useFocusBack<HTMLButtonElement>(mode === "renaming");
+	const deleteButton = useFocusBack<HTMLButtonElement>(mode === "deleting");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const which = { organizationId: details.workspace.id, groupId: group.id };
@@ -107,7 +111,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 								variant="ghost"
 								size="sm"
 								className="shrink-0"
-								disabled={pending}
+								pending={pending}
 								aria-label={t("Take {name} out of {group}", {
 									name: member.name,
 									group: group.name,
@@ -142,7 +146,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						type="submit"
 						variant="outline"
 						size="sm"
-						disabled={pending}
+						pending={pending}
 						aria-label={t("Add to {group}", { group: group.name })}
 					>
 						{t("Add")}
@@ -170,7 +174,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						<LiveButton
 							type="submit"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							aria-label={t("Save {group}", { group: group.name })}
 						>
 							{t("Save")}
@@ -186,7 +190,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 					<Button
 						variant="destructive"
 						size="sm"
-						disabled={pending}
+						pending={pending}
 						aria-label={t("Yes, delete {group}", { group: group.name })}
 						onClick={async () => {
 							// Refused, there is no asking again until something has changed.
@@ -196,7 +200,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 					>
 						{t("Yes, delete")}
 					</Button>
-					<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
+					<Button variant="ghost" size="sm" autoFocus onClick={() => turnTo(null)}>
 						{t("Keep it")}
 					</Button>
 				</div>
@@ -204,6 +208,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 			{mode === null && (
 				<div className="flex flex-wrap gap-2">
 					<Button
+						ref={renameButton}
 						variant="outline"
 						size="sm"
 						aria-label={t("Rename {group}", { group: group.name })}
@@ -212,6 +217,7 @@ function GroupRow({ group, details, reload }: { group: WorkspaceGroup } & Sectio
 						{t("Rename")}
 					</Button>
 					<Button
+						ref={deleteButton}
 						variant="ghost"
 						size="sm"
 						aria-label={t("Delete {group}", { group: group.name })}
@@ -289,7 +295,7 @@ function ManageGroups({ details, reload }: SectionProps) {
 						{sayFailure(error, t)}
 					</p>
 				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					{t("Add group")}
 				</LiveButton>
 			</form>

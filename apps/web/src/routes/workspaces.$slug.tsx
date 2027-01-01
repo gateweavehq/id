@@ -1,10 +1,12 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import * as v from "valibot";
+import { useFocusBack } from "#/components/account-section";
 import { InvitationLink } from "#/components/invitation-link";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { Notice } from "#/components/notice";
+import { Status } from "#/components/status";
 import { Translated, useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
@@ -13,6 +15,7 @@ import { WorkspaceApps } from "#/components/workspace-apps";
 import { WorkspaceGroups } from "#/components/workspace-groups";
 import { authClient } from "#/lib/auth-client";
 import { formatMoment } from "#/lib/dates";
+import { ENTER_KEY, STEPPING_KEYS } from "#/lib/keys";
 import { getLoginCopy } from "#/lib/login-copy";
 import { carriesASignature } from "#/lib/oauth-flow";
 import { requestOrNull } from "#/lib/request-failure";
@@ -233,12 +236,10 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 						{sayFailure(error, t)}
 					</p>
 				)}
-				{saved && (
-					<p role="status" className="text-sm text-muted-foreground">
-						{t("Saved.")}
-					</p>
-				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<Status shown={saved} className="text-sm text-muted-foreground">
+					{t("Saved.")}
+				</Status>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					{t("Save")}
 				</LiveButton>
 			</form>
@@ -249,17 +250,25 @@ function RenameWorkspace({ details, reload }: SectionProps) {
 function Members({ details, reload }: SectionProps) {
 	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
+	const heading = useRef<HTMLHeadingElement>(null);
 
 	async function run(path: string, body: object) {
 		setError(null);
 		const failure = await send(path, { organizationId: details.workspace.id, ...body });
 		if (failure) setError(failure);
 		await reload();
+		// The row, and the button that had the focus, are gone: the list's heading takes it.
+		if (!failure && path === "/organization/remove-member") heading.current?.focus();
 	}
 
 	return (
 		<section aria-labelledby="members-heading" className="space-y-4">
-			<h2 id="members-heading" className="text-sm font-semibold">
+			<h2
+				id="members-heading"
+				ref={heading}
+				tabIndex={-1}
+				className="text-sm font-semibold focus-visible:outline-none"
+			>
 				{t("Members")}
 			</h2>
 			{error && (
@@ -288,6 +297,7 @@ function MemberRow({
 	const t = usePhrase();
 	const { you } = details;
 	const [askingToRemove, setAskingToRemove] = useState(false);
+	const removeButton = useFocusBack<HTMLButtonElement>(askingToRemove);
 	const isYou = member.id === you.memberId;
 	const owners = details.members.filter(({ role }) => role === "owner").length;
 	// Stepping down cannot be taken back by the person who does it, so it is on offer only for handing
@@ -297,6 +307,16 @@ function MemberRow({
 		(to) => to === member.role || (mayChange && can(you, "changeRole", { role: member.role, to })),
 	);
 	const canRemove = !isYou && can(you, "removeMember", { role: member.role });
+	// Arrow keys on a closed select change its value at each press (Windows browsers): such a change
+	// waits for Enter or for leaving the select, so passing over a role doesn't give it. A pick with the
+	// mouse, or Enter in the open list, is saved at once as before.
+	const [draft, setDraft] = useState<WorkspaceRole | null>(null);
+	const stepping = useRef(false);
+	const changeRole = (role: WorkspaceRole) => {
+		setDraft(null);
+		if (role !== member.role)
+			void run("/organization/update-member-role", { memberId: member.id, role });
+	};
 
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
@@ -312,13 +332,25 @@ function MemberRow({
 					<select
 						aria-label={t("Role of {name}", { name: member.name })}
 						className={SELECT}
-						value={member.role}
-						onChange={(event) =>
-							run("/organization/update-member-role", {
-								memberId: member.id,
-								role: event.target.value as WorkspaceRole,
-							})
-						}
+						value={draft ?? member.role}
+						onKeyDown={(event) => {
+							if (STEPPING_KEYS.has(event.key)) stepping.current = true;
+							else if (event.key === ENTER_KEY && draft) {
+								event.preventDefault();
+								changeRole(draft);
+							}
+						}}
+						onChange={(event) => {
+							const role = event.target.value as WorkspaceRole;
+							if (stepping.current) {
+								stepping.current = false;
+								setDraft(role);
+							} else changeRole(role);
+						}}
+						onBlur={() => {
+							stepping.current = false;
+							if (draft) changeRole(draft);
+						}}
 					>
 						{roles.map((role) => (
 							<option key={role} value={role}>
@@ -340,12 +372,19 @@ function MemberRow({
 							>
 								{t("Yes, remove")}
 							</Button>
-							<Button variant="ghost" size="sm" onClick={() => setAskingToRemove(false)}>
+							<Button
+								variant="ghost"
+								size="sm"
+								// The question takes the place of the button that had the focus.
+								autoFocus
+								onClick={() => setAskingToRemove(false)}
+							>
 								{t("Keep")}
 							</Button>
 						</>
 					) : (
 						<Button
+							ref={removeButton}
 							variant="ghost"
 							size="sm"
 							aria-label={t("Remove {name}", { name: member.name })}
@@ -446,12 +485,10 @@ function Invitations({ details, reload }: SectionProps) {
 						{sayFailure(error, t)}
 					</p>
 				)}
-				{sent && (
-					<p role="status" className="text-sm break-words text-muted-foreground">
-						{sent}
-					</p>
-				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<Status shown={Boolean(sent)} className="text-sm break-words text-muted-foreground">
+					{sent}
+				</Status>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					{canSendEmail ? t("Send invitation") : t("Invite")}
 				</LiveButton>
 			</form>
@@ -576,7 +613,13 @@ function RequireTwoFactor({ details, reload }: SectionProps) {
 						{sayFailure(error, t)}
 					</p>
 				)}
-				<LiveButton variant="outline" size="sm" disabled={pending || !twoFactors} onClick={change}>
+				<LiveButton
+					variant="outline"
+					size="sm"
+					pending={pending}
+					disabled={!twoFactors}
+					onClick={change}
+				>
 					{required ? t("Stop requiring it") : t("Require two-factor sign-in")}
 				</LiveButton>
 			</div>
@@ -588,6 +631,7 @@ function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
 	const t = usePhrase();
 	const router = useRouter();
 	const [asked, setAsked] = useState(false);
+	const opener = useFocusBack<HTMLButtonElement>(asked);
 	const [error, setError] = useState<string | null>(null);
 
 	async function leave() {
@@ -621,12 +665,12 @@ function LeaveWorkspace({ details }: { details: WorkspaceDetails }) {
 					>
 						{t("Yes, leave")}
 					</Button>
-					<Button variant="ghost" size="sm" onClick={() => setAsked(false)}>
+					<Button variant="ghost" size="sm" autoFocus onClick={() => setAsked(false)}>
 						{t("Stay")}
 					</Button>
 				</div>
 			) : (
-				<Button variant="outline" size="sm" onClick={() => setAsked(true)}>
+				<Button ref={opener} variant="outline" size="sm" onClick={() => setAsked(true)}>
 					{t("Leave")}
 				</Button>
 			)}
@@ -685,7 +729,8 @@ function DeleteWorkspace({ details }: { details: WorkspaceDetails }) {
 					type="submit"
 					variant="destructive"
 					size="sm"
-					disabled={pending || typed !== name}
+					pending={pending}
+					disabled={typed !== name}
 				>
 					{t("Delete workspace")}
 				</LiveButton>

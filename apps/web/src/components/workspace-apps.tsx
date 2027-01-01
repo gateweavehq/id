@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useFocusBack } from "#/components/account-section";
 import { LiveButton } from "#/components/live-button";
 import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
@@ -20,7 +21,7 @@ import {
 const GUIDE = "https://github.com/gateweavehq/id/blob/main/docs/connect-an-app.md";
 
 const TEXTAREA =
-	"block min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none";
+	"block min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-base shadow-sm focus-visible:ring-1 md:text-sm focus-visible:ring-ring focus-visible:outline-none";
 
 const ADDED_BEFORE =
 	'That app was added already. Its secret was shown only once, so make a new one with "Replace secret".';
@@ -86,7 +87,7 @@ function ReadOnly({ field, called, value }: { field: string; called: string; val
 					readOnly
 					value={value}
 					autoComplete="off"
-					className="min-w-0 font-mono text-sm"
+					className="min-w-0 font-mono text-base md:text-sm"
 					onFocus={(event) => event.currentTarget.select()}
 				/>
 				<Button type="button" variant="outline" size="sm" onClick={copy}>
@@ -298,7 +299,8 @@ function WhoCanUse({
 				<LiveButton
 					type="submit"
 					size="sm"
-					disabled={pending || (narrowed && picked.length === 0)}
+					pending={pending}
+					disabled={narrowed && picked.length === 0}
 					aria-label={t("Save who can use {name}", { name: app.name })}
 				>
 					{t("Save")}
@@ -331,6 +333,11 @@ function AppRow({
 	const t = usePhrase();
 	const locale = useLocale();
 	const [mode, setMode] = useState<"editing" | "who" | "replacing" | "deleting" | null>(null);
+	// Each step takes the place of the button that opened it, which gets the focus back after.
+	const editButton = useFocusBack<HTMLButtonElement>(mode === "editing");
+	const whoButton = useFocusBack<HTMLButtonElement>(mode === "who");
+	const replaceButton = useFocusBack<HTMLButtonElement>(mode === "replacing");
+	const deleteButton = useFocusBack<HTMLButtonElement>(mode === "deleting");
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const which = { organizationId: workspaceId, clientId: app.clientId };
@@ -470,7 +477,7 @@ function AppRow({
 						<LiveButton
 							type="submit"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							aria-label={t("Save {name}", { name: app.name })}
 						>
 							{t("Save")}
@@ -502,13 +509,13 @@ function AppRow({
 						<Button
 							variant="destructive"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							aria-label={t("Yes, replace the secret of {name}", { name: app.name })}
 							onClick={onReplace}
 						>
 							{t("Yes, replace the secret")}
 						</Button>
-						<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
+						<Button variant="ghost" size="sm" autoFocus onClick={() => turnTo(null)}>
 							{t("Keep it")}
 						</Button>
 					</div>
@@ -525,13 +532,13 @@ function AppRow({
 						<Button
 							variant="destructive"
 							size="sm"
-							disabled={pending}
+							pending={pending}
 							aria-label={t("Yes, delete {name}", { name: app.name })}
 							onClick={onDelete}
 						>
 							{t("Yes, delete")}
 						</Button>
-						<Button variant="ghost" size="sm" onClick={() => turnTo(null)}>
+						<Button variant="ghost" size="sm" autoFocus onClick={() => turnTo(null)}>
 							{t("Keep it")}
 						</Button>
 					</div>
@@ -540,6 +547,7 @@ function AppRow({
 			{mode === null && (
 				<div className="flex flex-wrap gap-2">
 					<Button
+						ref={editButton}
 						variant="outline"
 						size="sm"
 						aria-label={t("Edit {name}", { name: app.name })}
@@ -548,6 +556,7 @@ function AppRow({
 						{t("Edit")}
 					</Button>
 					<Button
+						ref={whoButton}
 						variant="outline"
 						size="sm"
 						aria-label={t("Change who can use {name}", { name: app.name })}
@@ -556,6 +565,7 @@ function AppRow({
 						{t("Who can use it")}
 					</Button>
 					<Button
+						ref={replaceButton}
 						variant="outline"
 						size="sm"
 						aria-label={t("Replace the secret of {name}", { name: app.name })}
@@ -564,6 +574,7 @@ function AppRow({
 						{t("Replace secret")}
 					</Button>
 					<Button
+						ref={deleteButton}
 						variant="ghost"
 						size="sm"
 						aria-label={t("Delete {name}", { name: app.name })}
@@ -701,7 +712,7 @@ export function WorkspaceApps({
 						{sayFailure(error, t)}
 					</p>
 				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					{t("Add app")}
 				</LiveButton>
 			</form>

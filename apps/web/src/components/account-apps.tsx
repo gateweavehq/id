@@ -226,7 +226,7 @@ function AppRow({
 							className={ROW_BUTTON}
 							aria-label={t("Yes, take back {name}", { name })}
 							aria-describedby={consequence}
-							disabled={pending}
+							pending={pending}
 							onClick={takeBack}
 						>
 							{pending ? t("Taking back…") : t("Yes, take back")}
@@ -235,7 +235,7 @@ function AppRow({
 							variant="ghost"
 							size="sm"
 							className={ROW_BUTTON}
-							disabled={pending}
+							pending={pending}
 							// The button that was pressed has gone, and this is the one that changes nothing.
 							autoFocus
 							onClick={() => setAsking(false)}

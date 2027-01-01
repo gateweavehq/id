@@ -238,7 +238,7 @@ function NewWorkspace() {
 						{sayFailure(error, t)}
 					</p>
 				)}
-				<LiveButton type="submit" variant="outline" size="sm" disabled={pending}>
+				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
 					{t("Make workspace")}
 				</LiveButton>
 			</form>

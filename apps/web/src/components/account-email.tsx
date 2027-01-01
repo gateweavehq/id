@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { CARD_FORM, CARD_ROW } from "#/components/account-section";
 import { ConfirmFactor } from "#/components/confirm-factor";
 import { LiveButton } from "#/components/live-button";
+import { Status } from "#/components/status";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -88,11 +89,9 @@ export function AccountEmail({
 	if (step === "closed" || step === "done") {
 		return (
 			<div className={`${CARD_ROW} space-y-2`}>
-				{step === "done" && (
-					<p role="status" className="text-sm text-muted-foreground">
-						{t("Your address was changed. Every other session is signed out.")}
-					</p>
-				)}
+				<Status shown={step === "done"} className="text-sm text-muted-foreground">
+					{t("Your address was changed. Every other session is signed out.")}
+				</Status>
 				<Button variant="outline" size="sm" onClick={() => setStep("address")}>
 					{t("Change email address")}
 				</Button>
@@ -146,10 +145,10 @@ export function AccountEmail({
 				</div>
 				{alert}
 				<div className="flex gap-2">
-					<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
+					<LiveButton type="submit" size="sm" variant="outline" pending={pending}>
 						{pending ? t("Changing…") : t("Change address")}
 					</LiveButton>
-					<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
+					<Button type="button" variant="ghost" size="sm" pending={pending} onClick={cancel}>
 						{t("Cancel")}
 					</Button>
 				</div>
@@ -177,10 +176,10 @@ export function AccountEmail({
 			)}
 			{alert}
 			<div className="flex gap-2">
-				<LiveButton type="submit" size="sm" variant="outline" disabled={pending}>
+				<LiveButton type="submit" size="sm" variant="outline" pending={pending}>
 					{pending ? t("Sending…") : t("Send a code")}
 				</LiveButton>
-				<Button type="button" variant="ghost" size="sm" disabled={pending} onClick={cancel}>
+				<Button type="button" variant="ghost" size="sm" pending={pending} onClick={cancel}>
 					{t("Cancel")}
 				</Button>
 			</div>

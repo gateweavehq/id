@@ -121,7 +121,7 @@ export function PasskeySignIn({
 
 	return (
 		<>
-			<LiveButton variant="outline" className="w-full" disabled={busy} onClick={onClick}>
+			<LiveButton variant="outline" className="w-full" pending={busy} onClick={onClick}>
 				{say("Use a passkey")}
 			</LiveButton>
 			{error && (

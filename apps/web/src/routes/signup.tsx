@@ -9,6 +9,7 @@ import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { NewAccountForm } from "#/components/new-account-form";
 import { SignInDivider } from "#/components/sign-in-divider";
+import { Status } from "#/components/status";
 import { Translated, useLocale } from "#/components/translated";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -235,12 +236,10 @@ function SignUp() {
 							{say(error)}
 						</p>
 					)}
-					{notice && (
-						<p role="status" className="text-sm text-muted-foreground">
-							{say(notice)}
-						</p>
-					)}
-					<LiveButton type="submit" className="w-full" disabled={pending}>
+					<Status shown={Boolean(notice)} className="text-sm text-muted-foreground">
+						{notice && say(notice)}
+					</Status>
+					<LiveButton type="submit" className="w-full" pending={pending}>
 						{say("Create account")}
 					</LiveButton>
 				</form>
@@ -325,7 +324,7 @@ function SignUp() {
 							{say(error)}
 						</p>
 					)}
-					<LiveButton type="submit" className="w-full" disabled={pending}>
+					<LiveButton type="submit" className="w-full" pending={pending}>
 						{say("Send me a code")}
 					</LiveButton>
 				</form>

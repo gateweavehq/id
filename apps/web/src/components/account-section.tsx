@@ -102,10 +102,8 @@ export function LoadFailure({
 				variant="outline"
 				size="sm"
 				className={ROW_BUTTON}
-				aria-disabled={loading}
-				onClick={() => {
-					if (!loading) onRetry();
-				}}
+				pending={loading}
+				onClick={onRetry}
 			>
 				{loading ? t("Trying…") : t("Try again")}
 			</Button>
@@ -165,13 +163,15 @@ export function useLoaded<Data>(read: () => Promise<Answer<Data>>, notLoaded: st
 
 /**
  * For a step that takes the place of the button that opened it: gives that button the focus back
- * once the step closes, where it would otherwise be left on nothing.
+ * once the step closes, where it would otherwise be left on nothing. Only then: what the step led
+ * to may have taken the focus itself, as a new secret's heading does.
  */
 export function useFocusBack<Opener extends HTMLElement>(open: boolean) {
 	const opener = useRef<Opener>(null);
 	const wasOpen = useRef(false);
 	useEffect(() => {
-		if (wasOpen.current && !open) opener.current?.focus();
+		const lost = document.activeElement === null || document.activeElement === document.body;
+		if (wasOpen.current && !open && lost) opener.current?.focus();
 		wasOpen.current = open;
 	}, [open]);
 	return opener;

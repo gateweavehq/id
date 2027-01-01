@@ -97,7 +97,7 @@ export function NewAccountForm({
 					{say(error)}
 				</p>
 			)}
-			<LiveButton type="submit" className="w-full" disabled={pending}>
+			<LiveButton type="submit" className="w-full" pending={pending}>
 				{say(action)}
 			</LiveButton>
 		</form>
