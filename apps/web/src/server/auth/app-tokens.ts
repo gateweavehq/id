@@ -14,29 +14,28 @@ const SIGN_OUT_PATHS = new Set(["/revoke-sessions", "/revoke-other-sessions"]);
  */
 export async function revokeAppTokens(db: Database, userId: string): Promise<void> {
 	const now = new Date();
-	for (const table of [schema.oauthRefreshToken, schema.oauthAccessToken]) {
-		await db
-			.update(table)
-			.set({ revoked: now })
-			.where(
-				and(
-					eq(table.userId, userId),
-					isNull(table.revoked),
-					or(
-						isNull(table.sessionId),
-						notExists(
-							db
-								.select({ id: schema.session.id })
-								.from(schema.session)
-								.where(
-									and(eq(schema.session.id, table.sessionId), gt(schema.session.expiresAt, now)),
-								),
-						),
-					),
+	const ended = (table: typeof schema.oauthRefreshToken | typeof schema.oauthAccessToken) =>
+		and(
+			eq(table.userId, userId),
+			or(
+				isNull(table.sessionId),
+				notExists(
+					db
+						.select({ id: schema.session.id })
+						.from(schema.session)
+						.where(and(eq(schema.session.id, table.sessionId), gt(schema.session.expiresAt, now))),
 				),
-			)
-			.run();
-	}
+			),
+		);
+	const { oauthAccessToken, oauthRefreshToken } = schema;
+	await db
+		.update(oauthAccessToken)
+		.set({ revoked: now })
+		.where(and(ended(oauthAccessToken), isNull(oauthAccessToken.revoked)))
+		.run();
+	// Deleted, not marked as revoked: the provider takes a revoked refresh token that comes back for a
+	// stolen one and ends every token the person has in that app, the kept browser's among them.
+	await db.delete(oauthRefreshToken).where(ended(oauthRefreshToken)).run();
 }
 
 /**

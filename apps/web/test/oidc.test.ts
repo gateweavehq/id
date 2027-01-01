@@ -1283,6 +1283,31 @@ describe("ending every session", () => {
 		expect(out.status).toBe(200);
 		expect((await refresh(app, tokens.refresh_token)).access_token).toBeTruthy();
 	});
+
+	it("does not end this browser's app when another, signed out one asks again", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const client = newClient();
+		const entered = await api("/sign-in/email", {
+			client,
+			body: { email: person.email, password: "a-long-password-for-tests" },
+		});
+		expect(entered.status).toBe(200);
+		const { tokens: others } = await signInToApp(app, {
+			...person,
+			client,
+			cookie: cookieOf(entered),
+		});
+		const { tokens } = await signInToApp(app, person);
+		const out = await api("/revoke-other-sessions", {
+			client: person.client,
+			cookie: person.cookie,
+			body: {},
+		});
+		expect(out.status).toBe(200);
+		await expect(refresh(app, others.refresh_token)).rejects.toMatchObject(refusedRefresh);
+		expect((await refresh(app, tokens.refresh_token)).access_token).toBeTruthy();
+	});
 });
 
 describe("signing out", () => {
