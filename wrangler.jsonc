@@ -37,9 +37,19 @@
 	"send_email": [{ "name": "EMAIL" }],
 	// Every five minutes, retry Queue handoffs left in D1. Daily, also prune expired rows.
 	"triggers": { "crons": ["*/5 * * * *", "17 3 * * *"] },
+	// A logout that fails every retry goes to the queue's dead-letter queue, whose name ends in `-dead`.
+	// The Worker consumes that one too, to keep and count it. Both queues must exist before a deploy.
 	"queues": {
 		"producers": [{ "binding": "LOGOUTS", "queue": "gateweave-id-logouts" }],
-		"consumers": [{ "queue": "gateweave-id-logouts", "max_retries": 20 }]
+		"consumers": [
+			{
+				"queue": "gateweave-id-logouts",
+				"max_retries": 20,
+				"retry_delay": 60,
+				"dead_letter_queue": "gateweave-id-logouts-dead"
+			},
+			{ "queue": "gateweave-id-logouts-dead", "max_retries": 100, "retry_delay": 3600 }
+		]
 	},
 	// Optional: BETTER_AUTH_URL with OIDC_PAIRWISE_SECRET for the OIDC provider, PASSKEY_HANDLE_SECRET for passkey enrollment,
 	// OIDC_MACHINE_CLIENTS, EMAIL_FROM,
@@ -80,7 +90,15 @@
 			"send_email": [{ "name": "EMAIL" }],
 			"queues": {
 				"producers": [{ "binding": "LOGOUTS", "queue": "gateweave-id-logouts-eu" }],
-				"consumers": [{ "queue": "gateweave-id-logouts-eu", "max_retries": 20 }]
+				"consumers": [
+					{
+						"queue": "gateweave-id-logouts-eu",
+						"max_retries": 20,
+						"retry_delay": 60,
+						"dead_letter_queue": "gateweave-id-logouts-eu-dead"
+					},
+					{ "queue": "gateweave-id-logouts-eu-dead", "max_retries": 100, "retry_delay": 3600 }
+				]
 			},
 			"secrets": { "required": ["BETTER_AUTH_SECRET"] }
 		},
@@ -108,7 +126,19 @@
 			"send_email": [{ "name": "EMAIL" }],
 			"queues": {
 				"producers": [{ "binding": "LOGOUTS", "queue": "gateweave-id-logouts-staging-eu" }],
-				"consumers": [{ "queue": "gateweave-id-logouts-staging-eu", "max_retries": 20 }]
+				"consumers": [
+					{
+						"queue": "gateweave-id-logouts-staging-eu",
+						"max_retries": 20,
+						"retry_delay": 60,
+						"dead_letter_queue": "gateweave-id-logouts-staging-eu-dead"
+					},
+					{
+						"queue": "gateweave-id-logouts-staging-eu-dead",
+						"max_retries": 100,
+						"retry_delay": 3600
+					}
+				]
 			},
 			"secrets": { "required": ["BETTER_AUTH_SECRET"] }
 		}

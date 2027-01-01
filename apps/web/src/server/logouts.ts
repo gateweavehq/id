@@ -1,23 +1,19 @@
 import { env } from "cloudflare:workers";
 import { signJWT } from "better-auth/plugins/jwt";
 import { eq } from "drizzle-orm";
-import * as v from "valibot";
 import { db, getAuth } from "./auth";
 import { schema } from "./db";
-import { queueOrStoreLogout } from "./logout-outbox";
+import { consumeLogouts } from "./logout-consumer";
+import { type OwedLogout, queueOrStoreLogout } from "./logout-outbox";
 
 // "Logouts an app missed" in docs/architecture.md.
 
-const owed = v.object({ clientId: v.string(), sub: v.string(), sid: v.string() });
-
 /** A back-channel logout the provider's three tries could not deliver: who, and which session. */
-export type UndeliveredLogout = v.InferOutput<typeof owed>;
+export type UndeliveredLogout = OwedLogout;
 
 /** The app has just had three tries over about 20 seconds, so the next waits a minute, then doubles. */
 const FIRST_RETRY_SECONDS = 60;
 const LONGEST_RETRY_SECONDS = 6 * 60 * 60;
-/** About 20 hours of tries, after which the person's session in that app is left to run out. */
-const ATTEMPTS = 12;
 const LOGOUT_TOKEN_LIFETIME_SECONDS = 120;
 const DELIVERY_TIMEOUT_MS = 5_000;
 
@@ -42,20 +38,7 @@ export async function queueLogout(logout: UndeliveredLogout): Promise<void> {
 
 /** The queue's consumer: tries each logout again, and puts it back for later while the app is down. */
 export async function deliverMissedLogouts(batch: MessageBatch<unknown>): Promise<void> {
-	for (const message of batch.messages) {
-		const logout = v.safeParse(owed, message.body);
-		const outcome = logout.success ? await deliver(logout.output) : "done";
-		if (outcome === "again" && message.attempts < ATTEMPTS) {
-			message.retry({ delaySeconds: retryDelay(message.attempts + 1) });
-			continue;
-		}
-		if (outcome === "again" && logout.success) {
-			console.warn(
-				`back-channel logout to client ${logout.output.clientId} given up after ${ATTEMPTS} tries`,
-			);
-		}
-		message.ack();
-	}
+	await consumeLogouts(db, batch, { deliver, retryDelay });
 }
 
 async function deliver({ clientId, sub, sid }: UndeliveredLogout): Promise<"done" | "again"> {

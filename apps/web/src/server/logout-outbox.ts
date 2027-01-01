@@ -1,6 +1,7 @@
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import { type Database, schema } from "./db";
 import { LOGOUT_OUTBOX_RETENTION_HOURS, pruneExpired, pruneLogoutOutbox } from "./db/prune";
+import { type CronStep, recordRun } from "./jobs";
 
 export interface OwedLogout {
 	clientId: string;
@@ -62,13 +63,14 @@ export async function queueOrStoreLogout(
 /**
  * Retry rows after the request's handoff has had time to finish. A row past its retention is left
  * for the daily prune: sending it again would give the Queue a fresh retry window and keep the
- * person's identifiers in flight past the 24 hours the outbox promises.
+ * person's identifiers in flight past the 24 hours the outbox promises. Answers how many rows the
+ * Queue would not take.
  */
 export async function flushLogoutOutbox(
 	db: Database,
 	queue: LogoutQueue,
 	batchSize = BATCH,
-): Promise<void> {
+): Promise<number> {
 	const now = Date.now();
 	const rows = await db
 		.select()
@@ -88,11 +90,13 @@ export async function flushLogoutOutbox(
 			schema.logoutOutbox.createdAt,
 		)
 		.limit(batchSize);
+	let failed = 0;
 	for (const row of rows) {
 		try {
 			await queue.send({ clientId: row.clientId, sub: row.sub, sid: row.sid }, { delaySeconds: 0 });
 			await db.delete(schema.logoutOutbox).where(eq(schema.logoutOutbox.id, row.id)).run();
 		} catch (error) {
+			failed++;
 			console.warn(`outbox handoff for client ${row.clientId} failed; will retry`, error);
 			try {
 				await db
@@ -105,6 +109,7 @@ export async function flushLogoutOutbox(
 			}
 		}
 	}
+	return failed;
 }
 
 /** The cron that only retries logout handoffs; any other firing is the daily one. */
@@ -113,7 +118,8 @@ export const OUTBOX_CRON = "*/5 * * * *";
 /**
  * One cron firing. The daily one prunes every table; the five-minute one prunes only the outbox, so
  * its rows are gone within 24 hours of being written. Every firing retries owed logouts. A prune that
- * fails must not hold back the retries, so its error is thrown only after them.
+ * fails must not hold back the retries, so its error is thrown only after them. How each step went is
+ * kept for `/health/jobs`.
  */
 export async function runCron(
 	db: Database,
@@ -122,12 +128,21 @@ export async function runCron(
 ): Promise<void> {
 	let pruneFailure: unknown;
 	let pruneFailed = false;
+	const cleanup: CronStep = cron === OUTBOX_CRON ? "logout-cleanup" : "daily-cleanup";
 	try {
 		await (cron === OUTBOX_CRON ? pruneLogoutOutbox(db) : pruneExpired(db));
 	} catch (error) {
 		pruneFailure = error;
 		pruneFailed = true;
 	}
-	if (queue) await flushLogoutOutbox(db, queue);
+	await recordRun(db, cleanup, !pruneFailed);
+	if (queue) {
+		let handedOver = false;
+		try {
+			handedOver = (await flushLogoutOutbox(db, queue)) === 0;
+		} finally {
+			await recordRun(db, "logout-handoff", handedOver);
+		}
+	}
 	if (pruneFailed) throw pruneFailure;
 }

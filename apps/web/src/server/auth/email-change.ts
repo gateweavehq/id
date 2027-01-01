@@ -179,6 +179,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 							? { to: email, ...emailChangeTakenEmail({ language }) }
 							: {
 									to: email,
+									code: true,
 									...emailChangeCodeEmail({
 										code,
 										minutes: CODE_LIFETIME_MS / 60_000,

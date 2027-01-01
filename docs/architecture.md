@@ -1094,6 +1094,37 @@ per day, where Queue-only delivery had avoided a frequent cron for a rare failur
 rejected handoffs recoverable. A deployment without
 the binding keeps the old behaviour, a warning in the log.
 
+Each message of a batch stands alone. One that throws, as when D1 is away for a moment, waits as long as a try
+the app missed, and the rest go on: an error left to the Queue would try the whole batch again at once, and a
+short fault would use up every retry. After twelve tries it is given up and counted as lost, whichever way they
+failed: with the longest pause, six hours, that is at most three days, and a message older than the queue's
+retention (four days unless set) is deleted without reaching the dead-letter queue. While even the count cannot be
+written, the message is tried again at least hourly until its twenty retries are over, and then goes to the
+dead-letter queue. Its consumer writes it to `logout_dead` and counts it in one batch, once however often it is
+delivered, and the row is deleted after 24 hours, as the outbox's rows are. A logout given up after its tries, deleted from the outbox or dead-lettered is counted as
+lost.
+
+## Job health
+
+`GET /health/jobs` lets a monitor outside see that the background work is done, without an account. It answers
+`{"ok":…,"jobs":[{"name":…,"ageMinutes":…,"state":"ok"|"late"|"failed"}]}`, 200 when every job is ok and 503
+otherwise, also with an empty list when D1 cannot be read. It may be cached for a minute. The `job_run` table
+holds a row for each job, with no address and no error text.
+
+| Job               | `failed`                               | `late`                      |
+| ----------------- | -------------------------------------- | --------------------------- |
+| `logout-cleanup`  | The five-minute prune threw            | Not run for 25 minutes      |
+| `logout-handoff`  | A row could not be handed to the Queue | Not run for 25 minutes      |
+| `daily-cleanup`   | The daily prune threw                  | Not run for 48 h 15 minutes |
+| `logout-delivery` | A logout was lost in the last 24 hours | Never                       |
+| `code-mail`       | The last mail with a code was not sent | Never                       |
+
+A job is late after twice its interval and 15 minutes. The migration counts the cron jobs as just run, so a new
+deployment is not late before their turn. `logout-delivery` and `code-mail` are listed only once something has
+happened to them. `code-mail` covers sign-up codes, password reset links and the code for a change of address,
+and goes only by what the email service accepted, not by what arrived. An address it refuses by itself, such as one
+that bounced, changes nothing.
+
 ## Products as clients
 
 Track and Agents use Better Auth's `generic-oauth` plugin. Without an issuer in their configuration,

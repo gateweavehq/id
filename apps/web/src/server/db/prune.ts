@@ -1,10 +1,12 @@
-import { type Column, inArray, lt } from "drizzle-orm";
+import { type Column, inArray, lt, sql } from "drizzle-orm";
+import { countLostLogouts } from "../jobs";
 import type { Database } from "./index";
 import { schema } from "./index";
 
 /** D1 runs one query at a time, so one long delete would hold up everyone signing in. */
 const BATCH = 1000;
 
+/** With `lost`, each batch is counted as lost logouts in the same transaction that deletes it. */
 async function pruneOlder(
 	db: Database,
 	table:
@@ -16,15 +18,38 @@ async function pruneOlder(
 		| typeof schema.invitation
 		| typeof schema.deploymentInvitation
 		| typeof schema.logoutOutbox
+		| typeof schema.logoutDead
 		| typeof schema.auditEvent,
 	column: Column,
 	before: Date,
-) {
+	{ lost = false } = {},
+): Promise<number> {
+	let removed = 0;
 	for (;;) {
 		const expired = db.select({ id: table.id }).from(table).where(lt(column, before)).limit(BATCH);
-		const { meta } = await db.delete(table).where(inArray(table.id, expired)).run();
-		if (meta.changes < BATCH) return;
+		const remove = db.delete(table).where(inArray(table.id, expired));
+		const { meta } = lost
+			? (await db.batch([countLostLogouts(db, sql`(select count(*) from ${expired})`), remove]))[1]
+			: await remove.run();
+		removed += meta.changes;
+		if (meta.changes < BATCH) return removed;
 	}
+}
+
+/**
+ * Runs each, also after one that failed, then throws the first failure. One after another: D1 runs one
+ * query at a time, so running them together would gain nothing.
+ */
+async function eachInTurn(prunes: (() => Promise<unknown>)[]): Promise<void> {
+	const failures: unknown[] = [];
+	for (const prune of prunes) {
+		try {
+			await prune();
+		} catch (error) {
+			failures.push(error);
+		}
+	}
+	if (failures.length) throw failures[0];
 }
 
 /**
@@ -36,16 +61,23 @@ export const AUDIT_RETENTION_DAYS = 90;
 export const LOGOUT_OUTBOX_RETENTION_HOURS = 24;
 
 /**
- * Deletes logout outbox rows past their retention. The five-minute cron runs it as well as the daily
- * one: with the daily run alone, a row written just after it would stay for nearly two days.
+ * Deletes logout outbox rows past their retention, and dead-lettered logouts with them. An outbox row
+ * deleted here was never handed over, so it is counted as lost. The five-minute cron runs this as well
+ * as the daily one: with the daily run alone, a row written just after it would stay for nearly two days.
+ * One of the two tables failing does not keep the other, as both hold session identifiers.
  */
-export function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void> {
-	return pruneOlder(
-		db,
-		schema.logoutOutbox,
-		schema.logoutOutbox.createdAt,
-		new Date(now.getTime() - LOGOUT_OUTBOX_RETENTION_HOURS * 3_600_000),
-	);
+export async function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void> {
+	const before = new Date(now.getTime() - LOGOUT_OUTBOX_RETENTION_HOURS * 3_600_000);
+	await eachInTurn([
+		async () => {
+			const { logoutOutbox } = schema;
+			const lost = await pruneOlder(db, logoutOutbox, logoutOutbox.createdAt, before, {
+				lost: true,
+			});
+			if (lost > 0) console.warn(`${lost} owed logouts deleted without reaching the queue`);
+		},
+		() => pruneOlder(db, schema.logoutDead, schema.logoutDead.createdAt, before),
+	]);
 }
 
 /**
@@ -63,7 +95,7 @@ export function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void>
  */
 export async function pruneExpired(db: Database): Promise<void> {
 	const now = new Date();
-	const prunes: (() => Promise<void>)[] = [
+	await eachInTurn([
 		() => pruneLogoutOutbox(db, now),
 		() => pruneOlder(db, schema.session, schema.session.expiresAt, now),
 		() => pruneOlder(db, schema.verification, schema.verification.expiresAt, now),
@@ -87,15 +119,5 @@ export async function pruneExpired(db: Database): Promise<void> {
 				schema.auditEvent.at,
 				new Date(now.getTime() - AUDIT_RETENTION_DAYS * 86_400_000),
 			),
-	];
-	const failures: unknown[] = [];
-	// One after another: D1 runs one query at a time, so running them together would gain nothing.
-	for (const prune of prunes) {
-		try {
-			await prune();
-		} catch (error) {
-			failures.push(error);
-		}
-	}
-	if (failures.length) throw failures[0];
+	]);
 }
