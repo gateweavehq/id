@@ -80,6 +80,7 @@
 	"invitation_missing": "Bu davet burada değil",
 	"invitation_missing_why": "Süresi dolmuş veya geri çekilmiş olabilir, daha önce yanıtlamış olabilirsiniz ya da başka bir adres için olabilir. {email} olarak giriş yaptınız.",
 	"invitation_workspaces": "Çalışma alanlarınız",
+	"invitation_switch": "Başka bir hesap kullan",
 	"invitation_not_loaded": "Bu davet yüklenemedi.",
 	"invitation_loading": "Yükleniyor…",
 	"invitation_invited": "Davet edildiniz",

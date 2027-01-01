@@ -171,12 +171,17 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 					const language = preferredLanguage(ctx.headers?.get("accept-language"));
 					await send(ctx, {
 						to: user.email,
-						...emailChangeAskedEmail({ from: user.email, to: email, language }),
+						...emailChangeAskedEmail({
+							from: user.email,
+							to: email,
+							server: ctx.context.baseURL,
+							language,
+						}),
 					});
 					await send(
 						ctx,
 						taken
-							? { to: email, ...emailChangeTakenEmail({ language }) }
+							? { to: email, ...emailChangeTakenEmail({ server: ctx.context.baseURL, language }) }
 							: {
 									to: email,
 									code: true,
@@ -287,6 +292,7 @@ export function emailChange({ db, mailer, record, allow }: EmailChangeSettings) 
 						...emailChangedEmail({
 							from: user.email,
 							to: email,
+							server: ctx.context.baseURL,
 							language: preferredLanguage(ctx.headers?.get("accept-language")),
 						}),
 					});

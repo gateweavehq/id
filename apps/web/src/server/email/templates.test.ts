@@ -3,7 +3,12 @@ import { describe, expect, it } from "vitest";
 import en from "../../../messages/en.json";
 import tr from "../../../messages/tr.json";
 import {
+	accountDeletedEmail,
 	accountExistsEmail,
+	emailChangeAskedEmail,
+	emailChangedEmail,
+	emailChangeTakenEmail,
+	passwordChangedEmail,
 	passwordResetEmail,
 	passwordTriesSpentEmail,
 	signUpCodeEmail,
@@ -23,7 +28,10 @@ describe("passwordResetEmail", () => {
 
 describe("passwordTriesSpentEmail", () => {
 	it("names the account, says it is refused for now and what to do, and links nowhere", () => {
-		const email = passwordTriesSpentEmail({ email: "ada@example.com" });
+		const email = passwordTriesSpentEmail({
+			email: "ada@example.com",
+			server: "https://id.example.com",
+		});
 		expect(email.subject).toBe("Too many tries at your Gateweave ID password");
 		expect(email.text).toContain("ada@example.com");
 		expect(email.text).toContain("even if it is the right one");
@@ -44,9 +52,13 @@ describe.each(["en", "tr"] as const)("passwordTriesSpentEmail in %s", (language)
 		);
 		expect(button).toMatch(/>\s*\{t\("Sign out of everything"\)\}\s*<\/Button>/);
 		const words = { en, tr }[language].account_sign_out_everything;
-		expect(passwordTriesSpentEmail({ email: "ada@example.com", language }).text).toContain(
-			`"${words}"`,
-		);
+		expect(
+			passwordTriesSpentEmail({
+				email: "ada@example.com",
+				server: "https://id.example.com",
+				language,
+			}).text,
+		).toContain(`"${words}"`);
 	});
 });
 
@@ -135,5 +147,34 @@ describe("accountExistsEmail", () => {
 		expect(email.text).toContain(resetUrl);
 		expect(email.html).toContain(`href="${signInUrl}"`);
 		expect(email.text).not.toMatch(/\b\d{6}\b/);
+	});
+});
+
+describe.each(["en", "tr"] as const)("security notices in %s", (language) => {
+	const server = "https://id.example.com";
+	const email = "ada@example.com";
+	const to = "ada@new.example.com";
+
+	it("name the server", () => {
+		for (const notice of [
+			passwordChangedEmail({ email, server, language }),
+			emailChangeAskedEmail({ from: email, to, server, language }),
+			emailChangedEmail({ from: email, to, server, language }),
+			emailChangeTakenEmail({ server, language }),
+			passwordTriesSpentEmail({ email, server, language }),
+			accountDeletedEmail({ email, server, language }),
+		]) {
+			expect(notice.text).toContain("id.example.com");
+		}
+	});
+
+	it("link the page where a password is reset when they send someone there", () => {
+		for (const notice of [
+			passwordChangedEmail({ email, server, language }),
+			emailChangeAskedEmail({ from: email, to, server, language }),
+		]) {
+			expect(notice.text).toContain(`${server}/forgot-password?email=ada%40example.com`);
+			expect(notice.html).toContain(`href="${server}/forgot-password?email=ada%40example.com"`);
+		}
 	});
 });

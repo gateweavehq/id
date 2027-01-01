@@ -80,7 +80,7 @@ function SignUp() {
 			authClient.emailOtp.sendVerificationOtp({
 				email,
 				type: "sign-in",
-				fetchOptions: { headers },
+				fetchOptions: { headers: { ...headers, "x-id-return": next } },
 			}),
 		);
 		if (!outcome.ok) return outcome.failure === "check" ? TURNSTILE_FAILED : REQUEST_NOT_SENT;
