@@ -7,6 +7,23 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.8] - 2027-01-01
+
+Deleting a workspace names what goes, and changing your address keeps this browser signed in to its apps.
+
+### Fixed
+
+- **Deleting a workspace** names its apps, groups and machine clients with their number, and says that nobody can sign in
+  to its apps again.
+- **Changing your address** ends the other sessions' access to apps and keeps this browser's.
+- **Two-factor sign-in.** Turning it on or off says that some apps may ask you to sign in again.
+
+All in [#306](https://github.com/gateweavehq/id/pull/306).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.7] - 2027-01-01
 
 An invitation opens closed sign-up only while its sender may still invite, and new people are told what they need.
