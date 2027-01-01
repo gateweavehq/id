@@ -3072,6 +3072,43 @@ describe("groups", () => {
 				]);
 			});
 
+			it("reads a name kept without its marks as the name reads now", async () => {
+				const owner = await newPerson();
+				const workspace = await newWorkspace(owner);
+				// As kept before marks counted.
+				const old = await newGroup(owner, workspace, "काम");
+				await id.db
+					.prepare("UPDATE workspace_group SET comparable_name = 'कम' WHERE id = ?")
+					.bind(old.id)
+					.run();
+				const create = (name: string) =>
+					api("/workspaces/groups/create", {
+						who: owner,
+						body: { organizationId: workspace.id, name },
+					});
+
+				expect(await (await create("काम")).json()).toMatchObject({ code: "GROUP_NAME_TAKEN" });
+				// Another name, though the old value reads like it.
+				await newGroup(owner, workspace, "कम");
+				expect(await (await create("कम")).json()).toMatchObject({ code: "GROUP_NAME_TAKEN" });
+			});
+
+			it("lists them as people read them", async () => {
+				const owner = await newPerson();
+				const workspace = await newWorkspace(owner);
+				for (const name of ["Zeytin", "Şube", "Satış", "Çay", "Dış", "İade"]) {
+					await newGroup(owner, workspace, name);
+				}
+				expect((await details(owner, workspace)).groups.map((group) => group.name)).toEqual([
+					"Çay",
+					"Dış",
+					"İade",
+					"Satış",
+					"Şube",
+					"Zeytin",
+				]);
+			});
+
 			it("takes a name in any language", async () => {
 				const owner = await newPerson();
 				const workspace = await newWorkspace(owner);

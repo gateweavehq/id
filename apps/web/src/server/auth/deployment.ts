@@ -6,6 +6,7 @@ import { and, asc, eq, gt, like, or, sql } from "drizzle-orm";
 import * as v from "valibot";
 import { email, maxLength, minLength, picklist, pipe, strictObject, string } from "#/lib/schema";
 import { allowEntry, allowNote, isDomainEntry, MAX_ALLOW_ENTRIES } from "../../lib/allow-entry";
+import { searchableText } from "../../lib/workspace";
 import type { Database } from "../db";
 import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
@@ -339,33 +340,36 @@ export function deploymentPlugin({
 						strictObject({ search: v.optional(pipe(string(), v.trim(), maxLength(254))) }),
 						{ search: ctx.query?.search },
 					);
-					// Not LIKE: D1 refuses a pattern of more than 50 bytes, and an address is often longer.
-					const text = (search ?? "").toLowerCase();
-					const matches = sql`(${text} = '' OR instr(lower(entry), ${text}) > 0 OR instr(lower(COALESCE(note, '')), ${text}) > 0)`;
-					const [total, shown, rows] = await Promise.all([
-						db.get<{ n: number }>(sql`SELECT count(*) AS n FROM sign_up_allow`),
-						db.get<{ n: number }>(sql`SELECT count(*) AS n FROM sign_up_allow WHERE ${matches}`),
-						db.all<{
-							entry: string;
-							note: string | null;
-							addedAt: number;
-							hasAccount: number;
-						}>(sql`
-							SELECT entry, note, added_at AS addedAt,
-								EXISTS (
-									SELECT 1 FROM user
-									WHERE lower(user.email) = sign_up_allow.entry
-										OR '@' || substr(lower(user.email), instr(lower(user.email), '@') + 1) = sign_up_allow.entry
-								) AS hasAccount
-							FROM sign_up_allow
-							WHERE ${matches}
-							ORDER BY added_at DESC, entry
-							LIMIT ${ALLOW_PAGE}
-						`),
-					]);
+					// Compared here: SQLite's lower() leaves "Ö" as it is. The list holds few enough to read.
+					const text = searchableText(search ?? "");
+					const all = await db.all<{ entry: string; note: string | null }>(
+						sql`SELECT entry, note FROM sign_up_allow ORDER BY added_at DESC, entry`,
+					);
+					const found = all.filter(
+						({ entry, note }) =>
+							searchableText(entry).includes(text) || searchableText(note ?? "").includes(text),
+					);
+					// One parameter: D1 takes no more than 100.
+					const page = JSON.stringify(found.slice(0, ALLOW_PAGE).map(({ entry }) => entry));
+					const rows = await db.all<{
+						entry: string;
+						note: string | null;
+						addedAt: number;
+						hasAccount: number;
+					}>(sql`
+						SELECT entry, note, added_at AS addedAt,
+							EXISTS (
+								SELECT 1 FROM user
+								WHERE lower(user.email) = sign_up_allow.entry
+									OR '@' || substr(lower(user.email), instr(lower(user.email), '@') + 1) = sign_up_allow.entry
+							) AS hasAccount
+						FROM sign_up_allow
+						WHERE entry IN (SELECT value FROM json_each(${page}))
+						ORDER BY added_at DESC, entry
+					`);
 					return {
-						total: total?.n ?? 0,
-						matching: shown?.n ?? 0,
+						total: all.length,
+						matching: found.length,
 						max: MAX_ALLOW_ENTRIES,
 						entries: rows.map((row) => ({
 							entry: row.entry,

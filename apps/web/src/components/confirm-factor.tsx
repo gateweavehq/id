@@ -8,6 +8,7 @@ import { Label } from "#/components/ui/label";
 import { authClient } from "#/lib/auth-client";
 import { nothingHappened } from "#/lib/passkey-errors";
 import { usePhrase } from "#/lib/say";
+import { keepCodeDigits } from "../lib/code-input";
 
 const COULD_NOT_CONFIRM = "That could not be confirmed. Try again, or sign out and sign in again.";
 
@@ -97,7 +98,7 @@ export function ConfirmFactor({
 						inputMode="numeric"
 						autoComplete="one-time-code"
 						pattern="[0-9]{6}"
-						maxLength={6}
+						onInput={keepCodeDigits}
 						autoFocus
 						required
 					/>

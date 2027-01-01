@@ -14,6 +14,7 @@ import {
 	TWO_FACTORS_TO_ADD_AN_AUTHENTICATOR,
 	TWO_FACTORS_TO_CHANGE_TWO_FACTOR,
 } from "#/lib/sign-in-method";
+import { keepCodeDigits } from "../lib/code-input";
 
 /** What this section is doing, along with what only exists for as long as it is on the screen. */
 type Step =
@@ -249,7 +250,7 @@ export function AccountTwoFactor({
 							inputMode="numeric"
 							autoComplete="one-time-code"
 							pattern="[0-9]{6}"
-							maxLength={6}
+							onInput={keepCodeDigits}
 							required
 						/>
 					</div>

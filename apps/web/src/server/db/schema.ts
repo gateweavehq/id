@@ -27,7 +27,7 @@ export const workspaceGroup = sqliteTable(
 			.notNull()
 			.references(() => organization.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
-		/** `comparableName(name)`, since apps match on names and two that look alike would pass for one. */
+		/** `comparableName(name)` as it was when written (see `requireFreeName`), since apps match on names and two that look alike would pass for one. */
 		comparableName: text("comparable_name").notNull(),
 		createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 		updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),

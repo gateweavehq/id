@@ -183,6 +183,26 @@ describe("comparableName", () => {
 		expect(comparableName("Çizelge")).not.toBe(comparableName("Takvim"));
 		expect(comparableName("カレンダー")).not.toBe("");
 	});
+
+	it.each([
+		["ฝ่ายกิน", "ฝ่ายกัน"],
+		["ป้า", "ป่า"],
+		["काम", "कम"],
+		["दिन", "दीन"],
+	])("tells %s from %s, which differ only in a mark", (one, other) => {
+		expect(comparableName(one)).not.toBe(comparableName(other));
+	});
+
+	it.each([
+		["İZMİR", "izmir"],
+		["q\u0301", "q"],
+		["مُحَمَّد", "محمد"],
+		["葛\u{E0100}", "葛"],
+		["Gate\u0E34weave", "gateweave"],
+		["Gate-\u093Fweave", "gateweave"],
+	])("takes what does not tell names apart out of %s", (name, comparable) => {
+		expect(comparableName(name)).toBe(comparable);
+	});
 });
 
 describe("a workspace's address", () => {
