@@ -3,6 +3,7 @@ import { signJWT } from "better-auth/plugins/jwt";
 import { eq } from "drizzle-orm";
 import { db, getAuth } from "./auth";
 import { schema } from "./db";
+import { countLostLogouts, countRefusedLogout } from "./jobs";
 import { consumeLogouts } from "./logout-consumer";
 import { type OwedLogout, queueOrStoreLogout } from "./logout-outbox";
 
@@ -31,9 +32,41 @@ export async function queueLogout(logout: UndeliveredLogout): Promise<void> {
 		console.warn(
 			`back-channel logout to client ${logout.clientId} missed, with no queue to try again`,
 		);
+		await loseLogout();
 		return;
 	}
-	await queueOrStoreLogout(db, env.LOGOUTS, logout, retryDelay(1));
+	try {
+		await queueOrStoreLogout(db, env.LOGOUTS, logout, retryDelay(1));
+	} catch (error) {
+		console.warn(
+			`back-channel logout to client ${logout.clientId} could not be handed on: ${errorName(error)}`,
+		);
+		await loseLogout();
+	}
+}
+
+/** Counts a logout that no try is left for. Never throws: signing out goes on. */
+export async function loseLogout(): Promise<void> {
+	try {
+		await countLostLogouts(db, 1).run();
+	} catch (error) {
+		console.warn(`could not count a lost logout: ${errorName(error)}`);
+	}
+}
+
+/** An app refused the provider's first tries. Never throws. */
+export async function refusedLogout({
+	clientId,
+	status,
+}: {
+	clientId: string;
+	status: number;
+}): Promise<void> {
+	try {
+		await countRefusedLogout(db, clientId, status);
+	} catch (error) {
+		console.warn(`could not count a refused logout: ${errorName(error)}`);
+	}
 }
 
 /** The queue's consumer: tries each logout again, and puts it back for later while the app is down. */
@@ -73,6 +106,7 @@ async function deliver({ clientId, sub, sid }: UndeliveredLogout): Promise<"done
 		},
 		header: { typ: "logout+jwt" },
 	});
+	let refused: number;
 	try {
 		const response = await fetch(client.uri, {
 			method: "POST",
@@ -86,12 +120,17 @@ async function deliver({ clientId, sub, sid }: UndeliveredLogout): Promise<"done
 		});
 		if (response.status === 200 || response.status === 204) return "done";
 		console.warn(`back-channel logout to client ${clientId} returned ${response.status}`);
-		// A refusal would only repeat (section 2.5 of the specification).
-		return response.status >= 500 ? "again" : "done";
+		refused = response.status;
 	} catch (error) {
 		console.warn(`back-channel logout to client ${clientId} failed: ${errorName(error)}`);
 		return "again";
 	}
+	// A timeout and a rate limit pass with time, as a fault of the app's does.
+	if (refused >= 500 || refused === 408 || refused === 429) return "again";
+	// A refusal would only repeat (section 2.5 of the specification). Counted before it is
+	// acknowledged: a count that cannot be written throws, and the message is tried again.
+	await countRefusedLogout(db, clientId, refused);
+	return "done";
 }
 
 function errorName(error: unknown): string {

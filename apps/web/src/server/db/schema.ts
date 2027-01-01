@@ -197,6 +197,21 @@ export const jobRun = sqliteTable("job_run", {
 });
 
 /**
+ * Logouts an app answered with a refusal, counted per app and status. Several apps refusing the same
+ * way point at ID itself: "Job health" in docs/architecture.md.
+ */
+export const logoutRefusal = sqliteTable(
+	"logout_refusal",
+	{
+		clientId: text("client_id").notNull(),
+		status: integer("status").notNull(),
+		count: integer("count").notNull(),
+		refusedAt: integer("refused_at", { mode: "timestamp_ms" }).notNull(),
+	},
+	(table) => [primaryKey({ columns: [table.clientId, table.status] })],
+);
+
+/**
  * Logouts the Queue gave up on and handed to the dead-letter queue, kept as long as the outbox's
  * rows. The key is the Queue's message id, so a message delivered twice is one row.
  */

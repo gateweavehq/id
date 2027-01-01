@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { createDb } from "./server/db";
-import { mailer } from "./server/email";
+import { mailer, senderUnreadable } from "./server/email";
 import { CODE_MAIL, jobHealthResponse } from "./server/jobs";
 import { runCron } from "./server/logout-outbox";
 import { deliverMissedLogouts } from "./server/logouts";
@@ -14,8 +14,9 @@ const turnstile = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
 /** The jobs this deployment does not run, which `/health/jobs` leaves out. */
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
-	...(mailer ? [] : [CODE_MAIL]),
+	...(mailer || senderUnreadable ? [] : [CODE_MAIL]),
 ]);
+const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL] : []);
 
 /**
  * A branch's Preview gets none of the Worker's bindings or secrets, and accounts can't be run safely
@@ -33,7 +34,7 @@ export default {
 		if (!env.DB || !env.BETTER_AUTH_SECRET) return notSetUp();
 		const nonce = newNonce();
 		if (new URL(request.url).pathname === "/health/jobs") {
-			const health = await jobHealthResponse(request, createDb(env.DB), jobsOff);
+			const health = await jobHealthResponse(request, createDb(env.DB), jobsOff, jobsBroken);
 			return withSecurityHeaders(request, health, { nonce, turnstile });
 		}
 		const response = await handler.fetch(request, { context: { nonce } });

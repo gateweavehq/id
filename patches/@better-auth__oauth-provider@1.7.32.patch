@@ -1,5 +1,5 @@
 diff --git a/dist/authorize-CLD6hoUb.mjs b/dist/authorize-CLD6hoUb.mjs
-index 8bfe09d..ee63a9f 100644
+index 45bb9e138fb346bcff37ed47eb09393ec4227421..acf79b00b02eb80d6aba6a93514e86ce1aac4ba6 100644
 --- a/dist/authorize-CLD6hoUb.mjs
 +++ b/dist/authorize-CLD6hoUb.mjs
 @@ -2160,7 +2160,8 @@ async function createUserTokens(ctx, opts, params) {
@@ -21,18 +21,54 @@ index 8bfe09d..ee63a9f 100644
  /**
  * Signs a Back-Channel Logout Token per OIDC Back-Channel Logout 1.0 §2.4.
  *
-@@ -2985,6 +2988,7 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
+@@ -2985,6 +2988,9 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
  			accessTokenIds: accessToRevokeIds,
  			refreshTokenIds: refreshToRevokeIds,
  			sessionId,
 +			onUndelivered: opts.backchannelLogoutUndelivered,
++			onRefused: opts.backchannelLogoutRefused,
++			onLost: opts.backchannelLogoutLost,
  			targets: (await Promise.all(eligibleClients.map(async (client) => {
  				try {
  					return {
-@@ -3061,17 +3065,31 @@ async function deliverBackchannelLogoutTokens(ctx, plan) {
- 				exp,
- 				jti
- 			});
+@@ -2993,12 +2999,14 @@ async function prepareBackchannelLogoutPlan(ctx, opts, input) {
+ 					};
+ 				} catch (error) {
+ 					logger.warn(`back-channel logout: unable to resolve subject for client ${client.clientId}`, error);
++					await opts.backchannelLogoutLost?.();
+ 					return null;
+ 				}
+ 			}))).filter((target) => target !== null)
+ 		};
+ 	} catch (error) {
+ 		logger.error("back-channel logout planning failed", error);
++		await opts.backchannelLogoutLost?.();
+ 		return null;
+ 	}
+ }
+@@ -3048,32 +3056,62 @@ async function deliverBackchannelLogoutTokens(ctx, plan) {
+ 	const iss = jwtPluginOptions?.jwt?.issuer ?? ctx.context.baseURL;
+ 	const iat = Math.floor(Date.now() / 1e3);
+ 	const exp = iat + LOGOUT_TOKEN_LIFETIME_SECONDS;
+-	const resolvedKey = jwtPluginOptions?.jwt?.sign ? null : await resolveSigningKey(ctx, jwtPluginOptions);
++	const signingKey = jwtPluginOptions?.jwt?.sign ? Promise.resolve(null) : resolveSigningKey(ctx, jwtPluginOptions);
+ 	await Promise.allSettled(plan.targets.map(async ({ client, sub }) => {
++		const handOn = () => plan.onUndelivered?.({
++			clientId: client.clientId,
++			sub,
++			sid: plan.sessionId
++		});
+ 		try {
+-			const jti = generateRandomString(32, "a-z", "A-Z", "0-9");
+-			const token = await signLogoutToken(ctx, jwtPluginOptions, resolvedKey, {
+-				iss,
+-				aud: client.clientId,
+-				sub,
+-				sid: plan.sessionId,
+-				iat,
+-				exp,
+-				jti
+-			});
 -			const response = await fetch(client.backchannelLogoutUri, {
 -				method: "POST",
 -				headers: {
@@ -42,6 +78,26 @@ index 8bfe09d..ee63a9f 100644
 -				body: new URLSearchParams({ logout_token: token }),
 -				signal: AbortSignal.timeout(BACKCHANNEL_DISPATCH_TIMEOUT_MS),
 -				redirect: "manual"
+-			});
+-			if (response.status !== 200 && response.status !== 204) logger.warn(`back-channel logout to client ${client.clientId} returned ${response.status}`);
++			let token;
++			try {
++				const resolvedKey = await signingKey;
++				const jti = generateRandomString(32, "a-z", "A-Z", "0-9");
++				token = await signLogoutToken(ctx, jwtPluginOptions, resolvedKey, {
++					iss,
++					aud: client.clientId,
++					sub,
++					sid: plan.sessionId,
++					iat,
++					exp,
++					jti
++				});
++			} catch (error) {
++				logger.warn(`back-channel logout to client ${client.clientId} could not be signed`, error);
++				await handOn();
++				return;
++			}
 +			for (let attempt = 1; attempt <= BACKCHANNEL_DISPATCH_ATTEMPTS; attempt++) {
 +				if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, BACKCHANNEL_DISPATCH_RETRY_DELAY_MS));
 +				try {
@@ -57,17 +113,21 @@ index 8bfe09d..ee63a9f 100644
 +					});
 +					if (response.status === 200 || response.status === 204) return;
 +					logger.warn(`back-channel logout to client ${client.clientId} returned ${response.status}`);
-+					if (response.status < 500) return;
++					if (response.status < 500 && response.status !== 408 && response.status !== 429) {
++						await plan.onRefused?.({
++							clientId: client.clientId,
++							status: response.status
++						});
++						return;
++					}
 +				} catch (error) {
 +					logger.warn(`back-channel logout to client ${client.clientId} failed`, error);
 +				}
 +			}
-+			await plan.onUndelivered?.({
-+				clientId: client.clientId,
-+				sub,
-+				sid: plan.sessionId
- 			});
--			if (response.status !== 200 && response.status !== 204) logger.warn(`back-channel logout to client ${client.clientId} returned ${response.status}`);
++			await handOn();
  		} catch (error) {
  			logger.warn(`back-channel logout to client ${client.clientId} failed`, error);
++			await plan.onLost?.();
  		}
+ 	}));
+ }
