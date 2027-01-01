@@ -1324,6 +1324,91 @@ describe("signing out", () => {
 			await expect.poll(() => deliveries().length, { timeout: 15_000 }).toBe(2);
 		}, 20_000);
 
+		const count = async (sql: string) => (await id.db.prepare(sql).first<number>("n")) ?? 0;
+		const refusals = (status: number) =>
+			count(`SELECT count(*) AS n FROM logout_refusal WHERE status = ${status}`);
+		const lost = () =>
+			count("SELECT coalesce(sum(count), 0) AS n FROM job_run WHERE name = 'logout-delivery'");
+		const logoutState = async () => {
+			const answer = await id.fetch(`${origin}/health/jobs`);
+			const { jobs } = (await answer.json()) as { jobs: { name: string; state: string }[] };
+			return jobs.find((job) => job.name === "logout-delivery")?.state;
+		};
+
+		it.each([408, 429])("tries again at once when the app answers %i", async (status) => {
+			const deliveries = await signOutWith([status]);
+			await expect.poll(() => deliveries().length, { timeout: 10_000 }).toBe(2);
+		});
+
+		it("tries again from the queue when the app answers 429", async () => {
+			const deliveries = await signOutWith([503, 503, 503, 429]);
+			await expect.poll(() => deliveries().length, { timeout: 30_000 }).toBe(5);
+		}, 40_000);
+
+		it("counts one app's refusal, and fails the job once another refuses the same way", async () => {
+			await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+			await signOutWith([401]);
+			await expect.poll(() => refusals(401)).toBe(1);
+			expect(await lost()).toBe(0);
+			expect(await logoutState()).toBeUndefined();
+			// Another app, from the queue's own try this time.
+			const second = await signOutWith([503, 503, 503, 401]);
+			await expect.poll(() => refusals(401), { timeout: 30_000 }).toBe(2);
+			expect(second()).toHaveLength(4);
+			await expect.poll(logoutState).toBe("failed");
+			expect(await lost()).toBe(1);
+		}, 40_000);
+
+		it("hands a logout it cannot sign to the queue, which signs it afresh", async () => {
+			const app = await newApp();
+			const logoutUri = `https://${app.host}/logout`;
+			const person = await newPerson();
+			await signInToApp(app, person);
+			const sent = () => id.outboundBodies.filter((request) => request.url === logoutUri);
+			const { results: keys } = await id.db
+				.prepare("SELECT id, private_key FROM jwks")
+				.all<{ id: string; private_key: string }>();
+			const set = (value: (key: { private_key: string }) => string) =>
+				id.db.batch(
+					keys.map((key) =>
+						id.db.prepare("UPDATE jwks SET private_key = ? WHERE id = ?").bind(value(key), key.id),
+					),
+				);
+			await set(() => '"broken"');
+			try {
+				const out = await api("/sign-out", {
+					client: person.client,
+					cookie: person.cookie,
+					body: {},
+				});
+				expect(out.status).toBe(200);
+				await new Promise((resolve) => setTimeout(resolve, 1500));
+				expect(sent()).toHaveLength(0);
+			} finally {
+				await set((key) => key.private_key);
+			}
+			await expect.poll(() => sent().length, { timeout: 30_000 }).toBe(1);
+		}, 40_000);
+
+		it("counts a logout it could not plan", async () => {
+			await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+			const app = await newApp();
+			const person = await newPerson();
+			await signInToApp(app, person);
+			await id.db
+				.prepare("ALTER TABLE oauth_refresh_token RENAME TO oauth_refresh_token_gone")
+				.run();
+			try {
+				await api("/sign-out", { client: person.client, cookie: person.cookie, body: {} });
+				await expect.poll(lost).toBe(1);
+			} finally {
+				await id.db
+					.prepare("ALTER TABLE oauth_refresh_token_gone RENAME TO oauth_refresh_token")
+					.run();
+				await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+			}
+		});
+
 		it("hands it to a queue after three tries, which signs a new token each time", async () => {
 			const deliveries = await signOutWith([503, 503, 503, 503]);
 			await expect.poll(() => deliveries().length, { timeout: 30_000 }).toBe(5);

@@ -29,14 +29,18 @@ export async function recordRun(
 ): Promise<void> {
 	const at = new Date();
 	const run = ok ? { ok, succeededAt: at } : { ok, failedAt: at };
-	try {
-		await db
-			.insert(schema.jobRun)
-			.values({ name, ...run })
-			.onConflictDoUpdate({ target: schema.jobRun.name, set: run })
-			.run();
-	} catch (error) {
-		console.warn(`could not record a run of ${name}: ${errorName(error)}`);
+	// A failure that stays unwritten reads as the last run's ok, so it gets a second try.
+	for (let tries = ok ? 1 : 2; tries > 0; tries--) {
+		try {
+			await db
+				.insert(schema.jobRun)
+				.values({ name, ...run })
+				.onConflictDoUpdate({ target: schema.jobRun.name, set: run })
+				.run();
+			return;
+		} catch (error) {
+			console.warn(`could not record a run of ${name}: ${errorName(error)}`);
+		}
 	}
 }
 
@@ -57,6 +61,34 @@ export function countLostLogouts(db: Database, lost: number | SQL) {
 		});
 }
 
+/**
+ * Counts a logout an app refused. One app that refuses is that app's own fault, so this alone changes
+ * no job. When another app answered the same way within a day, ID is the likely cause, and the logout
+ * is counted as lost.
+ */
+export async function countRefusedLogout(
+	db: Database,
+	clientId: string,
+	status: number,
+): Promise<void> {
+	const { logoutRefusal } = schema;
+	const refusedAt = new Date();
+	const since = new Date(refusedAt.getTime() - LOSS_SHOWS_MS);
+	await db.batch([
+		db
+			.insert(logoutRefusal)
+			.values({ clientId, status, count: 1, refusedAt })
+			.onConflictDoUpdate({
+				target: [logoutRefusal.clientId, logoutRefusal.status],
+				set: { count: sql`${logoutRefusal.count} + 1`, refusedAt },
+			}),
+		countLostLogouts(
+			db,
+			sql`exists (select 1 from ${logoutRefusal} where ${logoutRefusal.status} = ${status} and ${logoutRefusal.clientId} <> ${clientId} and ${logoutRefusal.refusedAt} > ${sql.param(since, logoutRefusal.refusedAt)})`,
+		),
+	]);
+}
+
 export interface JobState {
 	name: string;
 	ageMinutes: number;
@@ -65,12 +97,14 @@ export interface JobState {
 
 /**
  * What `/health/jobs` answers: names, ages and states, and nothing else. `off` names the jobs this
- * deployment does not run. A job nothing has happened to yet is not listed.
+ * deployment does not run, and `broken` those its settings keep from running. A job nothing has
+ * happened to yet is not listed, unless it is broken.
  */
 export async function jobHealth(
 	db: Database,
 	off: ReadonlySet<string> = new Set(),
 	now = Date.now(),
+	broken: ReadonlySet<string> = new Set(),
 ): Promise<{ ok: boolean; jobs: JobState[] }> {
 	const rows = await db.select().from(schema.jobRun).orderBy(schema.jobRun.name);
 	const jobs = rows
@@ -82,8 +116,16 @@ export async function jobHealth(
 			let state: JobState["state"] = row.ok ? "ok" : "failed";
 			if (row.name === LOST_LOGOUTS) state = age < LOSS_SHOWS_MS ? "failed" : "ok";
 			else if (every !== undefined && age > (2 * every + 15) * 60_000) state = "late";
+			// A mail is sent only when someone asks, so one old failure ages out. An outage that lasts
+			// shows again with the next one.
+			else if (row.name === CODE_MAIL && age >= LOSS_SHOWS_MS) state = "ok";
 			return { name: row.name, ageMinutes: Math.floor(age / 60_000), state };
 		});
+	for (const name of broken) {
+		const job = jobs.find((each) => each.name === name);
+		if (job) job.state = "failed";
+		else jobs.push({ name, ageMinutes: 0, state: "failed" });
+	}
 	return { ok: jobs.every((job) => job.state === "ok"), jobs };
 }
 
@@ -92,13 +134,14 @@ export async function jobHealthResponse(
 	request: Request,
 	db: Database,
 	off?: ReadonlySet<string>,
+	broken?: ReadonlySet<string>,
 ): Promise<Response> {
 	if (request.method !== "GET" && request.method !== "HEAD") {
 		return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
 	}
 	let health: Awaited<ReturnType<typeof jobHealth>>;
 	try {
-		health = await jobHealth(db, off);
+		health = await jobHealth(db, off, Date.now(), broken);
 	} catch (error) {
 		console.warn(`could not read the jobs' health: ${errorName(error)}`);
 		health = { ok: false, jobs: [] };

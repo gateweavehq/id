@@ -31,6 +31,9 @@ export interface OidcConfig {
 	undelivered?:
 		| ((logout: { clientId: string; sub: string; sid: string }) => Promise<void>)
 		| undefined;
+	/** Hears of a logout an app refused, and of one that no try is left for. Neither may throw. */
+	refused?: ((refusal: { clientId: string; status: number }) => Promise<void>) | undefined;
+	lost?: (() => Promise<void>) | undefined;
 }
 
 const DAY = 86_400;
@@ -431,7 +434,7 @@ async function groupsClaim(
  */
 export function oidcPlugins(
 	db: Database,
-	{ issuer, pairwiseSecret, machineClients = false, undelivered }: OidcConfig,
+	{ issuer, pairwiseSecret, machineClients = false, undelivered, refused, lost }: OidcConfig,
 	record: RecordEvent,
 ) {
 	const signing: JwtOptions = {
@@ -453,7 +456,11 @@ export function oidcPlugins(
 		jwt(signing),
 		oauthProvider({
 			// Read by our patch of the provider (see "A patched dependency" in docs/architecture.md).
-			...(undelivered && ({ backchannelLogoutUndelivered: undelivered } as object)),
+			...({
+				backchannelLogoutUndelivered: undelivered,
+				backchannelLogoutRefused: refused,
+				backchannelLogoutLost: lost,
+			} as object),
 			// Registration and authorization must allow the same loopback callbacks.
 			allowInsecureRedirectUri: allowsHttpRedirectUri,
 			loginPage: "/login",

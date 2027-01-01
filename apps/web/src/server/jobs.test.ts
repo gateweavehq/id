@@ -245,6 +245,25 @@ describe("code mail", () => {
 	});
 });
 
+describe("what one run leaves behind", () => {
+	it("lets an old code-mail failure age out, until the next send fails", async () => {
+		await recordRun(createDb(real), CODE_MAIL, false);
+		expect(await state(CODE_MAIL, Date.now() + DAY - 60_000)).toBe("failed");
+		expect(await state(CODE_MAIL, Date.now() + DAY + 60_000)).toBe("ok");
+		await recordRun(createDb(real), CODE_MAIL, false);
+		expect(await state(CODE_MAIL)).toBe("failed");
+	});
+
+	it("tries once more to write a failed run", async () => {
+		await recordRun(createDb(real), "daily-cleanup", true);
+		const { database, state: fault } = faulty(real);
+		fault.only = /^insert into "job_run"/i;
+		fault.failures = 1;
+		await recordRun(createDb(database), "daily-cleanup", false);
+		expect(await state("daily-cleanup")).toBe("failed");
+	});
+});
+
 describe("GET /health/jobs", () => {
 	const ask = (d1: D1Database, method = "GET") =>
 		jobHealthResponse(new Request("https://id.test/health/jobs", { method }), createDb(d1));

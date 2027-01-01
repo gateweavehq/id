@@ -1055,12 +1055,17 @@ has to look at each again, drop what upstream has fixed, and move the rest.
 
 - **One try, of five seconds.** Track once took longer than that on production, for a reason its logs do not
   show, and whoever had signed out of ID stayed signed in to it. An app now gets three tries, two seconds
-  apart, when the answer is a failure of the app's (5xx) or no answer at all, and all of them fit in the 30
-  seconds Workers give work after a response. That is the recoverable case the specification allows sending
-  again for (section 2.5). A 4xx would only repeat. The token is the same each time, and a person already
+  apart, when the answer is a failure of the app's (5xx), a timeout or rate limit (408, 429) or no answer at
+  all, and all of them fit in the 30 seconds Workers give work after a response. That is the recoverable case
+  the specification allows sending again for (section 2.5). Any other answer that is not a success would only
+  repeat, so it is counted as refused ("Job health"). The token is the same each time, and a person already
   signed out counts as a success (section 2.7). An app down for longer than that is handed on (below).
 - **`backchannelLogoutUndelivered`,** an option of ours, which the provider calls when all three tries of
-  a logout failed that way, with the app's client id, the `sub` and the session's id.
+  a logout failed that way, or it could not sign the token, with the app's client id, the `sub` and the
+  session's id. The queue signs a new token for each try.
+- **`backchannelLogoutRefused` and `backchannelLogoutLost`,** two more of ours: the first hears the client id
+  and status of a refusal, and the second of a logout that cannot be handed on, because the plan's query or
+  an app's `sub` failed.
 - **`sessionId` for `customTokenResponseFields`.** The hook is told the code's session and nothing of a
   refresh token's, and a workspace that requires two-factor sign-in goes by the session behind either. One
   line passes what the provider already has. Without it the hook gets no session, which refuses everyone
@@ -1076,7 +1081,8 @@ minute per run. A refused row does not block younger rows. The row is removed on
 accepts the message. A row can also remain when the
 Queue accepts it but D1 cannot remove it; a later duplicate is safe because an app already signed out
 answers successfully. If D1 cannot store the row, ID still tries the
-Queue; failure of both systems is logged but cannot be recovered automatically. Every firing of the
+Queue; failure of both systems cannot be recovered automatically, and is logged and counted as lost if D1
+takes the count. Every firing of the
 cron, the five-minute one included, deletes outbox rows older than 24 hours, near the Queue's own
 retry horizon, so session identifiers are not held past that if the Queue or its binding remains
 unavailable. With the daily run alone, a row written just after it would stay for nearly two days.
@@ -1086,13 +1092,14 @@ that age rather than give them a fresh retry window on the Queue. A failed prune
 the retries of the same firing either; its error is raised after them.
 The message holds who and which session, not the token: a logout token lives two minutes and apps refuse
 old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid` and a new `jti`. The
-queue tries again after a minute, then twice as long each time up to six hours, for about 20 hours. A 4xx
-ends it, as it would only repeat, and so does an app that was deleted or no longer takes logouts. Then
+queue tries again after a minute, then twice as long each time up to six hours, for about 20 hours. A refusal
+(any answer that is not a success, a 5xx, 408 or 429) is counted and ends it, as it would only repeat, and so
+does an app that was deleted or no longer takes logouts. Then
 the person's session in that app is left to run out. Normal delivery retries use the Queue, since the
 daily cron is too slow. Retrying from D1 every five minutes adds 288 indexed reads of an empty table
 per day, where Queue-only delivery had avoided a frequent cron for a rare failure; this cost keeps
 rejected handoffs recoverable. A deployment without
-the binding keeps the old behaviour, a warning in the log.
+the binding cannot try again: it logs a warning and counts the logout as lost.
 
 Each message of a batch stands alone. One that throws, as when D1 is away for a moment, waits as long as a try
 the app missed, and the rest go on: an error left to the Queue would try the whole batch again at once, and a
@@ -1121,9 +1128,20 @@ holds a row for each job, with no address and no error text.
 
 A job is late after twice its interval and 15 minutes. The migration counts the cron jobs as just run, so a new
 deployment is not late before their turn. `logout-delivery` and `code-mail` are listed only once something has
-happened to them. `code-mail` covers sign-up codes, password reset links and the code for a change of address,
+happened to them. A failed run that cannot be written is tried once more, as it would otherwise read as the
+last run's ok.
+
+**Refused logouts.** Each is logged and counted per app and status in `logout_refusal`. One app that refuses
+is that app's own fault, such as a wrong logout address, and changes no job. Two or more apps answering with
+the same status within 24 hours point at ID (its token, its key or its issuer), so the later ones are counted
+as lost and `logout-delivery` fails. A deployment with one app that takes logouts therefore sees such a fault
+only in the log and the count.
+
+`code-mail` covers sign-up codes, password reset links and the code for a change of address,
 and goes only by what the email service accepted, not by what arrived. An address it refuses by itself, such as one
-that bounced, changes nothing.
+that bounced, changes nothing. A failure older than 24 hours no longer shows, since a mail is sent only when
+someone asks: a lasting outage shows again with the next one. With `EMAIL_FROM` set to something that is no
+address, email is off and `code-mail` is failed.
 
 ## Products as clients
 

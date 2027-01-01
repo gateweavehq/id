@@ -103,3 +103,17 @@ describe("the built Worker's job health", () => {
 		});
 	});
 });
+
+describe("a sender that cannot be read", () => {
+	it("shows the code mail as failed", async () => {
+		const broken = await startId(origin, { settings: { EMAIL_FROM: "not an address" } });
+		try {
+			const answer = await broken.fetch(`${origin}/health/jobs`);
+			expect(answer.status).toBe(503);
+			const { jobs } = (await answer.json()) as { jobs: object[] };
+			expect(jobs).toContainEqual({ name: "code-mail", ageMinutes: 0, state: "failed" });
+		} finally {
+			await broken.dispose();
+		}
+	});
+});
