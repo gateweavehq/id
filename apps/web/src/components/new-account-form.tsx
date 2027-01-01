@@ -74,8 +74,12 @@ export function NewAccountForm({
 					type="password"
 					autoComplete="new-password"
 					minLength={8}
+					aria-describedby="password-hint"
 					required
 				/>
+				<p id="password-hint" className="text-xs text-muted-foreground">
+					{say("At least 8 characters.")}
+				</p>
 			</div>
 			<div className="space-y-2">
 				<Label htmlFor="confirm">{say("Repeat it")}</Label>

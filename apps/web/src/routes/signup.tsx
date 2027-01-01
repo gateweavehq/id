@@ -67,6 +67,8 @@ function SignUp() {
 	const router = useRouter();
 	/** Who asked for a code, once one is on its way. */
 	const [person, setPerson] = useState<{ name: string; email: string } | null>(null);
+	/** Kept for whoever goes back to give another address. */
+	const [typedName, setTypedName] = useState("");
 	const [error, setError] = useState<ReactNode>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
@@ -100,6 +102,7 @@ function SignUp() {
 			setError(failure);
 			return;
 		}
+		setTypedName(name);
 		setPerson({ name, email });
 	}
 
@@ -296,7 +299,14 @@ function SignUp() {
 				<form onSubmit={onAskForCode} className="space-y-4">
 					<div className="space-y-2">
 						<Label htmlFor="name">{say("Name")}</Label>
-						<Input id="name" name="name" autoComplete="name" maxLength={100} required />
+						<Input
+							id="name"
+							name="name"
+							autoComplete="name"
+							maxLength={100}
+							defaultValue={typedName}
+							required
+						/>
 					</div>
 					<div className="space-y-2">
 						<Label htmlFor="email">{say("Email")}</Label>
