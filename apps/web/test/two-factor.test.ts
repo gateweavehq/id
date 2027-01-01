@@ -607,6 +607,39 @@ describe("signing in with a password", () => {
 	});
 });
 
+describe("a code offered inside a session once it is on", () => {
+	it("is refused, right or wrong, and confirming a factor still takes it", async () => {
+		const person = await newPersonWithOnlyACode();
+		const other = { ...person };
+		const chosen = await api("/account/first-password", {
+			cookie: person.cookie,
+			body: { newPassword: PASSWORD },
+		});
+		expect(chosen.status).toBe(200);
+		// A session from before it was turned on, which showed one factor.
+		other.cookie = (await givePassword(person)).challenge;
+		const { key } = await enrol(other);
+
+		const code = totp(key, { steps: 1 });
+		for (const [cookie, offered] of [
+			[person.cookie, wrongCode(key)],
+			[person.cookie, code],
+			[other.cookie, code],
+		] as const) {
+			const refused = await api("/two-factor/verify-totp", { cookie, body: { code: offered } });
+			expect(refused.status).toBe(403);
+			expect(await errorCode(refused)).toBe("TWO_FACTOR_ALREADY_ON");
+		}
+
+		// The refusals spent nothing: the same code still confirms, where tries are counted.
+		const confirmed = await api("/account/confirm-factor/totp", {
+			cookie: person.cookie,
+			body: { code },
+		});
+		expect(confirmed.status).toBe(200);
+	});
+});
+
 describe("recovery codes", () => {
 	it("have nothing in them that looks like something else, being read off paper", async () => {
 		const { recoveryCodes } = await enrol(await newPerson());

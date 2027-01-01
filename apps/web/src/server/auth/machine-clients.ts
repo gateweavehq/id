@@ -55,6 +55,9 @@ const audience = pipe(
 	}, "An audience has to be an absolute URI without a fragment."),
 );
 
+/** What a person grants an app to learn or do for them. A machine acts for nobody. */
+export const PERSON_SCOPES = new Set(["openid", "profile", "email", "offline_access"]);
+
 const scope = pipe(
 	string(),
 	minLength(1, "Enter a scope."),
@@ -62,6 +65,10 @@ const scope = pipe(
 	check(
 		(value: string) => !/[\s"\\]/.test(value),
 		"A scope cannot hold space, a quote or a backslash.",
+	),
+	check(
+		(value: string) => !PERSON_SCOPES.has(value),
+		"openid, profile, email and offline_access are for people. A machine client cannot have them.",
 	),
 );
 

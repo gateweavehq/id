@@ -6,8 +6,9 @@ import {
 	TWO_FACTORS_TO_CHANGE_TWO_FACTOR,
 } from "../../lib/sign-in-method";
 import type { Database } from "../db";
-import { factorsBehindOneFactorOrConfirmed } from "./another-factor";
+import { factorsBehindOneFactorOrConfirmed, secondFactorsOf } from "./another-factor";
 import { ownerOfChallenge, type RecordEvent, whereFrom } from "./audit";
+import { sessionOf } from "./session-of";
 
 const ENABLE = "/two-factor/enable";
 const DISABLE = "/two-factor/disable";
@@ -89,12 +90,27 @@ function twoFactorRules({ db, record, firstUseOfCode }: TwoFactorSettings) {
 						// must not get an authenticator from that password. See `another-factor.ts`.
 						const has = await factorsBehindOneFactorOrConfirmed(db, ctx);
 						if (!has) return;
-						// With two-factor on, a code offered from a session changes nothing, and is not an
-						// authenticator being added.
+						// With two-factor on, a code offered from a session is not an authenticator being
+						// added, and the guard below refuses it.
 						const adding = ctx.path === ENABLE || !has.authenticator;
 						if (adding && (has.authenticator || has.passkey)) {
 							throw APIError.from("FORBIDDEN", TWO_FACTORS_TO_ADD_AN_AUTHENTICATOR);
 						}
+					}),
+				},
+				{
+					// With a session, this path is for confirming a new authenticator. Once two-factor is
+					// on there is none to confirm, and the limits that hold a sign-in's code and a
+					// confirmation's are not on this one. Showing a code inside a session is
+					// `/account/confirm-factor/totp`.
+					matcher: ({ path }) => path === VERIFY_TOTP,
+					handler: createAuthMiddleware(async (ctx) => {
+						const session = await sessionOf(ctx);
+						if (!session || !(await secondFactorsOf(db, session.user.id)).authenticator) return;
+						throw APIError.from("FORBIDDEN", {
+							code: "TWO_FACTOR_ALREADY_ON",
+							message: "Two-factor sign-in is already on, so there is no code to confirm here.",
+						});
 					}),
 				},
 				{

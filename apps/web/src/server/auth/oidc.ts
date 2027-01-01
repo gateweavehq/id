@@ -10,6 +10,7 @@ import { schema } from "../db";
 import type { OwedLogout } from "../logout-outbox";
 import { allowsHttpRedirectUri } from "./app-row";
 import { type RecordEvent, whereFrom } from "./audit";
+import { PERSON_SCOPES } from "./machine-clients";
 import { hasPasskey } from "./passkeys";
 import { sessionOf } from "./session-of";
 import {
@@ -491,6 +492,12 @@ export function oidcPlugins(
 			// a cloud or a zone's Workers (`countedByWhoSentIt`). The defaults (20 and 60 a minute) would stop
 			// all of those apps' sign-ins together. A request here is authenticated, and a code works once.
 			rateLimit: { token: { window: 60, max: 600 }, userinfo: { window: 60, max: 600 } },
+			// Only machine tokens are JWTs (`refuseResources`). An audience is a name its workspace chose,
+			// so this is what tells an API whose machine is asking.
+			customAccessTokenClaims: async ({ metadata }) =>
+				machineClientIn(metadata)
+					? { workspace_id: (metadata as { workspace: string }).workspace }
+					: {},
 			// The provider leaves these to userinfo. Apps read them from the ID token, and Cloudflare Access
 			// reads nothing else, so they are here too, for the scopes that ask for them.
 			customIdTokenClaims: async ({ user, scopes, metadata }) => ({
@@ -519,6 +526,12 @@ export function oidcPlugins(
 							error: "unauthorized_client",
 							error_description: "This is not a machine client",
 						});
+					}
+					// The provider refuses a person's scopes when a request names them, but gives a client
+					// everything it was saved with when a request names none. It writes the token and the
+					// answer from this same list after this, so they are taken out of it here.
+					for (let i = scopes.length - 1; i >= 0; i--) {
+						if (PERSON_SCOPES.has(scopes[i] ?? "")) scopes.splice(i, 1);
 					}
 					return {};
 				}
