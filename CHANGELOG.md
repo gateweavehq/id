@@ -7,6 +7,26 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.4] - 2027-01-01
+
+The job health now also tells of logouts that an app refuses and of mail that cannot be sent at all.
+
+### Fixed
+
+- **Refused logouts.** An app that answers "too many requests" or a timeout gets its logout again. Any other refusal is
+  counted, where it used to pass as delivered. One app that refuses is its own matter; when several answer the same way
+  within a day, `logout-delivery` shows as failed.
+- **Lost logouts.** One that could not be signed goes to the queue, which signs it afresh. One that cannot be handed on is
+  counted as lost.
+- **Codes by mail.** An `EMAIL_FROM` that holds no address shows as failed at once. A single old failure stops counting after
+  a day.
+
+All in [#290](https://github.com/gateweavehq/id/pull/290).
+
+### If you run your own
+
+- Migration `0027` only adds a table and runs with the deploy. The version before still works on it. No new setting.
+
 ## [0.24.3] - 2027-01-01
 
 A logout that an app never answered is no longer lost without a trace, and you can watch the background jobs from outside.
