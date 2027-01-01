@@ -141,7 +141,7 @@
 	"account_deleted_title": "Hesap silindi",
 	"account_signed_out_title": "Çıkış yapıldı",
 	"account_signed_out_heading": "Her yerden çıkış yaptınız",
-	"account_signed_out_why": "Bu hesabın hem buradaki hem de başka yerlerdeki tüm oturumları sona erdi. Bu hesapla giriş yaptığınız uygulamalara bildirilir; bazıları oturumunuzu bir süre daha açık tutabilir.",
+	"account_signed_out_why": "Bu hesabın hem buradaki hem de başka yerlerdeki tüm oturumları sona erdi. Bu hesapla giriş yaptığınız bazı uygulamalara bildirilir; oturumunuzu kapatmaları bir süre alabilir. Bir çalışma alanının eklediği uygulamalara bildirilmez: onların her birinden ayrıca çıkış yapın.",
 	"account_go_to_sign_in": "Giriş sayfasına git",
 	"account_deleted_heading": "Hesabınız silindi",
 	"account_apps_keep": "Giriş yaptığınız uygulamalar, hakkınızda tuttukları bilgileri saklamaya devam eder ve bazıları bir süre daha oturumunuzu açık tutabilir; bu yüzden her birindeki hesabınızı da silin.",

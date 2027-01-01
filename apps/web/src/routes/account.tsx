@@ -92,7 +92,7 @@ function Account() {
 				</h1>
 				<p role="status" className="text-sm text-muted-foreground">
 					{t(
-						"Every session of this account has ended, here and anywhere else. Apps you signed in to with it are told, and some may keep you signed in for a while.",
+						"Every session of this account has ended, here and anywhere else. Some apps you signed in to with it are told, and may still take a while to sign you out. Apps a workspace added are not told: sign out in each of them too.",
 					)}
 				</p>
 				<Button asChild variant="outline" size="sm">
