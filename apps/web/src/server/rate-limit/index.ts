@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import type { BetterAuthRateLimitOptions } from "better-auth";
 import { DEFAULT_AUTH_LIMIT } from "../auth/config";
 import type { Mailer } from "../email/mailer";
+import { CODE_MAIL, INVITATION_MAIL } from "../jobs";
 import { configuredJurisdiction, objectsIn } from "../jurisdiction";
 import { type Decision, LocalLimiter, type Rule } from "./gcra";
 
@@ -126,7 +127,7 @@ function refusesThisAddress(error: unknown): boolean {
  */
 export function limitRecipients(
 	mailer: Mailer | undefined,
-	codeMailSent?: (accepted: boolean) => Promise<void>,
+	sent?: (job: typeof CODE_MAIL | typeof INVITATION_MAIL, accepted: boolean) => Promise<void>,
 ): Mailer | undefined {
 	if (!mailer) return undefined;
 	return {
@@ -139,15 +140,16 @@ export function limitRecipients(
 				console.warn("email: not sent, this address got too many emails recently");
 				return;
 			}
-			const { wayIn, code, ...sent } = email;
-			if (!wayIn && !code) return mailer.send(sent);
+			const { wayIn, code, invitation, ...message } = email;
+			if (!wayIn && !code && !invitation) return mailer.send(message);
+			const job = invitation ? INVITATION_MAIL : CODE_MAIL;
 			try {
-				await mailer.send(sent);
+				await mailer.send(message);
 			} catch (error) {
-				if (!refusesThisAddress(error)) await codeMailSent?.(false);
+				if (!refusesThisAddress(error)) await sent?.(job, false);
 				throw error;
 			}
-			await codeMailSent?.(true);
+			await sent?.(job, true);
 		},
 	};
 }

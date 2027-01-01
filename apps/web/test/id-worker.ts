@@ -55,6 +55,9 @@ export const TURNSTILE_SITE_KEY = TURNSTILE_TEST_KEYS.alwaysPass.siteKey;
 
 const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 
+/** A secret the stand-in does not know, as after a typo or a rotated key. */
+export const WRONG_TURNSTILE_SECRET = "ab12".repeat(8);
+
 /** How the stand-in for Turnstile's Siteverify answers a token. */
 export const TURNSTILE_TOKENS = {
 	good: "good-token",
@@ -70,6 +73,9 @@ function siteverify(host: string, body: string): Response {
 	if (secret === TURNSTILE_TEST_KEYS.alwaysFail.secretKey) {
 		return Response.json({ success: false, "error-codes": ["invalid-input-response"] });
 	}
+	if (secret === WRONG_TURNSTILE_SECRET) {
+		return Response.json({ success: false, "error-codes": ["invalid-input-secret"] });
+	}
 	if (secret === TURNSTILE_TEST_KEYS.timeoutOrDuplicate.secretKey) {
 		return Response.json({ success: false, "error-codes": ["timeout-or-duplicate"] });
 	}
@@ -80,6 +86,7 @@ function siteverify(host: string, body: string): Response {
 		// Cloudflare's always-pass secret answers any token without production metadata.
 		return Response.json({ success: true, hostname: "example.com" });
 	}
+	if (response.length > 2048) return new Response("Too long", { status: 400 });
 	const passed = { success: true, action: "gateweave-id", hostname: host };
 	switch (response) {
 		case TURNSTILE_TOKENS.good:

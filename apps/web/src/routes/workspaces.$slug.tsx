@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import * as v from "valibot";
+import { InvitationLink } from "#/components/invitation-link";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { LiveButton } from "#/components/live-button";
 import { Notice } from "#/components/notice";
@@ -367,7 +368,10 @@ function Invitations({ details, reload }: SectionProps) {
 		}
 		setSent(
 			canSendEmail
-				? t("An invitation is on its way to {email}.", { email })
+				? t(
+						"{email} is invited. If the email with the link does not arrive, copy the link below and send it yourself.",
+						{ email },
+					)
 				: t(
 						"{email} is invited. Tell them yourself: this server does not send email. It waits for them under Workspaces once they have an account here, which only the person who runs this server can give them.",
 						{ email },
@@ -449,6 +453,9 @@ function Invitations({ details, reload }: SectionProps) {
 									})}
 								</p>
 							</div>
+							{canSendEmail && details.mayInvite && (
+								<InvitationLink invitation={invitation} origin={window.location.origin} />
+							)}
 							<Button
 								variant="ghost"
 								size="sm"

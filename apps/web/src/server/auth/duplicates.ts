@@ -27,7 +27,7 @@ const REFUSED = [
 		model: "invitation",
 		columns: "invitation.organization_id, invitation.email",
 		code: "INVITATION_ALREADY_PENDING",
-		message: "An invitation to this address was just made. It is on its way.",
+		message: "An invitation to this address was just made. Reload the page to see it.",
 	},
 ] as const;
 

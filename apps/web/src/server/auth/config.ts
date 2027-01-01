@@ -1,7 +1,6 @@
 import type { BetterAuthRateLimitOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { betterAuth } from "better-auth/minimal";
-import { captcha } from "better-auth/plugins/captcha";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { TURNSTILE_ACTION } from "../../lib/turnstile-action";
 import { TURNSTILE_TEST_KEYS } from "../../lib/turnstile-test-keys";
@@ -33,6 +32,7 @@ import { passwordTries, tellOfSpentTries } from "./password-tries";
 import { passwordResetLink } from "./reset-link";
 import { SIGN_IN_METHOD_FIELD, withSignInMethod } from "./session-method";
 import { CLOSED_PATHS, firstPassword, signUpCodes, signUpHooks } from "./sign-up";
+import { turnstileCheck } from "./turnstile";
 import { TWO_FACTOR_CLOSED_PATHS, twoFactorPlugins } from "./two-factor";
 import { workspaceAppsPlugin } from "./workspace-apps";
 import { workspaceGroupsPlugin } from "./workspace-groups";
@@ -263,19 +263,23 @@ export function createAuth(config: AuthConfig) {
 		plugins: [
 			...(config.turnstileSecretKey
 				? [
-						captcha({
-							provider: "cloudflare-turnstile",
-							secretKey: config.turnstileSecretKey,
-							endpoints: TURNSTILE_PATHS,
-							// Cloudflare's always-pass test token carries no action. Only an explicit test environment skips those checks; real widgets keep them.
-							...(alwaysPassTestKey ? {} : { expectedAction: TURNSTILE_ACTION }),
-							...(alwaysPassTestKey && config.turnstileTestVerifyURL
-								? { siteVerifyURLOverride: config.turnstileTestVerifyURL }
-								: {}),
-							...(alwaysPassTestKey || !config.baseURL
-								? {}
-								: { allowedHostnames: [new URL(config.baseURL).hostname] }),
-						}),
+						turnstileCheck(
+							{
+								provider: "cloudflare-turnstile",
+								secretKey: config.turnstileSecretKey,
+								endpoints: TURNSTILE_PATHS,
+								// Cloudflare's always-pass test token carries no action. Only an explicit test environment skips those checks; real widgets keep them.
+								...(alwaysPassTestKey ? {} : { expectedAction: TURNSTILE_ACTION }),
+								...(alwaysPassTestKey && config.turnstileTestVerifyURL
+									? { siteVerifyURLOverride: config.turnstileTestVerifyURL }
+									: {}),
+								...(alwaysPassTestKey || !config.baseURL
+									? {}
+									: { allowedHostnames: [new URL(config.baseURL).hostname] }),
+							},
+							config.db,
+							config.runInBackground,
+						),
 					]
 				: []),
 			...(mailer ? [signUpCodes(mailer)] : []),

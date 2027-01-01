@@ -438,6 +438,9 @@ above proves it, and the invitation is waiting.
   ones, since an address in one may have nothing to do with this deployment.
 - **It outlives the person who sent it** leaving the workspace, until someone withdraws it or it expires.
   They may have gone for reasons that have nothing to do with it, and admins can see and withdraw it.
+- **The page does not claim that the email went.** It is sent after the answer, so the page cannot know. Each
+  open invitation has its link to copy, for those who may invite. It is the link the email carries, and no
+  use to anyone who has not proven the address.
 - **On a deployment that sends no email, an invitation waits to be found.** It is under Workspaces for
   someone once they have an account with that address, and the page tells whoever made it to say so
   themselves. See "Who owns a deployment" for how someone gets an account there.
@@ -1125,10 +1128,12 @@ holds a row for each job, with no address and no error text.
 | `daily-cleanup`   | The daily prune threw                  | Not run for 48 h 15 minutes |
 | `logout-delivery` | A logout was lost in the last 24 hours | Never                       |
 | `code-mail`       | The last mail with a code was not sent | Never                       |
+| `invitation-mail` | The last invitation was not sent       | Never                       |
+| `turnstile`       | The last check could not be made       | Never                       |
 
 A job is late after twice its interval and 15 minutes. The migration counts the cron jobs as just run, so a new
-deployment is not late before their turn. `logout-delivery` and `code-mail` are listed only once something has
-happened to them. A failed run that cannot be written is tried once more, as it would otherwise read as the
+deployment is not late before their turn. `logout-delivery`, `code-mail` and `invitation-mail` are
+listed only once something has happened to them, and `turnstile` only once it has failed. A failed run that cannot be written is tried once more, as it would otherwise read as the
 last run's ok.
 
 **Refused logouts.** Each is logged and counted per app and status in `logout_refusal`. One app that refuses
@@ -1141,7 +1146,14 @@ only in the log and the count.
 and goes only by what the email service accepted, not by what arrived. An address it refuses by itself, such as one
 that bounced, changes nothing. A failure older than 24 hours no longer shows, since a mail is sent only when
 someone asks: a lasting outage shows again with the next one. With `EMAIL_FROM` set to something that is no
-address, email is off and `code-mail` is failed.
+address, email is off and both mail jobs are failed. `invitation-mail` goes by the same rules, for the invitations to
+a workspace and to the server.
+
+`turnstile` is failed when Siteverify refuses the secret, answers with a fault of its own or does not answer. The
+guarded forms then let nobody through and say that the check is not working. The log has the reason, and the
+answer of `/health/jobs` does not. A refused token changes nothing, and the next check that gets a verdict makes
+it ok. Like the mails, it is asked only when someone fills in a form, so a failure older than 24 hours no longer
+shows.
 
 ## Products as clients
 

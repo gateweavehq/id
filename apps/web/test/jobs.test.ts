@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { startId } from "./id-worker";
+import { startId, TURNSTILE_TOKENS, WRONG_TURNSTILE_SECRET } from "./id-worker";
 
 const origin = "https://id.test";
 
@@ -104,14 +104,83 @@ describe("the built Worker's job health", () => {
 	});
 });
 
+describe("Turnstile in the job health", () => {
+	let clients = 0;
+	// Each from an address of its own, so that the rate limit stays out of the way.
+	const signIn = (worker: typeof id, token: string, end = "") =>
+		worker.fetch(`${origin}/api/auth/sign-in/email${end}`, {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				origin,
+				"cf-connecting-ip": `198.51.100.${++clients}`,
+				"x-captcha-response": token,
+			},
+			body: JSON.stringify({ email: "nobody@example.com", password: "a-long-password" }),
+		});
+	const state = async (worker: typeof id) => {
+		const answer = await (await worker.fetch(`${origin}/health/jobs`)).text();
+		const { jobs } = JSON.parse(answer) as { jobs: { name: string; state: string }[] };
+		return { answer, state: jobs.find((job) => job.name === "turnstile")?.state };
+	};
+
+	it("is failed by a wrong secret, and says neither the secret nor its codes", async () => {
+		const wrong = await startId(origin, {
+			turnstile: true,
+			turnstileSecret: WRONG_TURNSTILE_SECRET,
+		});
+		try {
+			const refused = await signIn(wrong, TURNSTILE_TOKENS.good);
+			expect(refused.status).toBe(503);
+			const said = await refused.text();
+			expect(said).toContain("not working right now");
+			await expect.poll(async () => (await state(wrong)).state).toBe("failed");
+			// The plugin also guards the address with a slash at its end.
+			expect((await signIn(wrong, TURNSTILE_TOKENS.good, "/")).status).toBe(503);
+			for (const text of [said, (await state(wrong)).answer]) {
+				expect(text).not.toContain(WRONG_TURNSTILE_SECRET);
+				expect(text).not.toContain("input-secret");
+			}
+		} finally {
+			await wrong.dispose();
+		}
+	});
+
+	it("is failed while Siteverify is down, and not by a token that is refused or too long", async () => {
+		const guarded = await startId(origin, { turnstile: true });
+		try {
+			expect((await signIn(guarded, TURNSTILE_TOKENS.refused)).status).toBe(403);
+			expect((await signIn(guarded, TURNSTILE_TOKENS.good)).status).toBe(401);
+			await signIn(guarded, "x".repeat(2049));
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			expect((await state(guarded)).state).toBeUndefined();
+
+			expect((await signIn(guarded, TURNSTILE_TOKENS.unavailable)).status).toBe(503);
+			await expect.poll(async () => (await state(guarded)).state).toBe("failed");
+			// A path without the check says nothing about it.
+			await guarded.fetch(`${origin}/api/auth/get-session`, {
+				headers: { origin, "x-captcha-response": "any" },
+			});
+			expect((await state(guarded)).state).toBe("failed");
+
+			expect((await signIn(guarded, TURNSTILE_TOKENS.refused)).status).toBe(403);
+			await expect.poll(async () => (await state(guarded)).state).toBe("ok");
+		} finally {
+			await guarded.dispose();
+		}
+	});
+});
+
 describe("a sender that cannot be read", () => {
-	it("shows the code mail as failed", async () => {
+	it("shows both mail jobs as failed", async () => {
 		const broken = await startId(origin, { settings: { EMAIL_FROM: "not an address" } });
 		try {
 			const answer = await broken.fetch(`${origin}/health/jobs`);
 			expect(answer.status).toBe(503);
 			const { jobs } = (await answer.json()) as { jobs: object[] };
-			expect(jobs).toContainEqual({ name: "code-mail", ageMinutes: 0, state: "failed" });
+			for (const name of ["code-mail", "invitation-mail"]) {
+				expect(jobs).toContainEqual({ name, ageMinutes: 0, state: "failed" });
+			}
 		} finally {
 			await broken.dispose();
 		}

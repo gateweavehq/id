@@ -49,6 +49,7 @@ const TRANSLATED = [
 	"components/confirm-factor.tsx",
 	"routes/workspaces.index.tsx",
 	"routes/workspaces.$slug.tsx",
+	"components/invitation-link.tsx",
 	"components/workspace-apps.tsx",
 	"components/workspace-groups.tsx",
 ];

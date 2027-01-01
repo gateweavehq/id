@@ -25,6 +25,7 @@ import {
 	can,
 	INVITED_ROLES,
 	type InvitationForYou,
+	invitationPath,
 	type PendingInvitation,
 	WORKSPACE_ROLES,
 	type WorkspaceDetails,
@@ -517,12 +518,12 @@ export function workspacePlugins(config: WorkspacesConfig) {
 					request,
 				) => {
 					const origin = new URL(baseURL ?? request?.url ?? "http://localhost").origin;
-					const query = new URLSearchParams({ redirect: `/invitations/${id}`, email });
 					const twoFactorSetupUrl = await twoFactorSetupUrlForInvitation(db, workspace.id, origin);
 					await mailer.send({
 						to: email,
+						invitation: true,
 						...workspaceInvitationEmail({
-							url: `${origin}/login?${query}`,
+							url: `${origin}${invitationPath({ id, email })}`,
 							workspace: workspace.name,
 							inviter: inviter.user.email,
 							role,

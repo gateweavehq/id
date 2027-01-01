@@ -359,7 +359,7 @@ describe("with Turnstile on", () => {
 		["a refused token", TURNSTILE_TOKENS.refused, 403],
 		["a token for something else", TURNSTILE_TOKENS.otherAction, 403],
 		["a token from another site", TURNSTILE_TOKENS.otherHost, 403],
-		["Siteverify being down", TURNSTILE_TOKENS.unavailable, 500],
+		["Siteverify being down", TURNSTILE_TOKENS.unavailable, 503],
 	])("sends no code on %s", async (_case, token, status) => {
 		const email = `refused-${token ?? "none"}@example.com`;
 		const response = await sendCode(email, token);

@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { createDb } from "./server/db";
 import { mailer, senderUnreadable } from "./server/email";
-import { CODE_MAIL, jobHealthResponse } from "./server/jobs";
+import { CODE_MAIL, INVITATION_MAIL, jobHealthResponse, TURNSTILE } from "./server/jobs";
 import { runCron } from "./server/logout-outbox";
 import { deliverMissedLogouts } from "./server/logouts";
 import { newNonce, withSecurityHeaders } from "./server/security-headers";
@@ -14,9 +14,10 @@ const turnstile = Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY);
 /** The jobs this deployment does not run, which `/health/jobs` leaves out. */
 const jobsOff = new Set([
 	...(env.LOGOUTS ? [] : ["logout-handoff"]),
-	...(mailer || senderUnreadable ? [] : [CODE_MAIL]),
+	...(mailer || senderUnreadable ? [] : [CODE_MAIL, INVITATION_MAIL]),
+	...(turnstile ? [] : [TURNSTILE]),
 ]);
-const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL] : []);
+const jobsBroken = new Set(senderUnreadable ? [CODE_MAIL, INVITATION_MAIL] : []);
 
 /**
  * A branch's Preview gets none of the Worker's bindings or secrets, and accounts can't be run safely

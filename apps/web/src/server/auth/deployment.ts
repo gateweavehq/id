@@ -495,6 +495,7 @@ export function deploymentPlugin({
 					try {
 						await mailer.send({
 							to: email,
+							invitation: true,
 							...serverInvitationEmail({
 								url: link,
 								inviter: session.user.email,
