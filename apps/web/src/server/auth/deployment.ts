@@ -97,11 +97,14 @@ export async function mayMakeAccount(db: Database, email: string): Promise<boole
 			OR EXISTS (
 				SELECT 1 FROM invitation
 				JOIN member ON member.organization_id = invitation.organization_id
+				JOIN member AS sender ON sender.organization_id = invitation.organization_id
+					AND sender.user_id = invitation.inviter_id
 				WHERE invitation.email = ${address}
 					AND invitation.status = 'pending'
 					AND invitation.expires_at > ${now}
 					AND member.user_id = (SELECT owner_id FROM deployment WHERE id = 1)
 					AND member.role IN ('owner', 'admin')
+					AND sender.role IN ('owner', 'admin')
 			)
 		) AS allowed
 	`);

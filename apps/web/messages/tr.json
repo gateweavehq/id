@@ -576,7 +576,7 @@
 	"apps_replace_why": "Uygulama yeni gizli anahtarı alana kadar çalışmaz. Kişilerin uygulamadaki oturumu açık kalır.",
 	"apps_replace_named": "Evet, {name} uygulamasının gizli anahtarını yenile",
 	"apps_replace_yes": "Evet, gizli anahtarı yenile",
-	"apps_delete_why": "Bu işlem geri alınamaz. Herkesin uygulamadaki oturumu hemen kapanır.",
+	"apps_delete_why": "Bu geri alınamaz. Artık kimse ID ile bu uygulamaya giriş yapamaz. Uygulamada oturumu açık olanların oturumu, uygulama kapatana kadar açık kalır.",
 	"apps_delete_named": "Evet, {name} uygulamasını sil",
 	"delete_yes": "Evet, sil",
 	"apps_edit_named": "{name} uygulamasını düzenle",
