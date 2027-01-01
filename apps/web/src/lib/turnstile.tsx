@@ -27,19 +27,30 @@ const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 // kept-promise-ok: only the browser fills this, from an effect and a submit; no Worker request does.
 let script: Promise<NonNullable<Window["turnstile"]>> | undefined;
 
+let reported = false;
+
+/** Tells the server, once a page, that the check did not run here. Nothing else is sent. */
+function reportFailure() {
+	if (reported) return;
+	reported = true;
+	fetch("/health/client", { method: "POST", keepalive: true }).catch(() => {});
+}
+
 function loadTurnstile() {
 	script ??= new Promise((resolve, reject) => {
 		const element = document.createElement("script");
 		element.src = SCRIPT;
 		element.async = true;
 		element.onload = () => {
-			if (window.turnstile) resolve(window.turnstile);
-			else reject(new Error("Turnstile did not start"));
+			if (window.turnstile) return resolve(window.turnstile);
+			reportFailure();
+			reject(new Error("Turnstile did not start"));
 		};
 		element.onerror = () => {
 			// Let the next attempt try again.
 			script = undefined;
 			element.remove();
+			reportFailure();
 			reject(new Error("Turnstile did not load"));
 		};
 		document.head.appendChild(element);
@@ -92,7 +103,10 @@ export function useTurnstile(siteKey: string | undefined) {
 					size: "flexible",
 					appearance: "interaction-only",
 					callback: resolve,
-					"error-callback": fail,
+					"error-callback": () => {
+						reportFailure();
+						fail();
+					},
 					"expired-callback": fail,
 					"timeout-callback": fail,
 				});

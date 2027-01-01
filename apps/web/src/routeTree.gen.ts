@@ -24,6 +24,7 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TwoFactorRouteImport } from './routes/two-factor'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as DotwellKnownOpenidConfigurationRouteImport } from './routes/[.]well-known/openid-configuration'
+import { Route as HealthClientRouteImport } from './routes/health/client'
 import { Route as InvitationsIdRouteImport } from './routes/invitations.$id'
 import { Route as WorkspacesIndexRouteImport } from './routes/workspaces.index'
 import { Route as WorkspacesSlugRouteImport } from './routes/workspaces.$slug'
@@ -105,6 +106,11 @@ const DotwellKnownOpenidConfigurationRoute =
     path: '/.well-known/openid-configuration',
     getParentRoute: () => rootRouteImport,
   } as any)
+const HealthClientRoute = HealthClientRouteImport.update({
+  id: '/health/client',
+  path: '/health/client',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvitationsIdRoute = InvitationsIdRouteImport.update({
   id: '/invitations/$id',
   path: '/invitations/$id',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/two-factor': typeof TwoFactorRoute
   '/welcome': typeof WelcomeRoute
   '/.well-known/openid-configuration': typeof DotwellKnownOpenidConfigurationRoute
+  '/health/client': typeof HealthClientRoute
   '/invitations/$id': typeof InvitationsIdRoute
   '/workspaces/$slug': typeof WorkspacesSlugRoute
   '/workspaces/': typeof WorkspacesIndexRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/two-factor': typeof TwoFactorRoute
   '/welcome': typeof WelcomeRoute
   '/.well-known/openid-configuration': typeof DotwellKnownOpenidConfigurationRoute
+  '/health/client': typeof HealthClientRoute
   '/invitations/$id': typeof InvitationsIdRoute
   '/workspaces/$slug': typeof WorkspacesSlugRoute
   '/workspaces': typeof WorkspacesIndexRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/two-factor': typeof TwoFactorRoute
   '/welcome': typeof WelcomeRoute
   '/.well-known/openid-configuration': typeof DotwellKnownOpenidConfigurationRoute
+  '/health/client': typeof HealthClientRoute
   '/invitations/$id': typeof InvitationsIdRoute
   '/workspaces/$slug': typeof WorkspacesSlugRoute
   '/workspaces/': typeof WorkspacesIndexRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/welcome'
     | '/.well-known/openid-configuration'
+    | '/health/client'
     | '/invitations/$id'
     | '/workspaces/$slug'
     | '/workspaces/'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/welcome'
     | '/.well-known/openid-configuration'
+    | '/health/client'
     | '/invitations/$id'
     | '/workspaces/$slug'
     | '/workspaces'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/two-factor'
     | '/welcome'
     | '/.well-known/openid-configuration'
+    | '/health/client'
     | '/invitations/$id'
     | '/workspaces/$slug'
     | '/workspaces/'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   TwoFactorRoute: typeof TwoFactorRoute
   WelcomeRoute: typeof WelcomeRoute
   DotwellKnownOpenidConfigurationRoute: typeof DotwellKnownOpenidConfigurationRoute
+  HealthClientRoute: typeof HealthClientRoute
   InvitationsIdRoute: typeof InvitationsIdRoute
   WorkspacesSlugRoute: typeof WorkspacesSlugRoute
   WorkspacesIndexRoute: typeof WorkspacesIndexRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DotwellKnownOpenidConfigurationRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/health/client': {
+      id: '/health/client'
+      path: '/health/client'
+      fullPath: '/health/client'
+      preLoaderRoute: typeof HealthClientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invitations/$id': {
       id: '/invitations/$id'
       path: '/invitations/$id'
@@ -432,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   TwoFactorRoute: TwoFactorRoute,
   WelcomeRoute: WelcomeRoute,
   DotwellKnownOpenidConfigurationRoute: DotwellKnownOpenidConfigurationRoute,
+  HealthClientRoute: HealthClientRoute,
   InvitationsIdRoute: InvitationsIdRoute,
   WorkspacesSlugRoute: WorkspacesSlugRoute,
   WorkspacesIndexRoute: WorkspacesIndexRoute,

@@ -117,6 +117,32 @@ export const authRateLimits: NonNullable<BetterAuthRateLimitOptions["customStora
 	},
 };
 
+/** Reports of a failed page that one network may have counted. */
+export const PAGE_REPORTS_PER_NETWORK: Rule[] = [{ window: 60 * 60, max: 1 }];
+
+/** Whether a report from this address is to be counted: one a network and hour. */
+export async function allowPageReport(address: string): Promise<boolean> {
+	const { allowed } = await consumeDurably(
+		`page-report:${networkOf(address)}`,
+		PAGE_REPORTS_PER_NETWORK,
+	);
+	return allowed;
+}
+
+/** An IPv4 address itself, and the /64 an IPv6 address is in, which one household holds. */
+export function networkOf(address: string): string {
+	if (!address.includes(":") || address.includes(".")) return address;
+	const [head = "", tail] = address.toLowerCase().split("::");
+	const left = head ? head.split(":") : [];
+	const right = tail ? tail.split(":") : [];
+	const zeros =
+		tail === undefined ? [] : Array(Math.max(0, 8 - left.length - right.length)).fill("0");
+	return [...left, ...zeros, ...right]
+		.slice(0, 4)
+		.map((group) => group.replace(/^0+(?=.)/, ""))
+		.join(":");
+}
+
 /** Email Service will not mail this one address, such as one that bounced: says nothing about the rest. */
 function refusesThisAddress(error: unknown): boolean {
 	return (
@@ -132,8 +158,8 @@ function refusesThisAddress(error: unknown): boolean {
  * an email is dropped without telling the requester, as a reset for an unknown address is. Reset
  * links and sign-up codes have a cap of their own, and so do notices about the person's own
  * account; other emails count against neither.
- * `codeMailSent` hears whether each email with a code or such a link was accepted. An
- * address that Email Service refuses by itself is left out.
+ * `sent` hears whether each email was accepted. An address that Email Service refuses by itself is
+ * left out. Every failure is logged with its code, and for an invitation the row it is about.
  */
 export function limitRecipients(
 	mailer: Mailer | undefined,
@@ -153,18 +179,27 @@ export function limitRecipients(
 				console.warn("email: not sent, this address got too many emails recently");
 				return;
 			}
-			const { wayIn, code, invitation, notice: _notice, ...message } = email;
-			if (!wayIn && !code && !invitation) return mailer.send(message);
+			const { wayIn: _wayIn, code: _code, invitation, notice: _notice, ref, ...message } = email;
 			const job = invitation ? INVITATION_MAIL : CODE_MAIL;
 			try {
 				await mailer.send(message);
 			} catch (error) {
+				console.warn(
+					`email: ${job} not sent: ${failureCode(error)}${ref ? `, invitation ${ref}` : ""}`,
+				);
 				if (!refusesThisAddress(error)) await sent?.(job, false);
 				throw error;
 			}
 			await sent?.(job, true);
 		},
 	};
+}
+
+/** Email Service's own code, or the error's name: never its message, which may hold the address. */
+function failureCode(error: unknown): string {
+	if (!(error instanceof Error)) return "unknown";
+	const code = "code" in error && typeof error.code === "string" ? error.code : "";
+	return /^E_[A-Z0-9_]+$/.test(code) ? code : error.name;
 }
 
 /** Whether an address may be sent another sign-up code, however many clients ask for one. */
