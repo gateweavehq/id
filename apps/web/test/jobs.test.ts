@@ -171,6 +171,67 @@ describe("Turnstile in the job health", () => {
 	});
 });
 
+async function jobState(worker: typeof id, name: string) {
+	const answer = await (await worker.fetch(`${origin}/health/jobs`)).json();
+	const { jobs } = answer as { jobs: { name: string; state: string }[] };
+	return jobs.find((job) => job.name === name)?.state;
+}
+
+describe("GitHub sign-in in the job health", () => {
+	it("is failed when GitHub cannot be asked about the person, and not by their own no", async () => {
+		const worker = await startId(origin, { github: true });
+		try {
+			const comeBack = async (query: Record<string, string>) => {
+				const started = await worker.fetch(`${origin}/api/auth/sign-in/social`, {
+					method: "POST",
+					headers: { "content-type": "application/json", origin },
+					body: JSON.stringify({ provider: "github", callbackURL: "/account" }),
+				});
+				const { url } = (await started.json()) as { url: string };
+				const cookie = started.headers
+					.getSetCookie()
+					.map((each) => each.split(";")[0])
+					.join("; ");
+				const state = new URL(url).searchParams.get("state") ?? "";
+				await worker.fetch(
+					`${origin}/api/auth/callback/github?${new URLSearchParams({ ...query, state })}`,
+					{ headers: { cookie }, redirect: "manual" },
+				);
+			};
+			await comeBack({ error: "access_denied" });
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			expect(await jobState(worker, "github-sign-in")).toBeUndefined();
+
+			await comeBack({ error: "redirect_uri_mismatch" });
+			await expect.poll(() => jobState(worker, "github-sign-in")).toBe("failed");
+		} finally {
+			await worker.dispose();
+		}
+	});
+});
+
+describe("a page that could not run the check", () => {
+	it("is counted once a network, from our own pages alone", async () => {
+		const worker = await startId(origin, { turnstile: true });
+		try {
+			const report = (address: string, from = origin) =>
+				worker.fetch(`${origin}/health/client`, {
+					method: "POST",
+					headers: { origin: from, "cf-connecting-ip": address },
+				});
+			expect((await report("192.0.2.1", "https://elsewhere.test")).status).toBe(403);
+			for (let again = 0; again < 6; again++) {
+				expect((await report("192.0.2.1")).status).toBe(204);
+			}
+			expect(await jobState(worker, "turnstile-page")).toBe("ok");
+			for (const host of [2, 3, 4, 5]) await report(`192.0.2.${host}`);
+			expect(await jobState(worker, "turnstile-page")).toBe("failed");
+		} finally {
+			await worker.dispose();
+		}
+	});
+});
+
 describe("a sender that cannot be read", () => {
 	it("shows both mail jobs as failed", async () => {
 		const broken = await startId(origin, { settings: { EMAIL_FROM: "not an address" } });

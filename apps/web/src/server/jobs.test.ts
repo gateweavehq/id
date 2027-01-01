@@ -4,12 +4,14 @@ import { faulty, migratedD1 } from "./db/faulty-d1";
 import { pruneLogoutOutbox } from "./db/prune";
 import {
 	CODE_MAIL,
+	countPageReport,
 	INVITATION_MAIL,
 	jobHealth,
 	jobHealthResponse,
 	recordRun,
 	recordTurnstile,
 	TURNSTILE,
+	TURNSTILE_PAGE,
 } from "./jobs";
 import { consumeLogouts } from "./logout-consumer";
 import { OUTBOX_CRON, runCron } from "./logout-outbox";
@@ -242,11 +244,12 @@ describe("the cron's steps", () => {
 });
 
 describe("code mail", () => {
-	it("is failed only while the last try failed", async () => {
+	it("stays failed for an hour after a failure, whatever goes out next", async () => {
 		await recordRun(createDb(real), CODE_MAIL, false);
 		expect(await state(CODE_MAIL)).toBe("failed");
 		await recordRun(createDb(real), CODE_MAIL, true);
-		expect(await state(CODE_MAIL)).toBe("ok");
+		expect(await state(CODE_MAIL)).toBe("failed");
+		expect(await state(CODE_MAIL, Date.now() + 61 * 60_000)).toBe("ok");
 		const [row] = await createDb(real).select().from(schema.jobRun);
 		expect(row?.failedAt).toBeInstanceOf(Date);
 		expect(row?.succeededAt).toBeInstanceOf(Date);
@@ -283,6 +286,29 @@ describe("what one run leaves behind", () => {
 		fault.failures = 1;
 		await recordRun(createDb(database), "daily-cleanup", false);
 		expect(await state("daily-cleanup")).toBe("failed");
+	});
+});
+
+describe("pages that could not run the check", () => {
+	const HOUR = 3_600_000;
+
+	it("turn the job red once five are counted within an hour, and not for a few", async () => {
+		const db = createDb(real);
+		const start = Date.now();
+		for (let report = 0; report < 4; report++) await countPageReport(db, start + report);
+		expect(await state(TURNSTILE_PAGE, start + 10)).toBe("ok");
+		await countPageReport(db, start + 5);
+		expect(await state(TURNSTILE_PAGE, start + 10)).toBe("failed");
+		expect(await state(TURNSTILE_PAGE, start + HOUR + 10)).toBe("ok");
+	});
+
+	it("are not added up across hours", async () => {
+		const db = createDb(real);
+		const start = Date.now();
+		for (let report = 0; report < 8; report++) {
+			await countPageReport(db, start + report * 0.5 * HOUR);
+		}
+		expect(await state(TURNSTILE_PAGE, start + 3.5 * HOUR)).toBe("ok");
 	});
 });
 

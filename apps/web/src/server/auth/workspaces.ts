@@ -568,6 +568,7 @@ export function workspacePlugins(config: WorkspacesConfig) {
 					await mailer.send({
 						to: email,
 						invitation: true,
+						ref: id,
 						...workspaceInvitationEmail({
 							url: `${origin}${invitationPath({ id, email })}`,
 							workspace: workspace.name,
