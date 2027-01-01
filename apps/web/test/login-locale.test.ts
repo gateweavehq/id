@@ -47,7 +47,7 @@ it("renders each login request in its own language on the same Worker", async ()
 			const heading = locale === "tr" ? "Gateweave ID’ye giriş yapın" : "Sign in to Gateweave ID";
 			expect(html).toMatch(new RegExp(`<main lang="${locale}"`));
 			expect(html.match(/<h1\b[^>]*>([^<]*)<\/h1>/)?.[1]).toBe(heading);
-			expect(html).toContain('<html lang="en"');
+			expect(html).toContain(`<html lang="${locale}"`);
 		}),
 	);
 	expect(id.outbound).toEqual([]);
@@ -65,7 +65,7 @@ it("shows the pages a Turkish sign-in page links to in Turkish too", async () =>
 	};
 	const heading = (html: string) => html.match(/<h1\b[^>]*>([^<]*)<\/h1>/)?.[1] ?? "";
 
-	for (const path of ["/signup", "/forgot-password"]) {
+	for (const path of ["/signup", "/forgot-password", "/request-refused?error=invalid_scope"]) {
 		const inEnglish = await page(path, "en-US");
 		const inTurkish = await page(path, "tr-TR");
 		const key = english.get(heading(inEnglish)) as keyof typeof tr | undefined;
@@ -82,6 +82,16 @@ it("shows the pages a Turkish sign-in page links to in Turkish too", async () =>
 	// Legal sentences stay in English, also on a page that is not.
 	expect(home).not.toContain('<footer lang="tr"');
 	expect(id.outbound).toEqual([]);
+});
+
+it("says in the visit's language that a page is not there", async () => {
+	const response = await id.fetch(`${origin}/no-such-page`, {
+		headers: { "cf-connecting-ip": "203.0.113.150", "accept-language": "tr-TR" },
+	});
+	expect(response.status).toBe(404);
+	const html = await response.text();
+	expect(html).toContain('<html lang="tr"');
+	expect(html.match(/<h1\b[^>]*>([^<]*)<\/h1>/)?.[1]).toBe(tr.missing_page);
 });
 
 it("keeps the language-specific login server function out of caches", async () => {

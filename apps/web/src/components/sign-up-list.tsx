@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { LiveButton } from "#/components/live-button";
 import { Status } from "#/components/status";
+import { useLocale } from "#/components/translated";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
@@ -8,7 +9,8 @@ import { isDomainEntry, MAX_ALLOW_NOTE } from "#/lib/allow-entry";
 import { authClient } from "#/lib/auth-client";
 import { formatDay } from "#/lib/dates";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
-import { workspaceFailure } from "#/lib/workspace";
+import { sayWith, usePhrase, useSay } from "#/lib/say";
+import { sayFailure, workspaceFailure } from "#/lib/workspace";
 
 interface Listed {
 	entry: string;
@@ -29,6 +31,9 @@ interface ListState {
  * docs/architecture.md. The page that holds it shows it only to the owner.
  */
 export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
+	const say = useSay();
+	const t = usePhrase();
+	const locale = useLocale();
 	const [state, setState] = useState<ListState | null>(null);
 	const [search, setSearch] = useState("");
 	const [error, setError] = useState<string | null>(null);
@@ -99,22 +104,26 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 	return (
 		<section aria-labelledby="allow-heading" className="space-y-4">
 			<h2 id="allow-heading" className="text-sm font-semibold">
-				Who is on the list
+				{say("Who is on the list")}
 			</h2>
 			<p className="text-sm text-muted-foreground">
-				While sign-up is closed, anyone on this list can make an account, with no invitation. Write
-				an address, or a domain with an @ in front, such as{" "}
-				<span className="font-mono">@example.com</span>, which covers addresses at exactly that
-				domain and not its subdomains.{" "}
-				{signUp === "open"
-					? "Sign-up is open now, so the list changes nothing until you close it."
-					: "Invitations work as well as the list."}{" "}
-				It holds addresses of people who may have no account here yet, and keeps them until you
-				remove them.
+				{sayWith(
+					say,
+					"While sign-up is closed, anyone on this list can make an account, with no invitation. Write an address, or a domain with an @ in front, such as {domain}, which covers addresses at exactly that domain and not its subdomains.",
+					{ domain: <span className="font-mono">{"@example.com"}</span> },
+				)}{" "}
+				{say(
+					signUp === "open"
+						? "Sign-up is open now, so the list changes nothing until you close it."
+						: "Invitations work as well as the list.",
+				)}{" "}
+				{say(
+					"It holds addresses of people who may have no account here yet, and keeps them until you remove them.",
+				)}
 			</p>
 			<form onSubmit={onAdd} className="space-y-4 rounded-lg border p-4">
 				<div className="space-y-2">
-					<Label htmlFor="allow-entry">Address or @domain</Label>
+					<Label htmlFor="allow-entry">{say("Address or @domain")}</Label>
 					<Input
 						id="allow-entry"
 						name="entry"
@@ -123,38 +132,38 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 						autoComplete="off"
 						autoCapitalize="none"
 						spellCheck={false}
-						placeholder="ada@example.com or @example.com"
+						placeholder={t("ada@example.com or @example.com")}
 						required
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="allow-note">Note, if you like</Label>
+					<Label htmlFor="allow-note">{say("Note, if you like")}</Label>
 					<Input
 						id="allow-note"
 						name="note"
 						type="text"
 						autoComplete="off"
 						maxLength={MAX_ALLOW_NOTE}
-						placeholder="From the waitlist"
+						placeholder={t("From the waitlist")}
 					/>
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
-						{error}
+						{sayFailure(error, t)}
 					</p>
 				)}
 				<Status shown={Boolean(added)} className="text-sm break-words text-muted-foreground">
-					{added} is on the list.
+					{sayWith(say, "{added} is on the list.", { added })}
 				</Status>
 				<LiveButton type="submit" variant="outline" size="sm" pending={pending}>
-					Add to the list
+					{say("Add to the list")}
 				</LiveButton>
 			</form>
 
 			{state && state.total > 0 && (
 				<div className="space-y-3">
 					<div className="space-y-2">
-						<Label htmlFor="allow-search">Search the list</Label>
+						<Label htmlFor="allow-search">{say("Search the list")}</Label>
 						<Input
 							id="allow-search"
 							type="search"
@@ -165,11 +174,15 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 					</div>
 					<p role="status" className="text-xs text-muted-foreground">
 						{search.trim()
-							? `${state.matching} of ${state.total} on the list`
-							: `${state.total} on the list`}
-						{state.entries.length < state.matching && `, the newest ${state.entries.length} shown`}
+							? t("{matching} of {total} on the list", {
+									matching: state.matching,
+									total: state.total,
+								})
+							: t("{total} on the list", { total: state.total })}
+						{state.entries.length < state.matching &&
+							t(", the newest {count} shown", { count: state.entries.length })}
 					</p>
-					<ul aria-label="The list" className="divide-y rounded-lg border text-sm">
+					<ul aria-label={t("The list")} className="divide-y rounded-lg border text-sm">
 						{state.entries.map((row) => (
 							<li
 								key={row.entry}
@@ -179,25 +192,27 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 									<p className="font-medium break-all">{row.entry}</p>
 									{row.note && <p className="break-words text-muted-foreground">{row.note}</p>}
 									<p className="text-xs text-muted-foreground">
-										Added {formatDay(row.addedAt)}
+										{t("Added {date}", { date: formatDay(row.addedAt, locale) })}
 										{" · "}
-										{row.hasAccount
-											? isDomainEntry(row.entry)
-												? "Has an account at this domain"
-												: "Has an account"
-											: isDomainEntry(row.entry)
-												? "No account at this domain yet"
-												: "No account yet"}
+										{say(
+											row.hasAccount
+												? isDomainEntry(row.entry)
+													? "Has an account at this domain"
+													: "Has an account"
+												: isDomainEntry(row.entry)
+													? "No account at this domain yet"
+													: "No account yet",
+										)}
 									</p>
 								</div>
 								<Button
 									variant="ghost"
 									size="sm"
 									className="shrink-0"
-									aria-label={`Remove ${row.entry} from the list`}
+									aria-label={t("Remove {entry} from the list", { entry: row.entry })}
 									onClick={() => onRemove(row.entry)}
 								>
-									Remove
+									{say("Remove")}
 								</Button>
 							</li>
 						))}
@@ -206,7 +221,7 @@ export function SignUpList({ signUp }: { signUp: "open" | "closed" }) {
 			)}
 			{state && state.total === 0 && (
 				<p role="status" className="text-sm text-muted-foreground">
-					Nobody is on the list yet.
+					{say("Nobody is on the list yet.")}
 				</p>
 			)}
 		</section>

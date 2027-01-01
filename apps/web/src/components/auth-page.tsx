@@ -38,7 +38,7 @@ export function AuthPage({
 		arrived = true;
 	}, [title]);
 	return (
-		<main lang={locale} className="flex min-h-svh items-center justify-center p-6">
+		<main lang={locale ?? "en"} className="flex min-h-svh items-center justify-center p-6">
 			<div className="w-full max-w-sm space-y-6">
 				<div className="space-y-1.5">
 					<h1

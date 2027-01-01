@@ -5,7 +5,7 @@ import { sayText, useSay } from "#/lib/say";
 const root = getRouteApi("__root__");
 
 export function useLegalLinks(): Links | undefined {
-	return root.useLoaderData();
+	return root.useLoaderData()?.legal;
 }
 
 // In a new tab, so what is half typed on this page stays. Without a referrer, since some of these

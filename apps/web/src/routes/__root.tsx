@@ -4,14 +4,17 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import type { ReactNode } from "react";
 import { LegalLinks, useLegalLinks } from "#/components/legal-links";
 import { Notice } from "#/components/notice";
+import { InRootLanguage, useRootCopy } from "#/components/root-language";
 import { Button } from "#/components/ui/button";
 import { Toaster } from "#/components/ui/sonner";
+import { getLoginCopy } from "#/lib/login-copy";
+import { sayIn, sayText, useSay } from "#/lib/say";
 import { getLegalLinks } from "#/lib/session";
 import { PRODUCT_TITLE } from "#/lib/title";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
-	head: () => ({
+	head: ({ loaderData }) => ({
 		meta: [
 			{ charSet: "utf-8" },
 			...(import.meta.env.VITE_ID_BUILD_ID
@@ -21,8 +24,10 @@ export const Route = createRootRoute({
 			{ title: PRODUCT_TITLE },
 			{
 				name: "description",
-				content:
+				content: sayText(
+					sayIn(loaderData?.copy.words ?? {}),
 					"Gateweave ID, an open-source identity provider for Cloudflare. Early development.",
+				),
 			},
 		],
 		links: [
@@ -31,8 +36,12 @@ export const Route = createRootRoute({
 			{ rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 		],
 	}),
-	// The same for every page and set when the Worker is deployed, so fetched once per visit.
-	loader: () => getLegalLinks(),
+	// The same for every page: the links are set when the Worker is deployed, and the language is the
+	// browser's. So fetched once per visit.
+	loader: async () => {
+		const [legal, copy] = await Promise.all([getLegalLinks(), getLoginCopy()]);
+		return { legal, copy };
+	},
 	staleTime: Number.POSITIVE_INFINITY,
 	shouldReload: false,
 	shellComponent: RootDocument,
@@ -40,8 +49,9 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
+	const copy = useRootCopy();
 	return (
-		<html lang="en">
+		<html lang={copy?.locale ?? "en"}>
 			<head>
 				<HeadContent />
 			</head>
@@ -62,17 +72,26 @@ function RootDocument({ children }: { children: ReactNode }) {
 
 function NotFound() {
 	return (
+		<InRootLanguage>
+			<NotFoundNotice />
+		</InRootLanguage>
+	);
+}
+
+function NotFoundNotice() {
+	const say = useSay();
+	return (
 		<main className="grid min-h-svh place-items-center">
 			<Notice
 				heading="h1"
-				title="Page not found"
+				title={sayText(say, "Page not found")}
 				action={
 					<Button asChild variant="outline">
-						<Link to="/">Go to Gateweave ID</Link>
+						<Link to="/">{say("Go to Gateweave ID")}</Link>
 					</Button>
 				}
 			>
-				Check the address, or start from the home page.
+				{say("Check the address, or start from the home page.")}
 			</Notice>
 			<LegalLinks links={useLegalLinks()} />
 		</main>
