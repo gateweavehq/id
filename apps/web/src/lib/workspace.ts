@@ -31,6 +31,14 @@ export function searchableText(text: string): string {
 	return text.normalize("NFKD").replace(OPTIONAL_MARKS, "").toLowerCase().replaceAll("ı", "i");
 }
 
+/** Whether each word typed is in one of these texts, in any order, as `searchableText` reads them. */
+export function holdsWords(search: string, texts: readonly string[]): boolean {
+	const held = texts.map(searchableText);
+	return searchableText(search)
+		.split(/\s+/)
+		.every((word) => held.some((text) => text.includes(word)));
+}
+
 /** A name with everything that only looks different taken out, for comparing with another. */
 export function comparableName(name: string): string {
 	return name

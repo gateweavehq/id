@@ -24,6 +24,7 @@ import { getAuthOptions, getSession } from "#/lib/session";
 import { useDocumentTitle } from "#/lib/title";
 import {
 	can,
+	holdsWords,
 	INVITED_ROLES,
 	roleName,
 	sayFailure,
@@ -54,6 +55,9 @@ export const Route = createFileRoute("/workspaces/$slug")({
 	},
 	component: WorkspacePage,
 });
+
+/** A list of members longer than this gets a box to search it. */
+const MEMBERS_WITHOUT_SEARCH = 20;
 
 const SELECT =
 	"h-9 rounded-md border border-input bg-background px-2 text-base shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50 md:text-sm";
@@ -271,6 +275,11 @@ function Members({ details, reload }: SectionProps) {
 	const t = usePhrase();
 	const [error, setError] = useState<string | null>(null);
 	const heading = useRef<HTMLHeadingElement>(null);
+	const [search, setSearch] = useState("");
+	const searchable = details.members.length > MEMBERS_WITHOUT_SEARCH;
+	// Without the box, words typed before the list got shorter hide nobody.
+	const words = searchable ? search.trim() : "";
+	const shown = details.members.filter(({ name, email }) => holdsWords(words, [name, email]));
 
 	async function run(path: string, body: object) {
 		setError(null);
@@ -296,11 +305,32 @@ function Members({ details, reload }: SectionProps) {
 					{sayFailure(error, t)}
 				</p>
 			)}
-			<ul className="divide-y rounded-lg border text-sm">
-				{details.members.map((member) => (
-					<MemberRow key={member.id} member={member} details={details} run={run} />
-				))}
-			</ul>
+			{searchable && (
+				<div className="space-y-2">
+					<Label htmlFor="member-search">{t("Search the list")}</Label>
+					<Input
+						id="member-search"
+						type="search"
+						autoComplete="off"
+						value={search}
+						onChange={(event) => setSearch(event.target.value)}
+					/>
+					<p role="status" className="text-xs text-muted-foreground">
+						{words &&
+							t("{matching} of {total} on the list", {
+								matching: shown.length,
+								total: details.members.length,
+							})}
+					</p>
+				</div>
+			)}
+			{shown.length > 0 && (
+				<ul className="divide-y rounded-lg border text-sm">
+					{shown.map((member) => (
+						<MemberRow key={member.id} member={member} details={details} run={run} />
+					))}
+				</ul>
+			)}
 		</section>
 	);
 }

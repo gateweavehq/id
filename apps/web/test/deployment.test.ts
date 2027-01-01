@@ -2589,6 +2589,26 @@ describe("the owner's list", () => {
 		expect((await theList(owner.cookie, `${long}x`)).matching).toBe(0);
 	});
 
+	it.each([
+		"Şahin Özge",
+		"yazilim ozge",
+		"ทีมขาย กรุงเทพ",
+		"北京 团队",
+		// One word in the address, one in the note.
+		"example.com sahin",
+	])("finds an entry by words in any order: %s", async (search) => {
+		const owner = await ownerOnAClosedServer();
+		const entry = newAddress();
+		await addEntry(owner.cookie, entry, "Özge Şahin, Işık Yazılım, กรุงเทพ ทีมขาย, 团队 北京");
+		await addEntry(owner.cookie, newAddress(), "Someone else");
+
+		expect(await theList(owner.cookie, search)).toMatchObject({
+			matching: 1,
+			entries: [{ entry }],
+		});
+		expect((await theList(owner.cookie, `${search} nobody`)).matching).toBe(0);
+	});
+
 	it.each(["Özge", "özge", "ozge", "ŞAHİN", "sahin", "ışık", "ISIK"])(
 		"finds a note by %s",
 		async (search) => {

@@ -5,6 +5,7 @@ import {
 	can,
 	comparableName,
 	groupName,
+	holdsWords,
 	slugFrom,
 	type WorkspaceRole,
 	workspaceCounts,
@@ -264,5 +265,28 @@ describe("workspaceCounts", () => {
 		[2, 4, "You are in 2 workspaces. 4 invitations are waiting for you."],
 	])("says %i and %i in words", (workspaces, invitations, words) => {
 		expect(workspaceCounts(workspaces, invitations)).toBe(words);
+	});
+});
+
+describe("holdsWords", () => {
+	const person = ["Özge Şahin", "ozge.sahin@example.com"];
+
+	it.each([
+		["sahin ozge", person],
+		["ŞAHİN example.com", person],
+		["ใจดี สมชาย", ["สมชาย ใจดี"]],
+		["小明 王", ["王 小明"]],
+		["", person],
+		["  ", person],
+	])("finds %j", (search, texts) => {
+		expect(holdsWords(search, texts)).toBe(true);
+	});
+
+	it.each([
+		["sahin nobody", person],
+		// A Thai tone mark tells words apart.
+		["ป่า", ["ปา"]],
+	])("does not find %j", (search, texts) => {
+		expect(holdsWords(search, texts)).toBe(false);
 	});
 });
