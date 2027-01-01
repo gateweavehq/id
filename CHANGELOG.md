@@ -7,6 +7,34 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.6] - 2027-01-01
+
+Signing out everywhere reaches your apps too, and invitations survive a change of account.
+
+### Added
+
+- **Copy an invitation's link.** Each open invitation has a button for it, for those who may invite.
+
+### Fixed
+
+- **Leaving reaches apps.** A new password, a reset and "Sign out of everything" also end what apps may renew, except for the
+  browser that stays signed in. Apps are told about it also when their token has expired.
+- **Invitations** count only while whoever sent them may still invite, and can still be declined. Opened in another account, the
+  page offers to switch and comes back to the invitation.
+- **When a service fails.** A refused invitation email no longer reads as sent, and a Turnstile check that is not working says so
+  and does not blame the person. `/health/jobs` shows both.
+- **Security notices** name the server and link the page where the password is reset.
+- **Signing out** starts a new page, so nothing an earlier account had loaded shows to the next one.
+- **Pages** no longer fail for everyone after a visitor left while the first one loaded.
+- **Texts** say which apps hear about a sign-out and that a missed one is tried again for about 26 hours.
+
+All in [#296](https://github.com/gateweavehq/id/pull/296), [#297](https://github.com/gateweavehq/id/pull/297), [#298](https://github.com/gateweavehq/id/pull/298),
+[#299](https://github.com/gateweavehq/id/pull/299), [#300](https://github.com/gateweavehq/id/pull/300) and [#301](https://github.com/gateweavehq/id/pull/301).
+
+### If you run your own
+
+- No migration and no new setting.
+
 ## [0.24.5] - 2027-01-01
 
 Names in any script keep their letters, and a code can be pasted with a space in it.
