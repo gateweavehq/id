@@ -7,6 +7,22 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.13] - 2027-01-01
+
+An ID page that is open while ID is updated says so, instead of failing.
+
+### Fixed
+
+- **A page whose files are gone** loads the new version by itself once. It never does so while a field on it holds text; then it
+  says that a newer version is available and offers a reload, in English and Turkish. This also holds where the browser blocks
+  storage.
+
+All in [#319](https://github.com/gateweavehq/id/pull/319).
+
+### If you run your own
+
+- No database migration and no new setting.
+
 ## [0.24.12] - 2027-01-01
 
 ID works with the keyboard alone and with a screen reader, and its Turkish is complete where something stops you.
