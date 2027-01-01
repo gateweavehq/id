@@ -638,6 +638,22 @@ describe("a code offered inside a session once it is on", () => {
 		});
 		expect(confirmed.status).toBe(200);
 	});
+
+	it("still finishes an authenticator whose confirmation was cut off", async () => {
+		const person = await newPerson();
+		const { key } = await enrol(person);
+		// What is left when the library turned two-factor on and could not go on.
+		await id.db
+			.prepare("UPDATE two_factor SET verified = 0 WHERE user_id = ?")
+			.bind(person.userId)
+			.run();
+
+		const finished = await api("/two-factor/verify-totp", {
+			cookie: person.cookie,
+			body: { code: totp(key, { steps: 1 }) },
+		});
+		expect(finished.status).toBe(200);
+	});
 });
 
 describe("recovery codes", () => {
