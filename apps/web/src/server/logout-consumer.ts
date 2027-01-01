@@ -6,7 +6,7 @@ import type { OwedLogout } from "./logout-outbox";
 
 // "Logouts an app missed" in docs/architecture.md.
 
-const owed = v.object({ clientId: v.string(), sub: v.string(), sid: v.string() });
+const owed = v.object({ clientId: v.string(), sub: v.string(), sid: v.optional(v.string()) });
 
 /** About 20 hours of tries, after which the person's session in that app is left to run out. */
 export const ATTEMPTS = 12;
@@ -92,7 +92,7 @@ async function keepDeadLogout(db: Database, id: string, logout: OwedLogout): Pro
 		),
 		db
 			.insert(logoutDead)
-			.values({ id, ...logout, createdAt: new Date() })
+			.values({ id, ...logout, sid: logout.sid ?? "", createdAt: new Date() })
 			.onConflictDoNothing(),
 	]);
 	console.warn(`back-channel logout to client ${logout.clientId} reached the dead-letter queue`);

@@ -6,7 +6,8 @@ import { type CronStep, recordRun } from "./jobs";
 export interface OwedLogout {
 	clientId: string;
 	sub: string;
-	sid: string;
+	/** Left out where the whole account was signed out. The tables hold an empty text for it. */
+	sid?: string | undefined;
 }
 
 /** The Queue binding method used here, kept narrow so failure paths can be tested. */
@@ -33,7 +34,7 @@ export async function queueOrStoreLogout(
 	try {
 		await db
 			.insert(schema.logoutOutbox)
-			.values({ id, ...logout, createdAt: new Date() })
+			.values({ id, ...logout, sid: logout.sid ?? "", createdAt: new Date() })
 			.run();
 		stored = true;
 	} catch (error) {
@@ -93,7 +94,8 @@ export async function flushLogoutOutbox(
 	let failed = 0;
 	for (const row of rows) {
 		try {
-			await queue.send({ clientId: row.clientId, sub: row.sub, sid: row.sid }, { delaySeconds: 0 });
+			const { clientId, sub, sid } = row;
+			await queue.send({ clientId, sub, ...(sid && { sid }) }, { delaySeconds: 0 });
 			await db.delete(schema.logoutOutbox).where(eq(schema.logoutOutbox.id, row.id)).run();
 		} catch (error) {
 			failed++;

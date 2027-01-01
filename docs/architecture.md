@@ -436,8 +436,10 @@ above proves it, and the invitation is waiting.
   left for a sign-up code or a password reset by inviting it.
 - **It lasts 7 days.** Asking again replaces it, and the old link stops working. The cron deletes expired
   ones, since an address in one may have nothing to do with this deployment.
-- **It outlives the person who sent it** leaving the workspace, until someone withdraws it or it expires.
-  They may have gone for reasons that have nothing to do with it, and admins can see and withdraw it.
+- **It counts only while the person who sent it may still invite there**, as an owner or admin. Once they
+  leave the workspace or lose that role, it is no longer offered, and taking it answers that it no longer
+  counts and to ask an owner or admin there for a new one. Declining it still works. Admins can see and
+  withdraw it as before.
 - **The page does not claim that the email went.** It is sent after the answer, so the page cannot know. Each
   open invitation has its link to copy, for those who may invite. It is the link the email carries, and no
   use to anyone who has not proven the address.
@@ -582,7 +584,9 @@ to do about it, where someone who does not belong is told nothing.
 - **A refresh lasts as long as the session behind it, where the rule is on.** A session that has ended
   cannot say how it was made, and the provider clears it from the token. So in a workspace with the rule on,
   signing out of ID, or a session running out after its seven days, ends what `offline_access` gave, and the
-  app sends the person back to sign in. Off, a refresh token outlives the session as before. Keeping the
+  app sends the person back to sign in. Off, a refresh token outlives the session as before, with three
+  exceptions that hold either way: a changed password, a reset and "Sign out of everything" revoke the
+  account's OAuth tokens except those of a session still signed in, as an address change does. Keeping the
   method on the token itself would lift this, and is not done.
 - **What is already held is not taken away.** Turning the rule on deletes nothing: an access token from
   before it runs out within the hour, and a refresh token from a sign-in with one factor, or from a session
@@ -1074,6 +1078,19 @@ has to look at each again, drop what upstream has fixed, and move the rest.
   line passes what the provider already has. Without it the hook gets no session, which refuses everyone
   in such a workspace and nobody else, and `test/require-two-factor.test.ts` fails.
 
+## Signed out as a whole
+
+A logout that names a session (`sid`) means that one session ended: one browser signed out, or a
+session was taken back. An app ends what hangs on that session, and nothing else of the person's.
+After a password reset, a password change, "Sign out of everything" (not "the other browsers") and
+an account deletion, ID also sends each app the person used, and that takes back-channel logouts, one
+logout with `sub` and no `sid` (Back-Channel Logout 1.0, section 2.4). An app then ends all of the
+person's sessions, and what keeps acting for them without a browser, such as a connected assistant.
+The same app may get both kinds for one event; the second changes nothing. "Used" means ID holds a
+consent or a token of theirs for the app when they are signed out, so an app whose rows the nightly
+cleanup has already removed is not told. It goes straight to the queue below, so a deployment without
+the binding does not send it.
+
 ## Logouts an app missed
 
 Signing out of ID promises to end the person's session in every app, so a logout an app missed goes on
@@ -1094,7 +1111,8 @@ keep them, and the retry skips rows past
 that age rather than give them a fresh retry window on the Queue. A failed prune does not hold back
 the retries of the same firing either; its error is raised after them.
 The message holds who and which session, not the token: a logout token lives two minutes and apps refuse
-old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid` and a new `jti`. The
+old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid`, where it names one,
+and a new `jti`. The
 queue tries again after a minute, then twice as long each time up to six hours, for about 20 hours. A refusal
 (any answer that is not a success, a 5xx, 408 or 429) is counted and ends it, as it would only repeat, and so
 does an app that was deleted or no longer takes logouts. Then

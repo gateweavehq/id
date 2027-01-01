@@ -89,6 +89,7 @@
 	"invitation_join": "Join workspace",
 	"invitation_decline": "Decline",
 	"invitation_gone": "That invitation does not exist, or it is not for this account. It may have expired or been withdrawn, or you have already answered it.",
+	"invitation_sender_cannot_invite": "This invitation no longer counts: the person who sent it can no longer invite to this workspace. Ask an owner or admin there to invite you again.",
 	"invitation_already_member": "That person is already a member.",
 	"invitation_full": "This workspace has as many members as it can hold.",
 	"role_owner": "owner",

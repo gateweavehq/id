@@ -44,7 +44,9 @@ function Invitation() {
 	const { email } = Route.useRouteContext();
 	const router = useRouter();
 	const [invitation, setInvitation] = useState<InvitationForYou | null>(null);
-	const [state, setState] = useState<"loading" | "ready" | "missing" | "failed">("loading");
+	const [state, setState] = useState<"loading" | "ready" | "missing" | "stale" | "failed">(
+		"loading",
+	);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	useDocumentTitle(sayText(say, "Invitation"));
@@ -54,6 +56,13 @@ function Invitation() {
 			.$fetch<InvitationForYou>(`/workspaces/invitation?${new URLSearchParams({ id })}`)
 			.then((result) => {
 				if (result.error) {
+					// One whose sender can no longer invite cannot be taken, and says why. Declining still works.
+					const { code } = result.error as { code?: string };
+					if (code === "INVITATION_SENDER_CANNOT_INVITE") {
+						setError(workspaceFailure({ code }));
+						setState("stale");
+						return;
+					}
 					setState(result.error.status === 404 ? "missing" : "failed");
 					return;
 				}
@@ -117,6 +126,30 @@ function Invitation() {
 				<Button asChild variant="outline" className="w-full">
 					<Link to="/workspaces">{say("Your workspaces")}</Link>
 				</Button>
+			</AuthPage>
+		);
+	}
+
+	if (state === "stale") {
+		return (
+			<AuthPage title="Invitation">
+				{error && (
+					<p role="alert" className="text-sm text-destructive">
+						{say(error)}
+					</p>
+				)}
+				<div className="flex flex-wrap gap-2">
+					<Button asChild variant="outline">
+						<Link to="/workspaces">{say("Your workspaces")}</Link>
+					</Button>
+					<LiveButton
+						variant="ghost"
+						disabled={pending}
+						onClick={() => answer("/organization/reject-invitation")}
+					>
+						{say("Decline")}
+					</LiveButton>
+				</div>
 			</AuthPage>
 		);
 	}

@@ -165,6 +165,66 @@ function count(table: string, column: string, value: string) {
 		.first<number>("n");
 }
 
+describe("an invitation whose sender can no longer invite", () => {
+	async function setUp() {
+		const owner = await newPerson("Olivia");
+		const workspace = await newWorkspace(owner);
+		const admin = await newPerson("Adam");
+		const adminMemberId = await join(admin, workspace, owner, "admin");
+		const guest = await newPerson("Gus");
+		const invitationId = await invite(admin, workspace, guest.email, "admin");
+		return { owner, workspace, admin, adminMemberId, guest, invitationId };
+	}
+	const accept = (who: Person, invitationId: string) =>
+		api("/organization/accept-invitation", { who, client: newClient(), body: { invitationId } });
+
+	it("is not taken once the sender is no longer an admin, and says so", async () => {
+		const { owner, workspace, adminMemberId, guest, invitationId } = await setUp();
+		const demoted = await api("/organization/update-member-role", {
+			who: owner,
+			client: newClient(),
+			body: { organizationId: workspace.id, memberId: adminMemberId, role: "member" },
+		});
+		expect(demoted.status).toBe(200);
+
+		const refused = await accept(guest, invitationId);
+		expect(refused.status).toBe(403);
+		expect(((await refused.json()) as { code: string }).code).toBe(
+			"INVITATION_SENDER_CANNOT_INVITE",
+		);
+		expect((await details(owner, workspace)).members.map((m) => m.email)).not.toContain(
+			guest.email,
+		);
+		const shown = await api(`/workspaces/invitation?id=${invitationId}`, { who: guest });
+		expect(shown.status).toBe(403);
+		// Declining it still works.
+		const declined = await api("/organization/reject-invitation", {
+			who: guest,
+			client: newClient(),
+			body: { invitationId },
+		});
+		expect(declined.status).toBe(200);
+	});
+
+	it("is not taken once the sender was removed", async () => {
+		const { owner, workspace, adminMemberId, guest, invitationId } = await setUp();
+		const removed = await api("/organization/remove-member", {
+			who: owner,
+			client: newClient(),
+			body: { organizationId: workspace.id, memberIdOrEmail: adminMemberId },
+		});
+		expect(removed.status).toBe(200);
+		expect((await accept(guest, invitationId)).status).toBe(403);
+	});
+
+	it("is taken as before while the sender may still invite", async () => {
+		const { owner, workspace, guest, invitationId } = await setUp();
+		expect((await accept(guest, invitationId)).status).toBe(200);
+		const member = (await details(owner, workspace)).members.find((m) => m.email === guest.email);
+		expect(member?.role).toBe("admin");
+	});
+});
+
 describe("what can be reached", () => {
 	it.each([
 		["GET", "/organization/list"],

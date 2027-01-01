@@ -334,6 +334,8 @@ const FAILURES: Record<string, string> = {
 	SECOND_FACTOR_FIRST:
 		"Sign in with a passkey, or with your password and a code from your authenticator, then try this again. As you are signed in now, this workspace's apps would turn you away too.",
 	SESSION_NOT_FRESH: "You signed in a while ago. Sign out and sign in again, then try this again.",
+	INVITATION_SENDER_CANNOT_INVITE:
+		"This invitation no longer counts: the person who sent it can no longer invite to this workspace. Ask an owner or admin there to invite you again.",
 };
 
 /** Answers of the server that carry a value, by their English, and the words a page looks up for them. */

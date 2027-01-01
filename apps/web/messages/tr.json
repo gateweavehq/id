@@ -89,6 +89,7 @@
 	"invitation_join": "Çalışma alanına katıl",
 	"invitation_decline": "Reddet",
 	"invitation_gone": "Böyle bir davet yok ya da bu hesap için değil. Süresi dolmuş veya geri çekilmiş olabilir ya da daha önce yanıtlamış olabilirsiniz.",
+	"invitation_sender_cannot_invite": "Bu davet artık geçerli değil: gönderen kişi bu çalışma alanına artık davet gönderemiyor. Oradaki bir sahipten veya yöneticiden sizi yeniden davet etmesini isteyin.",
 	"invitation_already_member": "Bu kişi zaten üye.",
 	"invitation_full": "Bu çalışma alanı alabileceği en fazla üye sayısına ulaşmış.",
 	"role_owner": "sahip",

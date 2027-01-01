@@ -124,6 +124,40 @@ describe("the daily cron", () => {
 		expect(await has("oauth_refresh_token", "live-refresh")).toBe(true);
 	});
 
+	it("keeps an expired token while its session is live, and deletes it once the session is gone", async () => {
+		const { row, clientId } = appRow({
+			app: "a-session-app",
+			name: "A session app",
+			redirectUris: ["https://a-session-app.test/callback"],
+		});
+		const addToken = (rowId: string, sessionId: string) =>
+			id.db
+				.prepare(
+					"INSERT INTO oauth_access_token (id, token, client_id, user_id, session_id, expires_at, created_at, scopes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+				)
+				.bind(
+					rowId,
+					`token-${rowId}`,
+					clientId,
+					"someone",
+					sessionId,
+					Date.now() - HOUR,
+					Date.now(),
+					"[]",
+				);
+		await id.db.batch([
+			id.db.prepare(insertStatement(row)),
+			addSession("session-with-token-live", Date.now() + HOUR),
+			addSession("session-with-token-ended", Date.now() - HOUR),
+			addToken("token-of-live", "session-with-token-live"),
+			addToken("token-of-ended", "session-with-token-ended"),
+		]);
+		await id.runCron();
+		expect(await has("oauth_access_token", "token-of-live")).toBe(true);
+		expect(await has("oauth_access_token", "token-of-ended")).toBe(false);
+		expect(await has("session", "session-with-token-live")).toBe(true);
+	});
+
 	// The row is what refuses a second use, so it has to stay as long as the assertion itself passes.
 	it("deletes used client assertions past their end and leaves live ones", async () => {
 		const addAssertion = (rowId: string, expiresAt: number) =>

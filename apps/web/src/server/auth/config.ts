@@ -9,7 +9,9 @@ import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { passwordResetEmail } from "../email/templates";
 import { preferredLanguage } from "../preferred-language";
+import { accountLogout } from "./account-logout";
 import { allowedAppsPlugin } from "./allowed-apps";
+import { appTokens, revokeAppTokens } from "./app-tokens";
 import { auditDatabaseHooks, auditLog, auditRecorder, whereFrom } from "./audit";
 import { breachedPasswords } from "./breached-passwords";
 import { confirmFactor } from "./confirm-factor";
@@ -121,6 +123,11 @@ export function createAuth(config: AuthConfig) {
 	const alwaysPassTestKey =
 		config.turnstileTestMode === true &&
 		config.turnstileSecretKey === TURNSTILE_TEST_KEYS.alwaysPass.secretKey;
+	// Without a provider no app signed anyone in.
+	const signedOut = config.oidc?.signedOut && {
+		pairwiseSecret: config.oidc.pairwiseSecret,
+		send: config.oidc.signedOut,
+	};
 	const record = auditRecorder(config.db, config.runInBackground);
 	const audit = auditDatabaseHooks(config.db, record);
 
@@ -184,6 +191,8 @@ export function createAuth(config: AuthConfig) {
 			// A reset is how someone takes an account back, so it ends every other session.
 			revokeSessionsOnPasswordReset: true,
 			onPasswordReset: async ({ user }, request) => {
+				// Every session ended with the reset; what apps may refresh ends with them.
+				await revokeAppTokens(config.db, user.id);
 				record("password_changed", {
 					userId: user.id,
 					// Without email nobody can ask for a reset, so this came from the server's owner. A link
@@ -293,7 +302,10 @@ export function createAuth(config: AuthConfig) {
 			...(config.checkBreachedPasswords ? [breachedPasswords()] : []),
 			firstPassword(),
 			passwordChange(mailer),
+			// After it: once the sessions have ended, what apps may refresh ends too.
+			appTokens(config.db),
 			passwordRemoval(record),
+			...(signedOut ? [accountLogout(config.db, signedOut)] : []),
 			// A passkey is bound to a host for good, so it has to be set on purpose, as the issuer does.
 			...(config.baseURL
 				? passkeyPlugins(config.db, {
@@ -322,7 +334,7 @@ export function createAuth(config: AuthConfig) {
 				? [emailChange({ db: config.db, mailer, record, allow: config.allowEmailChange })]
 				: []),
 			auditLog(config.db, record),
-			deleteAccountPlugin({ db: config.db, mailer, record }),
+			deleteAccountPlugin({ db: config.db, mailer, record, signedOut }),
 			deploymentPlugin({
 				db: config.db,
 				mailer,

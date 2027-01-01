@@ -9,7 +9,7 @@ import { type OwedLogout, queueOrStoreLogout } from "./logout-outbox";
 
 // "Logouts an app missed" in docs/architecture.md.
 
-/** A back-channel logout the provider's three tries could not deliver: who, and which session. */
+/** A back-channel logout still to deliver: who, and which session, if it is about one. */
 export type UndeliveredLogout = OwedLogout;
 
 /** The app has just had three tries over about 20 seconds, so the next waits a minute, then doubles. */
@@ -27,7 +27,10 @@ function retryDelay(attempt: number): number {
  * Hands a logout the app missed to the queue. Only who and which session go on it, not the token: a
  * logout token lives two minutes, and apps refuse old ones, so every try signs a new one.
  */
-export async function queueLogout(logout: UndeliveredLogout): Promise<void> {
+export async function queueLogout(
+	logout: UndeliveredLogout,
+	delaySeconds = retryDelay(1),
+): Promise<void> {
 	if (!env.LOGOUTS) {
 		console.warn(
 			`back-channel logout to client ${logout.clientId} missed, with no queue to try again`,
@@ -36,13 +39,18 @@ export async function queueLogout(logout: UndeliveredLogout): Promise<void> {
 		return;
 	}
 	try {
-		await queueOrStoreLogout(db, env.LOGOUTS, logout, retryDelay(1));
+		await queueOrStoreLogout(db, env.LOGOUTS, logout, delaySeconds);
 	} catch (error) {
 		console.warn(
 			`back-channel logout to client ${logout.clientId} could not be handed on: ${errorName(error)}`,
 		);
 		await loseLogout();
 	}
+}
+
+/** A logout of a whole account, which nothing has tried yet: the queue sends it at once. */
+export async function queueAccountLogout(logout: UndeliveredLogout): Promise<void> {
+	await queueLogout(logout, 0);
 }
 
 /** Counts a logout that no try is left for. Never throws: signing out goes on. */
@@ -98,7 +106,8 @@ async function deliver({ clientId, sub, sid }: UndeliveredLogout): Promise<"done
 			iss: jwt?.jwt?.issuer ?? context.baseURL,
 			aud: clientId,
 			sub,
-			sid,
+			// Left out of a logout of the whole account (section 2.4 of the specification).
+			...(sid && { sid }),
 			iat,
 			exp: iat + LOGOUT_TOKEN_LIFETIME_SECONDS,
 			jti: crypto.randomUUID(),

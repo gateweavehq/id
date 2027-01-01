@@ -7,6 +7,7 @@ import { SECOND_FACTOR_MISSING } from "../../lib/sign-in-method";
 import { PKCE_LEFT_OUT } from "../../lib/sign-in-refusal";
 import type { Database } from "../db";
 import { schema } from "../db";
+import type { OwedLogout } from "../logout-outbox";
 import { allowsHttpRedirectUri } from "./app-row";
 import { type RecordEvent, whereFrom } from "./audit";
 import { hasPasskey } from "./passkeys";
@@ -25,6 +26,8 @@ export interface OidcConfig {
 	issuer: string;
 	/** Gives each app its own id for each person. Rotating it changes every one of them. */
 	pairwiseSecret: string;
+	/** Hands on a logout that names a person and no session. */
+	signedOut?: ((logout: OwedLogout) => Promise<void>) | undefined;
 	/** Turns on machine clients: client_credentials with private_key_jwt, never a shared secret. */
 	machineClients?: boolean | undefined;
 	/** Takes a back-channel logout that an app missed, to try again later. */
