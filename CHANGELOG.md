@@ -7,6 +7,10 @@ Notable changes to Gateweave ID, newest first. The format follows
 Each version's [GitHub release](https://github.com/gateweavehq/id/releases) carries the same notes.
 Publishing a release deploys it to Gateweave Cloud.
 
+## [0.24.16] - 2027-01-01
+
+- Find list entries and members by their words
+
 ## [0.24.15] - 2027-01-01
 
 - `/health/jobs` shows for an hour that the email service refused to send (not a refusal by one recipient), a GitHub sign-in that fails for the server's own reason, and a human check whose script does not run.
