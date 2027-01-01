@@ -171,6 +171,10 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 const sent = [];
 export default class Outbox extends WorkerEntrypoint {
 	async send(message) {
+		if (message.to.startsWith("refused@")) throw new Error("the email service refused");
+		if (message.to.startsWith("bounced@")) {
+			throw Object.assign(new Error("suppressed"), { code: "E_RECIPIENT_SUPPRESSED" });
+		}
 		sent.push(message);
 		return { messageId: crypto.randomUUID() };
 	}

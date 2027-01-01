@@ -1,4 +1,5 @@
 import { type Column, inArray, lt } from "drizzle-orm";
+import { countLostLogouts } from "../jobs";
 import type { Database } from "./index";
 import { schema } from "./index";
 
@@ -16,14 +17,17 @@ async function pruneOlder(
 		| typeof schema.invitation
 		| typeof schema.deploymentInvitation
 		| typeof schema.logoutOutbox
+		| typeof schema.logoutDead
 		| typeof schema.auditEvent,
 	column: Column,
 	before: Date,
-) {
+): Promise<number> {
+	let removed = 0;
 	for (;;) {
 		const expired = db.select({ id: table.id }).from(table).where(lt(column, before)).limit(BATCH);
 		const { meta } = await db.delete(table).where(inArray(table.id, expired)).run();
-		if (meta.changes < BATCH) return;
+		removed += meta.changes;
+		if (meta.changes < BATCH) return removed;
 	}
 }
 
@@ -36,16 +40,23 @@ export const AUDIT_RETENTION_DAYS = 90;
 export const LOGOUT_OUTBOX_RETENTION_HOURS = 24;
 
 /**
- * Deletes logout outbox rows past their retention. The five-minute cron runs it as well as the daily
- * one: with the daily run alone, a row written just after it would stay for nearly two days.
+ * Deletes logout outbox rows past their retention, and dead-lettered logouts with them. An outbox row
+ * deleted here was never handed over, so it is counted as lost. The five-minute cron runs this as well
+ * as the daily one: with the daily run alone, a row written just after it would stay for nearly two days.
  */
-export function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void> {
-	return pruneOlder(
-		db,
-		schema.logoutOutbox,
-		schema.logoutOutbox.createdAt,
-		new Date(now.getTime() - LOGOUT_OUTBOX_RETENTION_HOURS * 3_600_000),
-	);
+export async function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void> {
+	const before = new Date(now.getTime() - LOGOUT_OUTBOX_RETENTION_HOURS * 3_600_000);
+	const lost = await pruneOlder(db, schema.logoutOutbox, schema.logoutOutbox.createdAt, before);
+	if (lost > 0) {
+		console.warn(`${lost} owed logouts deleted without reaching the queue`);
+		try {
+			await countLostLogouts(db, lost).run();
+		} catch {
+			// The rows are gone, and the log line above is what is left of them.
+			console.warn("could not count the deleted logouts");
+		}
+	}
+	await pruneOlder(db, schema.logoutDead, schema.logoutDead.createdAt, before);
 }
 
 /**
@@ -63,7 +74,7 @@ export function pruneLogoutOutbox(db: Database, now = new Date()): Promise<void>
  */
 export async function pruneExpired(db: Database): Promise<void> {
 	const now = new Date();
-	const prunes: (() => Promise<void>)[] = [
+	const prunes: (() => Promise<unknown>)[] = [
 		() => pruneLogoutOutbox(db, now),
 		() => pruneOlder(db, schema.session, schema.session.expiresAt, now),
 		() => pruneOlder(db, schema.verification, schema.verification.expiresAt, now),

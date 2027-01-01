@@ -12,6 +12,8 @@ export interface Email {
 	 * from every other email to the address, so no other email can use up what is left for one.
 	 */
 	wayIn?: true;
+	/** A code that does not count with the ways in, such as the one for a change of address. */
+	code?: true;
 }
 
 export interface Mailer {

@@ -107,12 +107,27 @@ export const authRateLimits: NonNullable<BetterAuthRateLimitOptions["customStora
 	},
 };
 
+/** Email Service will not mail this one address, such as one that bounced: says nothing about the rest. */
+function refusesThisAddress(error: unknown): boolean {
+	return (
+		error instanceof Error &&
+		"code" in error &&
+		typeof error.code === "string" &&
+		error.code.startsWith("E_RECIPIENT_")
+	);
+}
+
 /**
  * Caps how many emails any one address gets, however many clients ask for them. Over the cap,
  * an email is dropped without telling the requester, as a reset for an unknown address is. Reset
  * links and sign-up codes have a cap of their own, which other emails do not count against.
+ * `codeMailSent` hears whether each email with a code or such a link was accepted. An
+ * address that Email Service refuses by itself is left out.
  */
-export function limitRecipients(mailer: Mailer | undefined): Mailer | undefined {
+export function limitRecipients(
+	mailer: Mailer | undefined,
+	codeMailSent?: (accepted: boolean) => Promise<void>,
+): Mailer | undefined {
 	if (!mailer) return undefined;
 	return {
 		async send(email) {
@@ -124,8 +139,15 @@ export function limitRecipients(mailer: Mailer | undefined): Mailer | undefined 
 				console.warn("email: not sent, this address got too many emails recently");
 				return;
 			}
-			const { wayIn: _wayIn, ...sent } = email;
-			await mailer.send(sent);
+			const { wayIn, code, ...sent } = email;
+			if (!wayIn && !code) return mailer.send(sent);
+			try {
+				await mailer.send(sent);
+			} catch (error) {
+				if (!refusesThisAddress(error)) await codeMailSent?.(false);
+				throw error;
+			}
+			await codeMailSent?.(true);
 		},
 	};
 }

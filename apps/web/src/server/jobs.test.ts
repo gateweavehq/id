@@ -1,0 +1,178 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDb, schema } from "./db";
+import { faulty, migratedD1 } from "./db/faulty-d1";
+import { CODE_MAIL, jobHealth, jobHealthResponse, recordRun } from "./jobs";
+import { consumeLogouts } from "./logout-consumer";
+import { OUTBOX_CRON, runCron } from "./logout-outbox";
+
+let real: D1Database;
+let dispose: () => Promise<void>;
+
+beforeAll(async () => {
+	({ d1: real, dispose } = await migratedD1("jobs-test"));
+});
+
+afterAll(async () => {
+	await dispose?.();
+});
+
+const DAY = 86_400_000;
+const logout = { clientId: "track", sub: "pairwise-person", sid: "ended-session" };
+const queue = { send: async () => {} };
+
+beforeEach(async () => {
+	const db = createDb(real);
+	await db.delete(schema.logoutOutbox).run();
+	await db.delete(schema.logoutDead).run();
+	await db.delete(schema.jobRun).run();
+	vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+
+async function state(name: string, now?: number) {
+	const { jobs } = await jobHealth(createDb(real), new Set(), now);
+	return jobs.find((job) => job.name === name)?.state;
+}
+
+async function lost() {
+	const rows = await createDb(real).select().from(schema.jobRun);
+	return rows.find((row) => row.name === "logout-delivery")?.count ?? 0;
+}
+
+function message(id: string, attempts: number, body: unknown = logout) {
+	return { id, attempts, body, timestamp: new Date(), ack: vi.fn(), retry: vi.fn() };
+}
+
+function batch(queueName: string, messages: ReturnType<typeof message>[]) {
+	return { queue: queueName, messages } as unknown as MessageBatch<unknown>;
+}
+
+const retryDelay = (attempt: number) => attempt * 60;
+
+describe("the logout consumer", () => {
+	it("puts a message that throws back with a pause, and goes on with the rest", async () => {
+		const first = message("one", 1);
+		const second = message("two", 1);
+		const deliver = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("D1 is away"))
+			.mockResolvedValue("done");
+		await consumeLogouts(createDb(real), batch("logouts", [first, second]), {
+			deliver,
+			retryDelay,
+		});
+		expect(first.retry).toHaveBeenCalledWith({ delaySeconds: 120 });
+		expect(first.ack).not.toHaveBeenCalled();
+		expect(second.ack).toHaveBeenCalled();
+	});
+
+	it("counts a logout given up after 12 tries, and shows it for a day", async () => {
+		const last = message("one", 12);
+		await consumeLogouts(createDb(real), batch("logouts", [last]), {
+			deliver: async () => "again",
+			retryDelay,
+		});
+		expect(last.ack).toHaveBeenCalled();
+		expect(await lost()).toBe(1);
+		expect(await state("logout-delivery")).toBe("failed");
+		expect(await state("logout-delivery", Date.now() + DAY + 60_000)).toBe("ok");
+	});
+
+	it("keeps and counts a dead-lettered logout once, without sending it", async () => {
+		const deliver = vi.fn();
+		for (const each of [message("one", 1), message("one", 2)]) {
+			await consumeLogouts(createDb(real), batch("logouts-dead", [each]), { deliver, retryDelay });
+			expect(each.ack).toHaveBeenCalled();
+		}
+		expect(deliver).not.toHaveBeenCalled();
+		expect(await createDb(real).select().from(schema.logoutDead)).toMatchObject([logout]);
+		expect(await state("logout-delivery")).toBe("failed");
+	});
+});
+
+describe("logouts deleted unsent", () => {
+	it("counts an outbox row deleted past its retention", async () => {
+		await createDb(real)
+			.insert(schema.logoutOutbox)
+			.values({ id: "old", ...logout, createdAt: new Date(Date.now() - DAY - 60_000) })
+			.run();
+		await runCron(createDb(real), OUTBOX_CRON, queue);
+		expect(await lost()).toBe(1);
+		expect(await state("logout-delivery")).toBe("failed");
+	});
+});
+
+describe("the cron's steps", () => {
+	it("are ok after a run and late after twice their interval and 15 minutes", async () => {
+		await runCron(createDb(real), OUTBOX_CRON, queue);
+		await runCron(createDb(real), "17 3 * * *", queue);
+		expect((await jobHealth(createDb(real))).ok).toBe(true);
+		expect(await state("logout-cleanup", Date.now() + 24 * 60_000)).toBe("ok");
+		expect(await state("logout-cleanup", Date.now() + 26 * 60_000)).toBe("late");
+		expect(await state("daily-cleanup", Date.now() + 2 * DAY)).toBe("ok");
+		expect(await state("daily-cleanup", Date.now() + 2 * DAY + 16 * 60_000)).toBe("late");
+	});
+
+	it("shows the step that failed", async () => {
+		const { database, state: fault } = faulty(real);
+		fault.only = /^delete from "session"/i;
+		fault.failures = 1;
+		await expect(runCron(createDb(database), "17 3 * * *", queue)).rejects.toThrow();
+		expect(await state("daily-cleanup")).toBe("failed");
+		expect(await state("logout-handoff")).toBe("ok");
+	});
+
+	it("shows a handoff the queue refused", async () => {
+		await createDb(real)
+			.insert(schema.logoutOutbox)
+			.values({ id: "owed", ...logout, createdAt: new Date(Date.now() - 3_600_000) })
+			.run();
+		await runCron(createDb(real), OUTBOX_CRON, {
+			send: async () => {
+				throw new Error("queue unavailable");
+			},
+		});
+		expect(await state("logout-handoff")).toBe("failed");
+	});
+});
+
+describe("code mail", () => {
+	it("is failed only while the last try failed", async () => {
+		await recordRun(createDb(real), CODE_MAIL, false);
+		expect(await state(CODE_MAIL)).toBe("failed");
+		await recordRun(createDb(real), CODE_MAIL, true);
+		expect(await state(CODE_MAIL)).toBe("ok");
+		const [row] = await createDb(real).select().from(schema.jobRun);
+		expect(row?.failedAt).toBeInstanceOf(Date);
+		expect(row?.succeededAt).toBeInstanceOf(Date);
+	});
+});
+
+describe("GET /health/jobs", () => {
+	const ask = (d1: D1Database, method = "GET") =>
+		jobHealthResponse(new Request("https://id.test/health/jobs", { method }), createDb(d1));
+
+	it("answers names, ages and states, with 503 once one is not ok", async () => {
+		await recordRun(createDb(real), CODE_MAIL, true);
+		const well = await ask(real);
+		expect(well.status).toBe(200);
+		expect(well.headers.get("cache-control")).toBe("public, max-age=60");
+		expect(await well.json()).toEqual({
+			ok: true,
+			jobs: [{ name: CODE_MAIL, ageMinutes: 0, state: "ok" }],
+		});
+		await recordRun(createDb(real), CODE_MAIL, false);
+		expect((await ask(real)).status).toBe(503);
+	});
+
+	it("answers an empty list when the database cannot be read", async () => {
+		const { database, state: fault } = faulty(real);
+		fault.failures = 99;
+		const answer = await ask(database);
+		expect(answer.status).toBe(503);
+		expect(await answer.json()).toEqual({ ok: false, jobs: [] });
+	});
+
+	it("is read only", async () => {
+		expect((await ask(real, "POST")).status).toBe(405);
+	});
+});

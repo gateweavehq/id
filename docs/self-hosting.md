@@ -62,10 +62,30 @@ bun run deploy
 
 `bun run wrangler` runs the Wrangler version ID pins, from the repository root. The Worker, its database and its
 queue are named `gateweave-id`, `gateweave-id` and `gateweave-id-logouts`. To use other names, change `name`,
-`database_name` and both `queue` lines at the top of `wrangler.jsonc` before the first deploy.
+`database_name` and every queue name at the top of `wrangler.jsonc` before the first deploy.
 
 The first deploy creates the database and the queue, generates `BETTER_AUTH_SECRET` (it is never shown), then
 applies the migrations. Every later `bun run deploy` builds, applies new migrations, and only then deploys.
+
+### The dead-letter queue
+
+A queued logout that fails every retry goes to a second queue, which the Worker reads too. Neither Wrangler nor
+the button's form makes it, so create it once, before the first deploy, and before updating a server from a
+release that had no such queue:
+
+```sh
+bun run wrangler queues create gateweave-id-logouts-dead
+```
+
+Without it the deploy stops and names the missing queue. Its name is the first queue's with `-dead` on the end,
+which is how the Worker tells the two apart.
+
+## Watching the jobs
+
+`GET /health/jobs` is public and says whether ID's background jobs are well: the cron steps, lost logouts and the
+mails that carry a code. It answers 200 or 503 with names, ages in minutes and `ok`, `late` or `failed`, and holds
+no counts, addresses or error text. Point an uptime monitor at it. [Job health](architecture.md#job-health) has
+what each one means.
 
 ## Where the database lives
 
@@ -90,7 +110,8 @@ Cloudflare can keep data inside the EU, the US or FedRAMP data centers. Each par
 
 - **The database**: `bun run wrangler d1 create gateweave-id --jurisdiction eu`, before the first deploy, then use it as
   above. A database's jurisdiction can't change once it exists.
-- **The logout queue**: `bun run wrangler queues create gateweave-id-logouts --jurisdiction eu`, before the first deploy.
+- **The logout queues**: `bun run wrangler queues create gateweave-id-logouts --jurisdiction eu`, and the same for
+  `gateweave-id-logouts-dead`, before the first deploy.
 - **Rate limits**: set `DURABLE_OBJECT_JURISDICTION` to `eu`. Their counts, kept under hashed addresses, start again
   there.
 

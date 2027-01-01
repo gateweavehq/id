@@ -182,3 +182,32 @@ export const signUpAllow = sqliteTable(
 		check("sign_up_allow_note", sql`length(${table.note}) <= 200`),
 	],
 );
+
+/**
+ * "Job health" in docs/architecture.md. One row for each job `/health/jobs` answers for: whether it
+ * went well the last time, when it last did and last did not, and how many owed logouts were lost.
+ * It holds no address, no error text and nothing of who.
+ */
+export const jobRun = sqliteTable("job_run", {
+	name: text("name").primaryKey(),
+	ok: integer("ok", { mode: "boolean" }).notNull(),
+	succeededAt: integer("succeeded_at", { mode: "timestamp_ms" }),
+	failedAt: integer("failed_at", { mode: "timestamp_ms" }),
+	count: integer("count").notNull().default(0),
+});
+
+/**
+ * Logouts the Queue gave up on and handed to the dead-letter queue, kept as long as the outbox's
+ * rows. The key is the Queue's message id, so a message delivered twice is one row.
+ */
+export const logoutDead = sqliteTable(
+	"logout_dead",
+	{
+		id: text("id").primaryKey(),
+		clientId: text("client_id").notNull(),
+		sub: text("sub").notNull(),
+		sid: text("sid").notNull(),
+		createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+	},
+	(table) => [index("logout_dead_created_at_idx").on(table.createdAt)],
+);
