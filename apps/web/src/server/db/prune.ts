@@ -1,4 +1,4 @@
-import { type Column, inArray, lt, sql } from "drizzle-orm";
+import { and, type Column, eq, gte, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { countLostLogouts } from "../jobs";
 import type { Database } from "./index";
 import { schema } from "./index";
@@ -31,6 +31,45 @@ async function pruneOlder(
 		const { meta } = lost
 			? (await db.batch([countLostLogouts(db, sql`(select count(*) from ${expired})`), remove]))[1]
 			: await remove.run();
+		removed += meta.changes;
+		if (meta.changes < BATCH) return removed;
+	}
+}
+
+/**
+ * Deletes tokens past their time, except those of a session that is still live: they are how
+ * signing out, deleting the account or changing the password finds the apps to tell, and most apps
+ * hold no refresh token, only access tokens that end within the hour. Once the session ends or
+ * goes, its tokens go with the next run.
+ */
+async function pruneTokens(
+	db: Database,
+	table: typeof schema.oauthRefreshToken | typeof schema.oauthAccessToken,
+	now: Date,
+): Promise<number> {
+	let removed = 0;
+	for (;;) {
+		const expired = db
+			.select({ id: table.id })
+			.from(table)
+			.where(
+				and(
+					lt(table.expiresAt, now),
+					or(
+						isNull(table.sessionId),
+						notExists(
+							db
+								.select({ id: schema.session.id })
+								.from(schema.session)
+								.where(
+									and(eq(schema.session.id, table.sessionId), gte(schema.session.expiresAt, now)),
+								),
+						),
+					),
+				),
+			)
+			.limit(BATCH);
+		const { meta } = await db.delete(table).where(inArray(table.id, expired)).run();
 		removed += meta.changes;
 		if (meta.changes < BATCH) return removed;
 	}
@@ -100,8 +139,8 @@ export async function pruneExpired(db: Database): Promise<void> {
 		() => pruneOlder(db, schema.session, schema.session.expiresAt, now),
 		() => pruneOlder(db, schema.verification, schema.verification.expiresAt, now),
 		// Refresh tokens first, because deleting one takes the access tokens made from it along.
-		() => pruneOlder(db, schema.oauthRefreshToken, schema.oauthRefreshToken.expiresAt, now),
-		() => pruneOlder(db, schema.oauthAccessToken, schema.oauthAccessToken.expiresAt, now),
+		() => pruneTokens(db, schema.oauthRefreshToken, now),
+		() => pruneTokens(db, schema.oauthAccessToken, now),
 		// A minute later than its end: the verifier counts in whole seconds, so it takes an assertion a little longer.
 		() =>
 			pruneOlder(

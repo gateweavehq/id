@@ -1217,7 +1217,110 @@ describe("what the database holds", () => {
 	});
 });
 
+describe("ending every session", () => {
+	const refusedRefresh = { error: "invalid_grant" };
+
+	it("ends what an app may refresh when the person signs out of everything, and no one else's", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const other = await newPerson();
+		const { tokens } = await signInToApp(app, person);
+		const { tokens: othersTokens } = await signInToApp(app, other);
+
+		const out = await api("/revoke-sessions", {
+			client: person.client,
+			cookie: person.cookie,
+			body: {},
+		});
+		expect(out.status).toBe(200);
+		await expect(refresh(app, tokens.refresh_token)).rejects.toMatchObject(refusedRefresh);
+		// The other person signed out of nothing, so their app goes on.
+		expect((await refresh(app, othersTokens.refresh_token)).access_token).toBeTruthy();
+	});
+
+	it("ends what an app may refresh when the password changes", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const { tokens } = await signInToApp(app, person);
+		const changed = await api("/change-password", {
+			client: person.client,
+			cookie: person.cookie,
+			body: {
+				currentPassword: "a-long-password-for-tests",
+				newPassword: "another-long-password-for-tests",
+			},
+		});
+		expect(changed.status).toBe(200);
+		await expect(refresh(app, tokens.refresh_token)).rejects.toMatchObject(refusedRefresh);
+	});
+
+	it("ends what an app may refresh when a reset chooses a new password", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const { tokens } = await signInToApp(app, person);
+		const token = crypto.randomUUID();
+		await id.db
+			.prepare("INSERT INTO verification (id, identifier, value, expires_at) VALUES (?, ?, ?, ?)")
+			.bind(crypto.randomUUID(), storedResetIdentifier(token), person.userId, Date.now() + 60_000)
+			.run();
+		const reset = await api("/reset-password", {
+			client: person.client,
+			body: { token, newPassword: "another-long-password-for-tests" },
+		});
+		expect(reset.status).toBe(200);
+		await expect(refresh(app, tokens.refresh_token)).rejects.toMatchObject(refusedRefresh);
+	});
+
+	it("keeps what an app got in this browser when only the other browsers are signed out", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		const { tokens } = await signInToApp(app, person);
+		const out = await api("/revoke-other-sessions", {
+			client: person.client,
+			cookie: person.cookie,
+			body: {},
+		});
+		expect(out.status).toBe(200);
+		expect((await refresh(app, tokens.refresh_token)).access_token).toBeTruthy();
+	});
+});
+
 describe("signing out", () => {
+	it("tells an app also after the nightly clean-up removed its expired access token", async () => {
+		const app = await newApp();
+		const person = await newPerson();
+		await signInToApp(app, person);
+		// Most apps hold no refresh token. This one's access token ended within the hour, and the
+		// person's session goes on.
+		await id.db.batch([
+			id.db
+				.prepare(
+					"UPDATE oauth_access_token SET refresh_id = NULL, expires_at = ?1 WHERE client_id = ?2",
+				)
+				.bind(Date.now() - 60_000, app.clientId),
+			id.db.prepare("DELETE FROM oauth_refresh_token WHERE client_id = ?1").bind(app.clientId),
+		]);
+		expect(
+			await id.db
+				.prepare(
+					"SELECT count(*) AS n FROM oauth_access_token WHERE client_id = ?1 AND session_id IS NOT NULL",
+				)
+				.bind(app.clientId)
+				.first("n"),
+		).toBe(1);
+		await id.runCron();
+
+		const out = await api("/sign-out", { client: person.client, cookie: person.cookie, body: {} });
+		expect(out.status).toBe(200);
+		const logoutUri = `https://${app.host}/logout`;
+		let delivered: { url: string; body: string } | undefined;
+		for (let attempt = 0; attempt < 100 && !delivered; attempt++) {
+			delivered = id.outboundBodies.find((request) => request.url === logoutUri);
+			if (!delivered) await new Promise((resolve) => setTimeout(resolve, 50));
+		}
+		expect(delivered).toBeDefined();
+	});
+
 	it("tells an app in a signed logout token", async () => {
 		const app = await newApp();
 		const person = await newPerson();

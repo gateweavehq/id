@@ -75,6 +75,12 @@ export const WORKSPACES_PER_OWNER = 10;
 const MEMBERS_PER_WORKSPACE = 500;
 const INVITATION_LIFETIME_DAYS = 7;
 
+const SENDER_CANNOT_INVITE = {
+	code: "INVITATION_SENDER_CANNOT_INVITE",
+	message:
+		"This invitation no longer counts: the person who sent it can no longer invite to this workspace. Ask an owner or admin there to invite you again.",
+};
+
 const NO_INVITATION = {
 	code: "INVITATION_NOT_FOUND",
 	message:
@@ -121,13 +127,25 @@ async function requireTarget(db: Database, workspaceId: string, memberId: string
 }
 
 /** Open invitations this person can act on, one or all. An address they have not proven has none. */
+/**
+ * An invitation counts only while the person who sent it may still invite to that workspace: they are
+ * still there, as an owner or admin. One whose sender left or lost that role is not offered or taken.
+ */
+function senderMayStillInvite() {
+	const { invitation, member } = schema;
+	return sql`EXISTS (SELECT 1 FROM ${member} WHERE ${member.organizationId} = ${invitation.organizationId}
+		AND ${member.userId} = ${invitation.inviterId} AND ${member.role} IN ('owner', 'admin'))`;
+}
+
 function invitationsFor(
 	db: Database,
 	user: Session["user"],
 	invitationId?: string,
+	{ evenIfSenderCannotInvite = false } = {},
 ): Promise<InvitationForYou[]> {
 	const { invitation, organization: workspace } = schema;
 	const open = and(
+		evenIfSenderCannotInvite ? undefined : senderMayStillInvite(),
 		eq(invitation.email, user.email.toLowerCase()),
 		eq(invitation.status, "pending"),
 		gt(invitation.expiresAt, new Date()),
@@ -150,9 +168,23 @@ function invitationsFor(
 		.all();
 }
 
-async function requireInvitationFor(db: Database, session: Session, invitationId: string) {
-	const [found] = await invitationsFor(db, session.user, invitationId);
+/**
+ * To take an invitation its sender must still be able to invite, and the refusal says so in plain
+ * words. Declining one works either way.
+ */
+async function requireInvitationFor(
+	db: Database,
+	session: Session,
+	invitationId: string,
+	{ toDecline = false } = {},
+) {
+	const [found] = await invitationsFor(db, session.user, invitationId, {
+		evenIfSenderCannotInvite: true,
+	});
 	if (!found) throw APIError.from("NOT_FOUND", NO_INVITATION);
+	if (toDecline) return;
+	const [counts] = await invitationsFor(db, session.user, invitationId);
+	if (!counts) throw APIError.from("FORBIDDEN", SENDER_CANNOT_INVITE);
 }
 
 type Check = (raw: unknown, session: Session, ctx: GenericEndpointContext) => Promise<void>;
@@ -249,7 +281,7 @@ function gateRules({ db, allowInvitation }: WorkspacesConfig): Record<string, Ch
 			requireInvitationFor(db, session, invitationId),
 		),
 		"/organization/reject-invitation": rule(invitationOnly, ({ invitationId }, session) =>
-			requireInvitationFor(db, session, invitationId),
+			requireInvitationFor(db, session, invitationId, { toDecline: true }),
 		),
 		"/organization/remove-member": rule(
 			strictObject({ ...inWorkspace, memberIdOrEmail: id }),
@@ -485,8 +517,13 @@ function getInvitation(db: Database) {
 		{ method: "GET", query: object({ id: string() }), use: [sessionMiddleware] },
 		async (ctx) => {
 			noStore(ctx);
-			const [found] = await invitationsFor(db, ctx.context.session.user, ctx.query.id);
+			const { user } = ctx.context.session;
+			const [found] = await invitationsFor(db, user, ctx.query.id, {
+				evenIfSenderCannotInvite: true,
+			});
 			if (!found) throw APIError.from("NOT_FOUND", NO_INVITATION);
+			const [counts] = await invitationsFor(db, user, ctx.query.id);
+			if (!counts) throw APIError.from("FORBIDDEN", SENDER_CANNOT_INVITE);
 			return found;
 		},
 	);

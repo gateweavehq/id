@@ -436,8 +436,10 @@ above proves it, and the invitation is waiting.
   left for a sign-up code or a password reset by inviting it.
 - **It lasts 7 days.** Asking again replaces it, and the old link stops working. The cron deletes expired
   ones, since an address in one may have nothing to do with this deployment.
-- **It outlives the person who sent it** leaving the workspace, until someone withdraws it or it expires.
-  They may have gone for reasons that have nothing to do with it, and admins can see and withdraw it.
+- **It counts only while the person who sent it may still invite there**, as an owner or admin. Once they
+  leave the workspace or lose that role, it is no longer offered, and taking it answers that it no longer
+  counts and to ask an owner or admin there for a new one. Declining it still works. Admins can see and
+  withdraw it as before.
 - **The page does not claim that the email went.** It is sent after the answer, so the page cannot know. Each
   open invitation has its link to copy, for those who may invite. It is the link the email carries, and no
   use to anyone who has not proven the address.
@@ -582,7 +584,9 @@ to do about it, where someone who does not belong is told nothing.
 - **A refresh lasts as long as the session behind it, where the rule is on.** A session that has ended
   cannot say how it was made, and the provider clears it from the token. So in a workspace with the rule on,
   signing out of ID, or a session running out after its seven days, ends what `offline_access` gave, and the
-  app sends the person back to sign in. Off, a refresh token outlives the session as before. Keeping the
+  app sends the person back to sign in. Off, a refresh token outlives the session as before, with three
+  exceptions that hold either way: a changed password, a reset and "Sign out of everything" revoke the
+  account's OAuth tokens except those of a session still signed in, as an address change does. Keeping the
   method on the token itself would lift this, and is not done.
 - **What is already held is not taken away.** Turning the rule on deletes nothing: an access token from
   before it runs out within the hour, and a refresh token from a sign-in with one factor, or from a session

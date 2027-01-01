@@ -54,6 +54,13 @@ function Invitation() {
 			.$fetch<InvitationForYou>(`/workspaces/invitation?${new URLSearchParams({ id })}`)
 			.then((result) => {
 				if (result.error) {
+					// One whose sender can no longer invite is not here to take either, and says why.
+					const { code } = result.error as { code?: string };
+					if (code === "INVITATION_SENDER_CANNOT_INVITE") {
+						setError(workspaceFailure({ code }));
+						setState("missing");
+						return;
+					}
 					setState(result.error.status === 404 ? "missing" : "failed");
 					return;
 				}
