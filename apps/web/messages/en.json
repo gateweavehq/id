@@ -477,6 +477,7 @@
 	"workspaces_new": "Make a workspace",
 	"workspaces_address": "Address",
 	"workspaces_address_hint": "Lowercase letters, digits and hyphens. It is how pages here name the workspace.",
+	"workspaces_address_latin": "The address needs Latin letters or digits: type one here.",
 	"workspaces_new_submit": "Make workspace",
 	"workspaces_check_both": "Check the name and the address.",
 	"workspace_check_name": "Check the name.",

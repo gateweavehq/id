@@ -477,6 +477,7 @@
 	"workspaces_new": "Çalışma alanı oluşturun",
 	"workspaces_address": "Adres",
 	"workspaces_address_hint": "Küçük harf, rakam ve kısa çizgi. Buradaki sayfalar çalışma alanını bu adla anar.",
+	"workspaces_address_latin": "Adres için Latin harfleri ya da rakamlar gerekir: buraya bir tane yazın.",
 	"workspaces_new_submit": "Çalışma alanı oluştur",
 	"workspaces_check_both": "Adı ve adresi kontrol edin.",
 	"workspace_check_name": "Adı kontrol edin.",

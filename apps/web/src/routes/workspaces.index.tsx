@@ -223,6 +223,11 @@ function NewWorkspace() {
 					<p id="workspace-slug-hint" className="text-xs text-muted-foreground">
 						{t("Lowercase letters, digits and hyphens. It is how pages here name the workspace.")}
 					</p>
+					{name.trim() && !slug ? (
+						<p className="text-xs text-muted-foreground">
+							{t("The address needs Latin letters or digits: type one here.")}
+						</p>
+					) : null}
 				</div>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">
