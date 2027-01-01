@@ -106,11 +106,11 @@ const LATIN_LETTERS: Record<string, string> = {
 export function slugFrom(name: string): string {
 	return (
 		name
-			// Latin letters that do not come apart into a base letter and a mark: "Đặng" gave ang,
-			// "Straße" stra-e.
-			.replace(/[ıđĐðÐßẞøØłŁæÆœŒþÞ]/g, (letter) => LATIN_LETTERS[letter] ?? letter)
 			.normalize("NFKD")
 			.replace(/\p{M}/gu, "")
+			// Latin letters that do not come apart into a base letter and a mark: "Đặng" gave ang,
+			// "Straße" stra-e. After the marks, so that "Ǿ" is an ø too.
+			.replace(/[ıđĐðÐßẞøØłŁæÆœŒþÞ]/g, (letter) => LATIN_LETTERS[letter] ?? letter)
 			.toLowerCase()
 			.replace(/[^a-z0-9]+/g, "-")
 			.slice(0, SLUG_LIMIT)

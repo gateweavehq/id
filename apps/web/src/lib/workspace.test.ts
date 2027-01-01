@@ -206,6 +206,7 @@ describe("slugFrom", () => {
 		["Işık Yazılım", "isik-yazilim"],
 		["Đặng Văn", "dang-van"],
 		["Straße", "strasse"],
+		["\u01fern", "orn"],
 		["Søren Łukasz Æther Œuvre Þór", "soren-lukasz-aether-oeuvre-thor"],
 		["Node.js", "node-js"],
 		["日本語", ""],
