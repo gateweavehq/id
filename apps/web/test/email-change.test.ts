@@ -296,7 +296,8 @@ describe("changing the email address", () => {
 			.run();
 
 		await ask(person.cookie, person.fresh);
-		// One refresh token for each session the person has, so the kept one can be told apart.
+		// Signed in somewhere else too. One refresh token for each session, to tell the kept one apart.
+		expect((await signIn(person.email)).status).toBe(200);
 		const sessionIds = async () =>
 			(
 				await id.db
@@ -305,6 +306,7 @@ describe("changing the email address", () => {
 					.all<{ id: string }>()
 			).results.map((row) => row.id);
 		const before = await sessionIds();
+		expect(before).toHaveLength(2);
 		for (const sessionId of before) {
 			await id.db
 				.prepare(
