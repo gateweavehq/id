@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import handler from "@tanstack/react-start/server-entry";
 import { createDb } from "./server/db";
 import { mailer, senderUnreadable } from "./server/email";
+import { finishAnswer } from "./server/finish-answer";
 import { CODE_MAIL, INVITATION_MAIL, jobHealthResponse, TURNSTILE } from "./server/jobs";
 import { runCron } from "./server/logout-outbox";
 import { deliverMissedLogouts } from "./server/logouts";
@@ -38,7 +39,7 @@ export default {
 			const health = await jobHealthResponse(request, createDb(env.DB), jobsOff, jobsBroken);
 			return withSecurityHeaders(request, health, { nonce, turnstile });
 		}
-		const response = await handler.fetch(request, { context: { nonce } });
+		const response = await finishAnswer(handler.fetch(request, { context: { nonce } }));
 		// Vite's dev server adds inline scripts of its own for hot reload, which have no nonce.
 		if (import.meta.env.DEV) return response;
 		return withSecurityHeaders(request, response, { nonce, turnstile });
