@@ -10,6 +10,7 @@ import { carriesASignature } from "#/lib/oauth-flow";
 import { REQUEST_NOT_SENT, requestOrNull } from "#/lib/request-failure";
 import { sayText, sayWith, useSay } from "#/lib/say";
 import { getSession } from "#/lib/session";
+import { loadAfresh } from "#/lib/session-end";
 import { useDocumentTitle } from "#/lib/title";
 import { type InvitationForYou, roleName, workspaceFailure } from "#/lib/workspace";
 
@@ -83,7 +84,7 @@ function Invitation() {
 			setError(REQUEST_NOT_SENT);
 			return;
 		}
-		window.location.assign(`/login?redirect=${encodeURIComponent(`/invitations/${id}`)}`);
+		loadAfresh(`/login?redirect=${encodeURIComponent(`/invitations/${id}`)}`);
 	}
 
 	async function answer(path: string) {

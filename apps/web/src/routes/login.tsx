@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import * as v from "valibot";
 import { AskForAccess } from "#/components/ask-for-access";
 import { failureMessage } from "#/components/expired-link";
@@ -18,6 +18,7 @@ import { safeRedirect } from "#/lib/redirect";
 import { SayProvider, sayIn, useSay } from "#/lib/say";
 import { looseSearchObject, optionalOrDropped } from "#/lib/schema";
 import { getAccessRequestUrl, getAuthOptions, getSession } from "#/lib/session";
+import { forgetLoadedPages } from "#/lib/session-end";
 import { takeWhenReady, useSignInBusy, useSignInLatch } from "#/lib/sign-in-latch";
 import { requestRefusal, signInRefusal } from "#/lib/sign-in-refusal";
 import { useTurnstile } from "#/lib/turnstile";
@@ -81,6 +82,9 @@ function SignInForm() {
 	const [waiting, setWaiting] = useState(false);
 	const turnstile = useTurnstile(options.turnstileSiteKey);
 	const legal = useLegalLinks();
+
+	// Also after a session that ran out, and for every way of signing in that starts here.
+	useEffect(() => forgetLoadedPages(router), [router]);
 
 	async function onSubmit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
