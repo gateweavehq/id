@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDb, schema } from "./db";
 import { faulty, migratedD1 } from "./db/faulty-d1";
+import { pruneLogoutOutbox } from "./db/prune";
 import { CODE_MAIL, jobHealth, jobHealthResponse, recordRun } from "./jobs";
 import { consumeLogouts } from "./logout-consumer";
 import { OUTBOX_CRON, runCron } from "./logout-outbox";
@@ -77,12 +78,53 @@ describe("the logout consumer", () => {
 		expect(await state("logout-delivery", Date.now() + DAY + 60_000)).toBe("ok");
 	});
 
+	it("counts a logout whose last try threw, instead of trying past the queue's retention", async () => {
+		const last = message("one", 12);
+		await consumeLogouts(createDb(real), batch("logouts", [last]), {
+			deliver: async () => {
+				throw new Error("D1 is away");
+			},
+			retryDelay,
+		});
+		expect(last.retry).not.toHaveBeenCalled();
+		expect(last.ack).toHaveBeenCalled();
+		expect(await lost()).toBe(1);
+	});
+
+	it("keeps a given-up logout it cannot count, and ends within the queue's retention", async () => {
+		const { database, state: fault } = faulty(real);
+		fault.only = /^insert into "job_run"/i;
+		fault.failures = 99;
+		const longest = 6 * 3600;
+		// The pause before the first try, then the one after each of the other deliveries.
+		let seconds = longest;
+		for (let attempts = 1; attempts <= 20; attempts++) {
+			const each = message("one", attempts);
+			await consumeLogouts(createDb(database), batch("logouts", [each]), {
+				deliver: async () => {
+					throw new Error("D1 is away");
+				},
+				retryDelay: () => longest,
+			});
+			expect(each.ack).not.toHaveBeenCalled();
+			seconds += each.retry.mock.calls[0]?.[0].delaySeconds;
+		}
+		expect(seconds).toBeLessThan(4 * 24 * 3600);
+	});
+
 	it("keeps and counts a dead-lettered logout once, without sending it", async () => {
 		const deliver = vi.fn();
+		const earlier = new Date(Date.now() - 3_600_000);
 		for (const each of [message("one", 1), message("one", 2)]) {
 			await consumeLogouts(createDb(real), batch("logouts-dead", [each]), { deliver, retryDelay });
 			expect(each.ack).toHaveBeenCalled();
+			expect(await lost()).toBe(1);
+			if (each.attempts === 1) {
+				await createDb(real).update(schema.jobRun).set({ failedAt: earlier }).run();
+			}
 		}
+		const [run] = await createDb(real).select().from(schema.jobRun);
+		expect(run?.failedAt).toEqual(earlier);
 		expect(deliver).not.toHaveBeenCalled();
 		expect(await createDb(real).select().from(schema.logoutDead)).toMatchObject([logout]);
 		expect(await state("logout-delivery")).toBe("failed");
@@ -98,6 +140,62 @@ describe("logouts deleted unsent", () => {
 		await runCron(createDb(real), OUTBOX_CRON, queue);
 		expect(await lost()).toBe(1);
 		expect(await state("logout-delivery")).toBe("failed");
+	});
+});
+
+describe("a clean-up that fails", () => {
+	const old = () => new Date(Date.now() - DAY - 60_000);
+
+	async function owe(count: number) {
+		await real
+			.prepare(
+				"WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO logout_outbox (id, client_id, sub, sid, created_at) SELECT 'owed-' || i, 'track', 'pairwise-person', 'ended-session', ? FROM n",
+			)
+			.bind(count, old().getTime())
+			.run();
+	}
+
+	const left = () => createDb(real).$count(schema.logoutOutbox);
+
+	it("deletes no owed logout it could not count", async () => {
+		await owe(1);
+		const { database, state: fault } = faulty(real);
+		fault.only = /^insert into "job_run"/i;
+		fault.failures = 1;
+		await expect(pruneLogoutOutbox(createDb(database))).rejects.toThrow();
+		expect(await left()).toBe(1);
+		await pruneLogoutOutbox(createDb(real));
+		expect(await left()).toBe(0);
+		expect(await lost()).toBe(1);
+	});
+
+	it("keeps the count of the batches before the one that failed", async () => {
+		await owe(1001);
+		// Refuses the second batch: the first leaves one row.
+		await real
+			.prepare(
+				"CREATE TRIGGER refuse_last BEFORE DELETE ON logout_outbox WHEN (SELECT count(*) FROM logout_outbox) = 1 BEGIN SELECT RAISE(ABORT, 'refused'); END",
+			)
+			.run();
+		try {
+			await expect(pruneLogoutOutbox(createDb(real))).rejects.toThrow();
+		} finally {
+			await real.prepare("DROP TRIGGER refuse_last").run();
+		}
+		expect(await left()).toBe(1);
+		expect(await lost()).toBe(1000);
+	});
+
+	it("still deletes old dead-lettered logouts when the outbox fails, then reports it", async () => {
+		await createDb(real)
+			.insert(schema.logoutDead)
+			.values({ id: "dead", ...logout, createdAt: old() })
+			.run();
+		const { database, state: fault } = faulty(real);
+		fault.only = /^delete from "logout_outbox"/i;
+		fault.failures = 1;
+		await expect(pruneLogoutOutbox(createDb(database))).rejects.toThrow();
+		expect(await createDb(real).$count(schema.logoutDead)).toBe(0);
 	});
 });
 

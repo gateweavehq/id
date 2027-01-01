@@ -39,8 +39,9 @@ export async function migratedD1(name: string, { migrate = true } = {}) {
  * The database, failing when told to: the next `failures` statements sent alone are refused with
  * `message`, before they reach the database. With `only`, just the ones whose text it matches are,
  * and the rest go through uncounted. `sent` lists every one that was tried, refused or not, and
- * `before` runs ahead of each, for what has to happen between two statements. A session it opens
- * fails the same way.
+ * `before` runs ahead of each, for what has to happen between two statements. A batch is refused
+ * whole, as one, when `only` matches a statement in it; without `only` it always goes through. A
+ * session it opens fails the same way.
  */
 export function faulty(d1: D1Database) {
 	const state = {
@@ -52,6 +53,7 @@ export function faulty(d1: D1Database) {
 	};
 	const sends = new Set<PropertyKey>(["all", "raw", "first", "run"]);
 	const made = new WeakMap<object, D1PreparedStatement>();
+	const texts = new WeakMap<object, string>();
 
 	function watched(statement: D1PreparedStatement, query: string): D1PreparedStatement {
 		const proxy = new Proxy(statement, {
@@ -74,6 +76,7 @@ export function faulty(d1: D1Database) {
 			},
 		});
 		made.set(proxy, statement);
+		texts.set(proxy, query);
 		return proxy;
 	}
 
@@ -84,8 +87,18 @@ export function faulty(d1: D1Database) {
 				if (typeof value !== "function") return value;
 				if (key === "prepare") return (query: string) => watched(target.prepare(query), query);
 				if (key === "batch") {
-					return (statements: D1PreparedStatement[]) =>
-						target.batch(statements.map((statement) => made.get(statement) ?? statement));
+					return async (statements: D1PreparedStatement[]) => {
+						const { only } = state;
+						if (
+							state.failures > 0 &&
+							only &&
+							statements.some((statement) => only.test(texts.get(statement) ?? ""))
+						) {
+							state.failures -= 1;
+							throw new Error(state.message);
+						}
+						return target.batch(statements.map((statement) => made.get(statement) ?? statement));
+					};
 				}
 				if (key === "withSession") {
 					return (...args: unknown[]) =>

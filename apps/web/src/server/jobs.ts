@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { type Database, schema } from "./db";
 
 // "Job health" in docs/architecture.md.
@@ -40,15 +40,20 @@ export async function recordRun(
 	}
 }
 
-/** The statement that counts owed logouts as lost. */
-export function countLostLogouts(db: Database, lost: number) {
+/**
+ * The statement that counts owed logouts as lost. `lost` may be an expression, which a batch uses to
+ * count what its next statement changes. Nothing lost writes nothing, so the time of the last loss stays.
+ */
+export function countLostLogouts(db: Database, lost: number | SQL) {
 	const failedAt = new Date();
+	// The columns in the table's order: name, ok, succeeded_at, failed_at, count.
+	const loss = sql`select ${LOST_LOGOUTS}, 0, null, ${sql.param(failedAt, schema.jobRun.failedAt)}, lost from (select ${lost} as lost) where lost > 0`;
 	return db
 		.insert(schema.jobRun)
-		.values({ name: LOST_LOGOUTS, ok: false, failedAt, count: lost })
+		.select(loss)
 		.onConflictDoUpdate({
 			target: schema.jobRun.name,
-			set: { failedAt, count: sql`${schema.jobRun.count} + ${lost}` },
+			set: { failedAt, count: sql`${schema.jobRun.count} + excluded.count` },
 		});
 }
 

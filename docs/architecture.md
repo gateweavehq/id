@@ -1096,9 +1096,12 @@ the binding keeps the old behaviour, a warning in the log.
 
 Each message of a batch stands alone. One that throws, as when D1 is away for a moment, waits as long as a try
 the app missed, and the rest go on: an error left to the Queue would try the whole batch again at once, and a
-short fault would use up every retry. A message that fails all twenty retries goes to the dead-letter queue. Its
-consumer writes it to `logout_dead` and counts it in one batch, and the row is deleted after 24 hours, as the
-outbox's rows are. A logout given up after its tries, deleted from the outbox or dead-lettered is counted as
+short fault would use up every retry. After twelve tries it is given up and counted as lost, whichever way they
+failed: with the longest pause, six hours, that is at most three days, and a message older than the queue's
+retention (four days unless set) is deleted without reaching the dead-letter queue. While even the count cannot be
+written, the message is tried again at least hourly until its twenty retries are over, and then goes to the
+dead-letter queue. Its consumer writes it to `logout_dead` and counts it in one batch, once however often it is
+delivered, and the row is deleted after 24 hours, as the outbox's rows are. A logout given up after its tries, deleted from the outbox or dead-lettered is counted as
 lost.
 
 ## Job health

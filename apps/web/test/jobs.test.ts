@@ -29,6 +29,37 @@ describe("the built Worker's job health", () => {
 		});
 	});
 
+	it("keeps an owed logout it cannot count, and still clears the dead-lettered ones", async () => {
+		const old = Date.now() - 25 * 3_600_000;
+		const insert = (table: string) =>
+			id.db
+				.prepare(
+					`INSERT INTO ${table} (id, client_id, sub, sid, created_at) VALUES ('old', 'track', 'pairwise-person', 'ended-session', ?)`,
+				)
+				.bind(old);
+		const left = async (table: string) =>
+			(await id.db.prepare(`SELECT id FROM ${table}`).all()).results.length;
+		await id.db.batch([insert("logout_outbox"), insert("logout_dead")]);
+		await id.db
+			.prepare(
+				"CREATE TRIGGER refuse_count BEFORE INSERT ON job_run WHEN NEW.name = 'logout-delivery' BEGIN SELECT RAISE(ABORT, 'refused'); END",
+			)
+			.run();
+		try {
+			await id.runCron("*/5 * * * *").catch(() => {});
+		} finally {
+			await id.db.prepare("DROP TRIGGER refuse_count").run();
+		}
+		expect(await left("logout_outbox")).toBe(1);
+		expect(await left("logout_dead")).toBe(0);
+
+		await id.runCron("*/5 * * * *");
+		expect(await left("logout_outbox")).toBe(0);
+		const lost = id.db.prepare("SELECT count FROM job_run WHERE name = 'logout-delivery'");
+		expect(await lost.first("count")).toBe(1);
+		await id.db.prepare("DELETE FROM job_run WHERE name = 'logout-delivery'").run();
+	});
+
 	it("keeps that a sign-up code was accepted, and no address", async () => {
 		const sent = await id.fetch(`${origin}/api/auth/email-otp/send-verification-otp`, {
 			method: "POST",
