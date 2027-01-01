@@ -1078,6 +1078,19 @@ has to look at each again, drop what upstream has fixed, and move the rest.
   line passes what the provider already has. Without it the hook gets no session, which refuses everyone
   in such a workspace and nobody else, and `test/require-two-factor.test.ts` fails.
 
+## Signed out as a whole
+
+A logout that names a session (`sid`) means that one session ended: one browser signed out, or a
+session was taken back. An app ends what hangs on that session, and nothing else of the person's.
+After a password reset, a password change, "Sign out of everything" (not "the other browsers") and
+an account deletion, ID also sends each app the person used, and that takes back-channel logouts, one
+logout with `sub` and no `sid` (Back-Channel Logout 1.0, section 2.4). An app then ends all of the
+person's sessions, and what keeps acting for them without a browser, such as a connected assistant.
+The same app may get both kinds for one event; the second changes nothing. "Used" means ID holds a
+consent or a token of theirs for the app when they are signed out, so an app whose rows the nightly
+cleanup has already removed is not told. It goes straight to the queue below, so a deployment without
+the binding does not send it.
+
 ## Logouts an app missed
 
 Signing out of ID promises to end the person's session in every app, so a logout an app missed goes on
@@ -1098,7 +1111,8 @@ keep them, and the retry skips rows past
 that age rather than give them a fresh retry window on the Queue. A failed prune does not hold back
 the retries of the same firing either; its error is raised after them.
 The message holds who and which session, not the token: a logout token lives two minutes and apps refuse
-old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid` and a new `jti`. The
+old ones, so each try signs a new one with the same `iss`, `aud`, `sub` and `sid`, where it names one,
+and a new `jti`. The
 queue tries again after a minute, then twice as long each time up to six hours, for about 20 hours. A refusal
 (any answer that is not a success, a 5xx, 408 or 429) is counted and ends it, as it would only repeat, and so
 does an app that was deleted or no longer takes logouts. Then

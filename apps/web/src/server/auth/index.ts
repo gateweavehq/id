@@ -2,7 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { hasTurnstileTestKey } from "#/lib/turnstile-test-keys";
 import { createDb } from "../db";
 import { mailer } from "../email";
-import { loseLogout, queueLogout, refusedLogout } from "../logouts";
+import { loseLogout, queueAccountLogout, queueLogout, refusedLogout } from "../logouts";
 import {
 	allowConfirmationTry,
 	allowEmailChange,
@@ -31,6 +31,7 @@ const oidc =
 				issuer: new URL(baseURL).origin,
 				pairwiseSecret: env.OIDC_PAIRWISE_SECRET,
 				machineClients: env.OIDC_MACHINE_CLIENTS === "1",
+				signedOut: queueAccountLogout,
 				undelivered: queueLogout,
 				refused: refusedLogout,
 				lost: loseLogout,

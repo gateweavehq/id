@@ -3,7 +3,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb, schema } from "./db";
 import { faulty, migratedD1 } from "./db/faulty-d1";
 import { pruneExpired } from "./db/prune";
-import { flushLogoutOutbox, OUTBOX_CRON, queueOrStoreLogout, runCron } from "./logout-outbox";
+import {
+	flushLogoutOutbox,
+	OUTBOX_CRON,
+	type OwedLogout,
+	queueOrStoreLogout,
+	runCron,
+} from "./logout-outbox";
 
 const logout = { clientId: "track", sub: "pairwise-person", sid: "ended-session" };
 let real: D1Database;
@@ -29,6 +35,23 @@ async function ageRows(hours: number) {
 }
 
 describe("logout queue outbox", () => {
+	it("sends a logout of a whole account, kept with an empty session, without one", async () => {
+		const whole = { clientId: "track", sub: "pairwise-person" };
+		const send = vi.fn().mockRejectedValueOnce(new Error("queue unavailable"));
+		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+		try {
+			await queueOrStoreLogout(createDb(real), { send }, whole, 0);
+			expect(await rows()).toMatchObject([{ sid: "" }]);
+			await ageRows(1);
+			send.mockResolvedValue(undefined);
+			await flushLogoutOutbox(createDb(real), { send });
+			expect(send).toHaveBeenLastCalledWith(whole, { delaySeconds: 0 });
+			expect(await rows()).toHaveLength(0);
+		} finally {
+			warned.mockRestore();
+		}
+	});
+
 	it("keeps a failed queue handoff and sends it on the next cron", async () => {
 		const send = vi
 			.fn()
@@ -194,8 +217,8 @@ describe("logout queue outbox", () => {
 				},
 			])
 			.run();
-		const send = vi.fn(async (body: { sid: string }) => {
-			if (body.sid.startsWith("refused-")) throw new Error("queue refused");
+		const send = vi.fn(async (body: OwedLogout) => {
+			if (body.sid?.startsWith("refused-")) throw new Error("queue refused");
 		});
 		const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
 		try {

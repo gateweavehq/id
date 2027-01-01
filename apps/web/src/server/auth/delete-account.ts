@@ -14,6 +14,7 @@ import { schema } from "../db";
 import type { Mailer } from "../email/mailer";
 import { accountDeletedEmail } from "../email/templates";
 import { preferredLanguage } from "../preferred-language";
+import { type AccountLogoutConfig, prepareAccountLogout } from "./account-logout";
 import { type RecordEvent, whereFrom } from "./audit";
 import { ownsDeployment } from "./deployment";
 import { ownPasswordField, requireOwnPassword } from "./own-password";
@@ -51,13 +52,15 @@ interface DeleteAccountConfig {
 	/** Without it, nobody is told by email. */
 	mailer: Mailer | undefined;
 	record: RecordEvent;
+	/** How the apps are told that the account is gone. */
+	signedOut: AccountLogoutConfig | undefined;
 }
 
 /**
  * Better Auth's own `/delete-user` stays off. It lets someone with a password through without it, on a
  * recent session, and it removes a person's ways in before the row a trigger may refuse to delete.
  */
-export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig) {
+export function deleteAccountPlugin({ db, mailer, record, signedOut }: DeleteAccountConfig) {
 	return {
 		id: "delete-account",
 		endpoints: {
@@ -115,6 +118,13 @@ export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig)
 					// Through the adapter, so the hooks tell the apps. Then one statement takes the rest, and a
 					// trigger that refuses it, because someone else has just left a workspace, leaves the
 					// person their account. Signing in again gets them the reason.
+					// The list of apps to tell goes with the account, so it is made now.
+					const tellApps = await prepareAccountLogout(
+						db,
+						user.id,
+						signedOut,
+						ctx.context.runInBackground,
+					);
 					await internalAdapter.deleteUserSessions(user.id);
 					const gone = await db
 						.delete(schema.user)
@@ -124,6 +134,7 @@ export function deleteAccountPlugin({ db, mailer, record }: DeleteAccountConfig)
 					deleteSessionCookie(ctx);
 					// Another device got here first: the account has gone as asked, and that one tells people.
 					if (!gone) return { deleted: true };
+					await tellApps();
 
 					const from = whereFrom(ctx.headers);
 					record("account_deleted", { userId: user.id, ...from });
