@@ -1,50 +1,17 @@
-// Starts the built app for the browser tests: `vite preview` on the browser-test port with its own empty local
-// database. It runs from Playwright's `webServer`, so it works the same on a laptop and in CI, where
-// there is no .dev.vars. Run `vite build` first.
-import { spawn, spawnSync } from "node:child_process";
+// Starts the built app for the browser tests: one preview for each Playwright worker, from port 4732
+// (or ID_E2E_PORT) up, each with its own local database (own-servers.ts). It runs from Playwright's
+// `webServer`, so it works the same on a laptop and in CI, where there is no .dev.vars. Run
+// e2e/build.mjs first.
 import { randomBytes } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request as upstreamRequest } from "node:http";
-import { resolve } from "node:path";
+import { dirname } from "node:path";
 import { hashPassword } from "better-auth/crypto";
 import TURNSTILE_TEST_KEYS from "../src/lib/turnstile-test-keys.json" with { type: "json" };
 import { appRow, insertStatement, workspaceAppRow } from "../src/server/auth/app-row.ts";
 import { APP, PERSON, SLOW_STATE, TWO_FACTOR_PERSON, VERY_SLOW_STATE } from "./fixtures.ts";
-import { E2E_PORT, TURNSTILE_STAND_IN_PATH } from "./ports.ts";
-
-const root = resolve(import.meta.dirname, "..");
-process.chdir(root);
-
-// Kept apart from `bun run dev` data, and wiped on every start so each run begins empty.
-const state = resolve(root, ".wrangler", "e2e-state");
-rmSync(state, { recursive: true, force: true });
-
-// Only the secret matters. A preview reads it from beside the built Worker, where a build leaves a
-// copy of .dev.vars if there is one, and CI has none. A Worker without it serves nothing, so the tests
-// have their own wherever they run. The .dev.vars at the repository root is left alone.
-writeFileSync(
-	resolve(root, "dist/server/.dev.vars"),
-	`BETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}\n`,
-);
-
-// Run the tools with this Node, not through a shell: Playwright stops the server by killing this
-// process, and a shell in between would leave the server running (and Playwright waiting).
-function wrangler(...args) {
-	const run = spawnSync(
-		process.execPath,
-		[
-			resolve(root, "node_modules/wrangler/bin/wrangler.js"),
-			...args,
-			"--local",
-			"--persist-to",
-			state,
-		],
-		{ stdio: "inherit" },
-	);
-	if (run.status !== 0) process.exit(run.status ?? 1);
-}
-
-wrangler("d1", "migrations", "apply", "DB");
+import { serverPort, startServers } from "./own-servers.ts";
+import { APPS_FILE, BASE_PORT, ROOT, TURNSTILE_STAND_IN_PATH, WORKERS } from "./ports.ts";
 
 // What the tests cannot make for themselves. Nothing offers registering an app, by design, and a
 // person made by signing up would take a code from each test that needs one. The second app has lost
@@ -82,12 +49,9 @@ const seed = [
 	// The apps of a conformance run (conformance/run.mjs).
 	...(process.env.ID_E2E_SEED ? [readFileSync(process.env.ID_E2E_SEED, "utf8")] : []),
 ].join("\n");
-mkdirSync(state, { recursive: true });
-const seedFile = resolve(state, "seed.sql");
-writeFileSync(seedFile, seed);
-wrangler("d1", "execute", "DB", "--file", seedFile);
+mkdirSync(dirname(APPS_FILE), { recursive: true });
 writeFileSync(
-	resolve(state, "apps.json"),
+	APPS_FILE,
 	JSON.stringify({
 		normal: { clientId: app.clientId, clientSecret: app.clientSecret },
 		refusing: { clientId: refusing.clientId, clientSecret: refusing.clientSecret },
@@ -142,53 +106,59 @@ createServer((request, response) => {
 	else answer();
 }).listen(APP.port);
 
-// The browser tests speak to this reverse proxy at the public preview port. It owns one edge
-// behavior Cloudflare owns in production: the trusted client-address header exists only after the
-// edge, never in the browser. A browser test marks only its requests to ID with a harmless
-// test-only header; this proxy translates that mark and strips it before the Worker.
-// Keep clear of the app server (+1) and the conformance suite's published nginx/API ports (+2/+3).
-const BACKEND_PORT = E2E_PORT + 10;
-const proxy = createServer((incoming, response) => {
-	const headers = { ...incoming.headers };
-	const client = headers["x-gateweave-e2e-client"];
-	delete headers["x-gateweave-e2e-client"];
-	if (typeof client === "string") headers["cf-connecting-ip"] = client;
-	const outgoing = upstreamRequest(
-		{
-			host: "localhost",
-			port: BACKEND_PORT,
-			method: incoming.method,
-			path: incoming.url,
-			headers,
-		},
-		(upstream) => {
-			response.writeHead(upstream.statusCode ?? 502, upstream.headers);
-			upstream.pipe(response);
-		},
-	);
-	outgoing.on("error", () => {
-		if (!response.headersSent) response.writeHead(502);
-		response.end();
-	});
-	incoming.pipe(outgoing);
-});
-// The conformance suite's container reaches the proxy at a host address other than localhost.
-proxy.listen(E2E_PORT, process.env.ID_E2E_HOST || "127.0.0.1");
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => proxy.close());
+// Keep clear of the app (+1) and the conformance suite's published nginx/API ports (+2/+3).
+const previewPort = (port) => port + 10;
 
-const server = spawn(
-	process.execPath,
-	[
-		resolve(root, "node_modules/vite/bin/vite.js"),
-		"preview",
-		"--port",
-		String(BACKEND_PORT),
-		"--strictPort",
-	],
-	{
-		stdio: "inherit",
-		env: { ...process.env, ID_STATE_DIR: state },
-	},
-);
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill(signal));
-server.on("exit", (code) => process.exit(code ?? 0));
+/**
+ * The browser tests speak to this reverse proxy at a server's public port. It owns one edge
+ * behavior Cloudflare owns in production: the trusted client-address header exists only after the
+ * edge, never in the browser. A browser test marks only its requests to ID with a harmless
+ * test-only header; this proxy translates that mark and strips it before the Worker.
+ */
+function startProxy(port) {
+	const backend = previewPort(port);
+	const proxy = createServer((incoming, response) => {
+		const headers = { ...incoming.headers };
+		const client = headers["x-gateweave-e2e-client"];
+		delete headers["x-gateweave-e2e-client"];
+		if (typeof client === "string") headers["cf-connecting-ip"] = client;
+		const outgoing = upstreamRequest(
+			{
+				host: "localhost",
+				port: backend,
+				method: incoming.method,
+				path: incoming.url,
+				headers,
+			},
+			(upstream) => {
+				response.writeHead(upstream.statusCode ?? 502, upstream.headers);
+				upstream.pipe(response);
+			},
+		);
+		outgoing.on("error", () => {
+			if (!response.headersSent) response.writeHead(502);
+			response.end();
+		});
+		incoming.pipe(outgoing);
+	});
+	// The conformance suite's container reaches the proxy at a host address other than localhost.
+	proxy.listen(port, process.env.ID_E2E_HOST || "127.0.0.1");
+}
+for (let index = 0; index < WORKERS; index++) startProxy(serverPort(BASE_PORT, index));
+
+await startServers({
+	root: ROOT,
+	count: WORKERS,
+	basePort: BASE_PORT,
+	previewPort,
+	seed,
+	settings: (port) => ({
+		// Only the secret matters. A Worker without it serves nothing, so the tests have their own
+		// wherever they run. The .dev.vars at the repository root is left alone.
+		secrets: [`BETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}`],
+		config: (built) => {
+			// The conformance suite's build already has the address it is reached at.
+			built.vars = { BETTER_AUTH_URL: `http://localhost:${port}`, ...built.vars };
+		},
+	}),
+});

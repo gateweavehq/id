@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { type BrowserContext, expect, type Page } from "@playwright/test";
-import { E2E_PORT } from "./ports";
+import { E2E_PORT, OUTBOX } from "./ports";
 
 const VIOLATION = "Policy violation:";
 const ID_ORIGIN = `http://localhost:${E2E_PORT}`;
@@ -42,12 +42,9 @@ export async function watch(page: Page): Promise<string[]> {
 	return problems;
 }
 
-/** Where the local email binding saves each message, as a file named with a random id. */
-const OUTBOX = resolve(import.meta.dirname, "../.wrangler/tmp/email");
-
 /**
- * The code sent to `email` since `since`. The files do not say who a message is for, but what it
- * says does, so tests can wait for their own codes side by side.
+ * The code sent to `email` since `since`. The files are named with a random id and do not say who a
+ * message is for, but what it says does, so tests can wait for their own codes side by side.
  */
 export async function codeSentSince(since: number, email: string): Promise<string> {
 	for (let attempt = 0; attempt < 100; attempt++) {

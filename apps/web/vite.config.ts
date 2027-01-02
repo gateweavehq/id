@@ -8,7 +8,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
-import { APP_PORT, E2E_PORT, TURNSTILE_STAND_IN_PATH } from "./e2e/ports.ts";
+import { APP_PORT, TURNSTILE_STAND_IN_PATH } from "./e2e/ports.ts";
 import { devSecrets } from "./scripts/dev-secrets.ts";
 import { TURNSTILE_TEST_KEYS } from "./src/lib/turnstile-test-keys.ts";
 
@@ -30,18 +30,17 @@ export default defineConfig(({ command }) => ({
 			// At the repository root, for the "Deploy to Cloudflare" button (see wrangler.jsonc).
 			configPath: "../../wrangler.jsonc",
 			viteEnvironment: { name: "ssr" },
-			// The browser tests keep their data apart from `bun run dev` (see e2e/server.mjs).
-			persistState: process.env.ID_STATE_DIR ? { path: process.env.ID_STATE_DIR } : true,
 			config: (config) => {
 				// The browser tests' build has email on, because signing up takes a code (see
 				// e2e/build.mjs). Nothing is sent: each message is saved to a file. It has GitHub on
 				// too, and those tests stop the browser at GitHub's door, and links to legal pages. The
-				// conformance suite wants https, so it reaches the same build at another address.
+				// conformance suite wants https, so it reaches the same build at another address. Without
+				// one, each test server adds its own.
 				const e2e = process.env.ID_E2E
 					? {
 							vars: {
 								...config.vars,
-								BETTER_AUTH_URL: process.env.ID_E2E_URL ?? `http://localhost:${E2E_PORT}`,
+								...(process.env.ID_E2E_URL ? { BETTER_AUTH_URL: process.env.ID_E2E_URL } : {}),
 								PASSKEY_HANDLE_SECRET: "passkey-handle-secret-for-browser-tests-only",
 								OIDC_PAIRWISE_SECRET: "pairwise-secret-for-browser-tests-only",
 								EMAIL_FROM: "Gateweave ID <id@example.com>",

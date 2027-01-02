@@ -501,9 +501,15 @@ try {
 	const log = openSync(resolve(output, "server.log"), "w");
 	server = spawn(process.execPath, [resolve(root, "e2e/server.mjs")], {
 		cwd: root,
-		stdio: ["ignore", log, log],
-		// The containers reach this machine by an address other than localhost.
-		env: { ...conformanceEnv, ID_E2E_HOST: "0.0.0.0", ID_E2E_SEED: seedFile },
+		// It stops when its input closes, so a run that is killed leaves no server behind.
+		stdio: ["pipe", log, log],
+		// The containers reach this machine by an address other than localhost. One server is enough.
+		env: {
+			...conformanceEnv,
+			ID_E2E_HOST: "0.0.0.0",
+			ID_E2E_SEED: seedFile,
+			ID_E2E_WORKERS: "1",
+		},
 	});
 	await untilUp("ID", async () => (await fetch(`${PREVIEW}/login`)).status === 200, 120_000);
 	rmSync(seedFile);

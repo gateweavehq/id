@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import * as oauth from "oauth4webapi";
 import { totp, wrongCode } from "../test/totp";
 import {
@@ -13,7 +12,7 @@ import {
 import { expect, type Page, test } from "./base";
 import { APP, TWO_FACTOR_PERSON } from "./fixtures";
 import { clientAddressFor, signIn, watch } from "./helpers";
-import { E2E_PORT } from "./ports";
+import { APPS_FILE, E2E_PORT } from "./ports";
 
 // Two-factor sign-in on the real pages: turning it on, signing in with it, and going on to an app.
 // `test/two-factor.test.ts` covers the rules. This covers what only a browser shows: that the code on
@@ -23,9 +22,10 @@ import { E2E_PORT } from "./ports";
 const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 const PASSWORD = "a-long-password-for-tests";
 
-const registered = JSON.parse(
-	readFileSync(resolve(import.meta.dirname, "../.wrangler/e2e-state/apps.json"), "utf8"),
-) as Record<"normal" | "refusing" | "twoFactor", { clientId: string; clientSecret: string }>;
+const registered = JSON.parse(readFileSync(APPS_FILE, "utf8")) as Record<
+	"normal" | "refusing" | "twoFactor",
+	{ clientId: string; clientSecret: string }
+>;
 
 const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
