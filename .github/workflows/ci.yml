@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-4' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-8' || 'ubuntu-latest' }}
     outputs:
       code: ${{ steps.paths.outputs.code }}
       e2e: ${{ steps.paths.outputs.e2e }}
@@ -40,7 +40,7 @@ jobs:
     needs: changes
     # The required check must report even when change detection itself fails.
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-4' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-8' || 'ubuntu-latest' }}
     steps:
       - name: Require the change detection
         if: needs.changes.result != 'success'
@@ -89,7 +89,7 @@ jobs:
     needs: changes
     # The required check must report even when change detection itself fails.
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-4' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.CI_RUNNER == 'depot' && github.event.pull_request.head.repo.fork != true && 'depot-ubuntu-24.04-8' || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - name: Require the change detection
