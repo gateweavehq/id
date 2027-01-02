@@ -17,7 +17,7 @@ import {
 import { expect, type Page, test } from "./base";
 import { APP, PERSON, SLOW_STATE, VERY_SLOW_STATE } from "./fixtures";
 import { clientAddressFor, codeSentSince, TURNSTILE_TEST_TOKEN, watch } from "./helpers";
-import { E2E_PORT } from "./ports";
+import { APPS_FILE, E2E_PORT } from "./ports";
 
 // Signing in to an app, with a real OIDC client library for the app's server and real pages for
 // everything between. `test/oidc.test.ts` covers the rules. This covers what only a browser shows: that
@@ -28,9 +28,10 @@ const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 const PASSWORD = "a-long-password-for-tests";
 const SCOPE = "openid profile email offline_access";
 
-const registered = JSON.parse(
-	readFileSync(resolve(import.meta.dirname, "../.wrangler/e2e-state/apps.json"), "utf8"),
-) as Record<"normal" | "refusing", { clientId: string; clientSecret: string }>;
+const registered = JSON.parse(readFileSync(APPS_FILE, "utf8")) as Record<
+	"normal" | "refusing",
+	{ clientId: string; clientSecret: string }
+>;
 
 /** The address is http, which a client library refuses unless told this is on purpose. */
 const onThisMachine = { [oauth.allowInsecureRequests]: true };

@@ -9,6 +9,8 @@ on:
     paths:
       - ".github/workflows/conformance.yml"
       - "apps/web/conformance/**"
+      - "apps/web/e2e/own-servers.ts"
+      - "apps/web/e2e/ports.ts"
       - "apps/web/e2e/server.mjs"
       - "apps/web/src/**"
       - "patches/**"
@@ -19,6 +21,8 @@ on:
     paths:
       - ".github/workflows/conformance.yml"
       - "apps/web/conformance/**"
+      - "apps/web/e2e/own-servers.ts"
+      - "apps/web/e2e/ports.ts"
       - "apps/web/e2e/server.mjs"
       - "apps/web/src/**"
       - "patches/**"

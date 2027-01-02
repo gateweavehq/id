@@ -80,16 +80,18 @@ carry the change into that one by hand.
   limits will stop them. For a database that fails, `src/server/db/faulty-d1.ts` gives a unit test
   a real local D1 with a failure put in front of it, and a Worker test renames a table away
   (`without` in `test/query-failure.test.ts`).
-- `apps/web/e2e` has browser tests: Playwright drives Chromium against the production build, its
-  own empty local database and port 4732 (`ID_E2E_PORT` moves them, so two checkouts can run at
-  once). They cover what the other suites cannot: a page's Content Security Policy, because a
+- `apps/web/e2e` has browser tests: Playwright drives Chromium against the production build.
+  Every worker has a server and an empty local database of its own, on ports 4732, 4832 and so on
+  (`e2e/own-servers.ts`), as many as the machine has cores and memory for, at most eight.
+  `ID_E2E_WORKERS` sets another number, `--workers` can only lower it, and `ID_E2E_PORT` moves the
+  first port, so two checkouts can run at once. They cover what the other suites cannot: a page's Content Security Policy, because a
   blocked script leaves the same HTML. Every page they visit fails on a
   policy violation. `bun run test:e2e` builds and runs them; the first time, run
   `bun run --cwd apps/web playwright install chromium`. They are not part of
   `bun run verify`; CI runs them as the `e2e` job. A preview reads only the required secrets from
   `.dev.vars`, so `e2e/build.mjs` turns email and the provider on for these tests. `e2e/server.mjs`
   seeds what tests cannot make themselves (`e2e/fixtures.ts`), and answers for the app they play on
-  the next port, because `page.route` does not see where a redirect leads. It also answers for
+  port 4733, for all the servers, because `page.route` does not see where a redirect leads. It also answers for
   Turnstile's Siteverify, which the build asks in place of Cloudflare, so a sign-in never waits on a
   service outside the machine: it passes only Cloudflare's published always-pass secret. The widget's
   script is answered in the browser by the `test` of `e2e/base.ts`, so import `test` from there and not

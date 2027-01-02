@@ -1,12 +1,11 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import * as oauth from "oauth4webapi";
 import { totp } from "../test/totp";
 import { expect, type Page, test } from "./base";
 import { APP, PERSON } from "./fixtures";
 import { clientAddressFor, signIn, watch } from "./helpers";
 import { address, clientAddress, PASSWORD, signUp, signUpWithNoPassword } from "./people";
-import { E2E_PORT } from "./ports";
+import { APPS_FILE, E2E_PORT } from "./ports";
 
 // What the account page shows and how it is laid out: which products use the account, a password row
 // that opens, and the dead ends a failed request used to leave. `e2e/account.spec.ts` takes one person
@@ -14,9 +13,10 @@ import { E2E_PORT } from "./ports";
 
 const ISSUER = new URL(`http://localhost:${E2E_PORT}`);
 
-const registered = JSON.parse(
-	readFileSync(resolve(import.meta.dirname, "../.wrangler/e2e-state/apps.json"), "utf8"),
-) as Record<"normal" | "refusing", { clientId: string; clientSecret: string }>;
+const registered = JSON.parse(readFileSync(APPS_FILE, "utf8")) as Record<
+	"normal" | "refusing",
+	{ clientId: string; clientSecret: string }
+>;
 
 const onThisMachine = { [oauth.allowInsecureRequests]: true };
 
