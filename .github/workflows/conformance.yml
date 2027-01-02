@@ -49,7 +49,7 @@ jobs:
           bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
       - name: Install Chromium
-        run: bun run --cwd apps/web playwright install --with-deps chromium
+        run: bun run --cwd apps/web playwright install --with-deps --only-shell chromium
       - name: Run the suite
         run: bun run test:conformance
       - name: Upload what it saw
